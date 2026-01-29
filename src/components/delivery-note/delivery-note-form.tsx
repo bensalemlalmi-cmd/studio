@@ -104,11 +104,16 @@ interface DeliveryNoteFormProps {
 
 export function DeliveryNoteForm({ inventoryItems, beneficiaries, warehouseName, warehouseId, noteNumber }: DeliveryNoteFormProps) {
   const { t, language } = useLanguage();
-  const [date, setDate] = useState<Date>(new Date());
+  const [date, setDate] = useState<Date>();
   const [beneficiary, setBeneficiary] = useState<string>('');
   const [items, setItems] = useState<DeliveryNoteItem[]>([]);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isManageBeneficiariesOpen, setIsManageBeneficiariesOpen] = useState(false);
+  
+  useEffect(() => {
+    // Set date only on the client side to avoid hydration mismatch.
+    setDate(new Date());
+  }, []);
 
   const handleAddItem = (item: DeliveryNoteItem) => {
     setItems((prevItems) => [...prevItems, item]);
@@ -135,9 +140,9 @@ export function DeliveryNoteForm({ inventoryItems, beneficiaries, warehouseName,
               <label className="text-sm font-medium">{t('deliveryNote.date')}</label>
               <Popover>
                 <PopoverTrigger asChild>
-                  <Button variant="outline" className="w-full justify-start text-left font-normal">
+                  <Button variant="outline" className="w-full justify-start text-left font-normal" disabled={!date}>
                     <CalendarIcon className="mr-2 h-4 w-4" />
-                    {format(date, 'PPP', { locale: language === 'fr' ? fr : undefined })}
+                    {date ? format(date, 'PPP', { locale: language === 'fr' ? fr : undefined }) : "..."}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0">
@@ -218,7 +223,7 @@ export function DeliveryNoteForm({ inventoryItems, beneficiaries, warehouseName,
       <div className="flex justify-end">
         <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
             <DialogTrigger asChild>
-                <Button disabled={items.length === 0 || !beneficiary}>
+                <Button disabled={items.length === 0 || !beneficiary || !date}>
                   <Printer className="mr-2 h-4 w-4" />
                   {t('deliveryNote.previewAndPrint')}
                 </Button>
@@ -227,9 +232,9 @@ export function DeliveryNoteForm({ inventoryItems, beneficiaries, warehouseName,
                 <DialogHeader className="p-6 pb-0">
                     <DialogTitle>{t('deliveryNote.previewTitle')}</DialogTitle>
                 </DialogHeader>
-                <DeliveryNotePreview 
+                {date && <DeliveryNotePreview 
                     note={{ id: noteNumber, date, beneficiary, items }}
-                />
+                />}
             </DialogContent>
         </Dialog>
       </div>

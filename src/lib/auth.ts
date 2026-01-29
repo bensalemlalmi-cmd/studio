@@ -3,7 +3,6 @@
 import { cookies } from 'next/headers';
 import type { SessionPayload, User } from '@/lib/types';
 import { SignJWT, jwtVerify } from 'jose';
-import { TextEncoder } from 'util';
 
 const secretKey = process.env.SESSION_SECRET || 'fallback-secret-key-for-development';
 const key = new TextEncoder().encode(secretKey);

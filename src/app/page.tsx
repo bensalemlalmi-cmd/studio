@@ -1,10 +1,10 @@
 import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth';
-import { getStores } from '@/lib/data';
+import { getStores, getUsers } from '@/lib/data';
 import Link from 'next/link';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Building, Users, PlusCircle } from 'lucide-react';
+import { Building, Users, PlusCircle, MoreHorizontal } from 'lucide-react';
 import { UserNav } from '@/components/dashboard/user-nav';
 import {
   Dialog,
@@ -14,6 +14,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 export default async function Home() {
   const session = await getSession();
@@ -28,6 +36,8 @@ export default async function Home() {
   }
 
   const stores = await getStores();
+  const allUsers = await getUsers();
+  const users = allUsers.filter(u => u.id !== session.user.id);
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
@@ -81,28 +91,53 @@ export default async function Home() {
 
           <Card>
             <CardHeader>
-              <CardTitle>User Management</CardTitle>
+              <CardTitle className="flex items-center gap-2"><Users className="h-5 w-5" />User Management</CardTitle>
+              <CardDescription>View, add, or edit user accounts.</CardDescription>
             </CardHeader>
-            <CardContent>
-              <Dialog>
+            <CardContent className="flex flex-col gap-3">
+              {users.map(user => (
+                <div key={user.id} className="flex items-center justify-between rounded-lg border p-3">
+                  <div className="flex items-center gap-3">
+                    <Avatar className="h-9 w-9">
+                      <AvatarImage src={`https://avatar.vercel.sh/${user.username}.png`} alt={`@${user.username}`} />
+                      <AvatarFallback>{user.username.substring(0, 2).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="font-semibold">{user.username}</p>
+                      <p className="text-sm text-muted-foreground">{user.role} {user.warehouse ? ` - ${user.warehouse}`: ''}</p>
+                    </div>
+                  </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" className="h-8 w-8 p-0">
+                        <span className="sr-only">Open menu</span>
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                      <DropdownMenuItem>Edit User</DropdownMenuItem>
+                      <DropdownMenuItem className="text-destructive focus:text-destructive-foreground focus:bg-destructive">Delete User</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              ))}
+               <Dialog>
                 <DialogTrigger asChild>
-                  <Button className="w-full gap-2">
-                    <Users className="h-4 w-4" />
-                    Manage Users
+                  <Button variant="outline" className="mt-2 w-full gap-2">
+                    <PlusCircle className="h-4 w-4" />
+                    Add New User
                   </Button>
                 </DialogTrigger>
                 <DialogContent>
                   <DialogHeader>
-                    <DialogTitle>User Management</DialogTitle>
+                    <DialogTitle>Add New User</DialogTitle>
                     <DialogDescription>
-                       This feature is not yet implemented. In a full application, this would allow adding, editing, and removing users.
+                       This feature is not yet implemented. In a full application, this would open a form to add a new user.
                     </DialogDescription>
                   </DialogHeader>
                 </DialogContent>
               </Dialog>
-              <p className="mt-4 text-sm text-muted-foreground">
-                Add, edit, or remove employee accounts.
-              </p>
             </CardContent>
           </Card>
         </div>

@@ -1,41 +1,32 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { decrypt } from '@/lib/auth';
 
-export async function middleware(request: NextRequest) {
-  const sessionCookie = request.cookies.get('session')?.value;
+export function middleware(request: NextRequest) {
+  const sessionCookie = request.cookies.get('session');
   const { pathname } = request.nextUrl;
+
   const isAuthPage = pathname === '/login';
 
-  let sessionPayload = null;
-  if (sessionCookie) {
-    try {
-      sessionPayload = await decrypt(sessionCookie);
-      // Check for expiration
-      if (sessionPayload && new Date(sessionPayload.expires) < new Date()) {
-        sessionPayload = null;
-      }
-    } catch (e) {
-      // Invalid token, treat as no session
-      sessionPayload = null;
-    }
-  }
-
-  // If the user is on the login page but is already logged in, redirect them away.
+  // If trying to access login page
   if (isAuthPage) {
-    if (sessionPayload) {
+    // If logged in (cookie exists), redirect to home
+    if (sessionCookie) {
       return NextResponse.redirect(new URL('/', request.url));
     }
+    // If not logged in, allow access
     return NextResponse.next();
   }
 
-  // If the user is trying to access a protected page without a session, redirect to login.
-  if (!sessionPayload) {
+  // For all other protected pages
+  // If not logged in (no cookie), redirect to login
+  if (!sessionCookie) {
     const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('next', pathname);
+    loginUrl.searchParams.set('next', pathname); // Keep track of where user was going
     return NextResponse.redirect(loginUrl);
   }
 
+  // If cookie exists, let the request pass.
+  // The actual validation will happen in the page/layout Server Component.
   return NextResponse.next();
 }
 

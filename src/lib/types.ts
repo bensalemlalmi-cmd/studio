@@ -31,6 +31,7 @@ export type InventoryItem = {
   supplier?: string;
   entry_date: string;
   image_path?: string;
+  image_hint?: string;
   min_stock: number;
   max_stock?: number;
   unit: string;

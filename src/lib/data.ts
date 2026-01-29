@@ -1,4 +1,5 @@
 import type { User, Store, InventoryItem } from '@/lib/types';
+import { PlaceHolderImages } from './placeholder-images';
 
 const users: User[] = [
   { id: 1, username: 'admin', password: '123', role: 'Admin' },
@@ -23,7 +24,8 @@ const inventory: InventoryItem[] = [
     warehouse: 'MAGASIN PIÈCES',
     supplier: 'Fournisseur A',
     entry_date: new Date().toISOString(),
-    image_path: 'https://picsum.photos/seed/1/600/400',
+    image_path: PlaceHolderImages.find(p => p.id === 'item-1')?.imageUrl,
+    image_hint: PlaceHolderImages.find(p => p.id === 'item-1')?.imageHint,
     min_stock: 10,
     unit: 'Pièce',
     notes: 'Filtre à huile standard pour la plupart des modèles de voitures de tourisme.'
@@ -38,7 +40,8 @@ const inventory: InventoryItem[] = [
     warehouse: 'MAGASIN LUBRIFIANTS',
     supplier: 'Fournisseur B',
     entry_date: new Date().toISOString(),
-    image_path: 'https://picsum.photos/seed/2/600/400',
+    image_path: PlaceHolderImages.find(p => p.id === 'item-2')?.imageUrl,
+    image_hint: PlaceHolderImages.find(p => p.id === 'item-2')?.imageHint,
     min_stock: 20,
     unit: 'Litre',
     notes: 'Huile moteur synthétique haute performance pour moteurs essence et diesel.'
@@ -54,7 +57,8 @@ const inventory: InventoryItem[] = [
     warehouse: 'MAGASIN PIÈCES',
     supplier: 'Fournisseur A',
     entry_date: new Date().toISOString(),
-    image_path: 'https://picsum.photos/seed/4/600/400',
+    image_path: PlaceHolderImages.find(p => p.id === 'item-4')?.imageUrl,
+    image_hint: PlaceHolderImages.find(p => p.id === 'item-4')?.imageHint,
     min_stock: 15,
     unit: 'Jeu',
     notes: 'Jeu de plaquettes de frein avant, compatible avec les modèles de 2015 à 2020.'
@@ -70,7 +74,8 @@ const inventory: InventoryItem[] = [
     warehouse: 'MAGASIN PIÈCES',
     supplier: 'Fournisseur C',
     entry_date: new Date().toISOString(),
-    image_path: 'https://picsum.photos/seed/5/600/400',
+    image_path: PlaceHolderImages.find(p => p.id === 'item-5')?.imageUrl,
+    image_hint: PlaceHolderImages.find(p => p.id === 'item-5')?.imageHint,
     min_stock: 50,
     unit: 'Pièce',
   },
@@ -84,7 +89,8 @@ const inventory: InventoryItem[] = [
     warehouse: 'MAGASIN LUBRIFIANTS',
     supplier: 'Fournisseur B',
     entry_date: new Date().toISOString(),
-    image_path: 'https://picsum.photos/seed/7/600/400',
+    image_path: PlaceHolderImages.find(p => p.id === 'item-7')?.imageUrl,
+    image_hint: PlaceHolderImages.find(p => p.id === 'item-7')?.imageHint,
     min_stock: 25,
     unit: 'Litre',
     notes: 'Liquide de refroidissement longue durée, protection jusqu\'à -25°C.'
@@ -100,7 +106,8 @@ const inventory: InventoryItem[] = [
     warehouse: 'MAGASIN PIÈCES',
     supplier: 'Fournisseur D',
     entry_date: new Date().toISOString(),
-    image_path: 'https://picsum.photos/seed/6/600/400',
+    image_path: PlaceHolderImages.find(p => p.id === 'item-6')?.imageUrl,
+    image_hint: PlaceHolderImages.find(p => p.id === 'item-6')?.imageHint,
     min_stock: 5,
     unit: 'Pièce',
     notes: 'Batterie sans entretien avec une garantie de 2 ans.'

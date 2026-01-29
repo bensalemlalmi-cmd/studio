@@ -55,7 +55,8 @@
     "cancel": "Annuler",
     "delete": "Supprimer",
     "backToAdmin": "Retour à l'admin",
-    "uncategorized": "Non catégorisé"
+    "uncategorized": "Non catégorisé",
+    "viewDetails": "Voir les détails"
   },
   "itemForm": {
     "editTitle": "Modifier l'article",
@@ -90,6 +91,22 @@
     "descriptionGeneratedDesc": "La description générée par l'IA a été ajoutée.",
     "error": "Erreur",
     "generateError": "Impossible de générer la description."
+  },
+  "barcodeScanner": {
+    "title": "Scanner le code-barres",
+    "description": "Placez le code-barres de l'article dans le cadre pour le scanner.",
+    "cameraErrorTitle": "Erreur de caméra",
+    "cameraErrorDesc": "Impossible d'accéder à la caméra. Veuillez vérifier les permissions.",
+    "noCamera": "Aucun flux de caméra",
+    "permissionTitle": "Permission de caméra requise",
+    "permissionDesc": "Veuillez autoriser l'accès à la caméra dans les paramètres de votre navigateur.",
+    "notImplemented": "La fonctionnalité de scan automatique n'est pas encore implémentée. Utilisez la simulation.",
+    "simulateButton": "Simuler un scan",
+    "scanSuccessTitle": "Scan simulé réussi",
+    "scanSuccessDesc": "Code-barres généré :"
+  },
+  "itemDetails": {
+    "noDescription": "Aucune description fournie."
   },
   "userNav": {
     "logout": "Déconnexion"

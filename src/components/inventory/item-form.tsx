@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { addItemAction, editItemAction, generateDescriptionAction } from '@/app/actions';
 import type { InventoryItem } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, Camera } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useLanguage } from '@/context/language-provider';
@@ -24,6 +24,7 @@ import {
     DialogTitle,
     DialogTrigger,
   } from '@/components/ui/dialog';
+import { BarcodeScanner } from './barcode-scanner';
 
 const itemSchema = z.object({
   item_name: z.string().min(1, 'Item name is required'),
@@ -78,7 +79,7 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
 
   useEffect(() => {
     // For new items, generate a default barcode on the client-side to prevent hydration mismatch.
-    if (!item) {
+    if (!item && !form.getValues('barcode')) {
       form.setValue('barcode', `BC${Date.now()}`);
     }
   }, [item, form]);
@@ -236,19 +237,27 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
                 />
             </div>
             <div className="grid grid-cols-2 gap-4">
-                 <FormField
-                    control={form.control}
-                    name="barcode"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>{t('itemForm.barcodeLabel')}</FormLabel>
+                <FormField
+                control={form.control}
+                name="barcode"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>{t('itemForm.barcodeLabel')}</FormLabel>
+                    <div className="flex gap-2 items-center">
                         <FormControl>
                             <Input {...field} />
                         </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                    />
+                        <BarcodeScanner onScan={(scannedValue) => form.setValue('barcode', scannedValue)}>
+                            <Button type="button" variant="outline" size="icon">
+                                <Camera className="h-4 w-4" />
+                                <span className="sr-only">Scan Barcode</span>
+                            </Button>
+                        </BarcodeScanner>
+                    </div>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
                 <FormField
                 control={form.control}
                 name="ref"

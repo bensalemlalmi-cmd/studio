@@ -55,7 +55,8 @@
     "cancel": "إلغاء",
     "delete": "حذف",
     "backToAdmin": "العودة إلى المسؤول",
-    "uncategorized": "غير مصنف"
+    "uncategorized": "غير مصنف",
+    "viewDetails": "عرض التفاصيل"
   },
   "itemForm": {
     "editTitle": "تعديل الصنف",
@@ -90,6 +91,22 @@
     "descriptionGeneratedDesc": "تمت إضافة الوصف الذي تم إنشاؤه بواسطة الذكاء الاصطناعي.",
     "error": "خطأ",
     "generateError": "تعذر إنشاء الوصف."
+  },
+  "barcodeScanner": {
+    "title": "مسح الباركود",
+    "description": "ضع باركود المنتج داخل الإطار لمسحه.",
+    "cameraErrorTitle": "خطأ في الكاميرا",
+    "cameraErrorDesc": "تعذر الوصول إلى الكاميرا. يرجى التحقق من الأذونات.",
+    "noCamera": "لا يوجد بث للكاميرا",
+    "permissionTitle": "إذن الكاميرا مطلوب",
+    "permissionDesc": "يرجى السماح بالوصول إلى الكاميرا في إعدادات المتصفح.",
+    "notImplemented": "ميزة المسح التلقائي لم تنفذ بعد. استخدم المحاكاة.",
+    "simulateButton": "محاكاة المسح",
+    "scanSuccessTitle": "نجاح محاكاة المسح",
+    "scanSuccessDesc": "الباركود الذي تم إنشاؤه:"
+  },
+  "itemDetails": {
+    "noDescription": "لا يوجد وصف متاح."
   },
   "userNav": {
     "logout": "تسجيل الخروج"

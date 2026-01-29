@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Edit, Trash2, Tag, Barcode, Building, AlertTriangle } from 'lucide-react';
+import { Edit, Trash2, Tag, Barcode, Building, AlertTriangle, Expand } from 'lucide-react';
 import { ItemFormDialog } from '@/components/inventory/item-form';
 import {
   AlertDialog,
@@ -18,9 +18,15 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogTrigger,
+  } from '@/components/ui/dialog';
 import { deleteItemAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useLanguage } from '@/context/language-provider';
+import { ItemDetails } from './item-details';
 
 interface ItemCardProps {
   item: InventoryItem;
@@ -98,6 +104,18 @@ export function ItemCard({ item, warehouseName }: ItemCardProps) {
             </div>
             
             <div className="flex gap-2">
+               <Dialog>
+                <DialogTrigger asChild>
+                    <Button variant="outline" size="icon">
+                        <Expand className="h-4 w-4" />
+                        <span className="sr-only">{t('warehouse.viewDetails')}</span>
+                    </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-3xl">
+                    <ItemDetails item={item} />
+                </DialogContent>
+              </Dialog>
+
               <ItemFormDialog item={item} warehouseName={warehouseName}>
                 <Button variant="outline" size="icon">
                   <Edit className="h-4 w-4" />

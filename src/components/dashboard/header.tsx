@@ -7,10 +7,20 @@ import { Button } from '@/components/ui/button';
 import { PanelLeft, Building, Package, BarChart, History, FileText, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { LanguageSwitcher } from '../language-switcher';
-import { useLanguage } from '@/context/language-provider'; // Added this
+import { useLanguage } from '@/context/language-provider';
+import { usePathname } from 'next/navigation';
 
 export function DashboardHeader({ user, storeName }: { user: Omit<User, 'password'>, storeName: string }) {
-  const { t } = useLanguage(); // Added this
+  const { t } = useLanguage();
+  const pathname = usePathname();
+  const warehouseUrl = `/warehouse/${storeName.toLowerCase().replace(/ /g, '-')}`;
+
+  const navLinks = [
+    { href: warehouseUrl, icon: Package, label: t('sidebar.inventory'), current: pathname === warehouseUrl },
+    { href: '#', icon: FileText, label: t('sidebar.deliveryNote') },
+    { href: '#', icon: History, label: t('sidebar.history') },
+    { href: '#', icon: BarChart, label: t('sidebar.statistics') },
+  ];
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
@@ -30,34 +40,16 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
                   <Building className="h-5 w-5 transition-all group-hover:scale-110" />
                   <span className="sr-only">DTP Inventory</span>
                 </Link>
-                <Link
-                  href="#"
-                  className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground"
-                >
-                  <Package className="h-5 w-5" />
-                  {t('sidebar.inventory')}
-                </Link>
-                <Link
-                  href="#"
-                  className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground"
-                >
-                  <FileText className="h-5 w-5" />
-                  {t('sidebar.deliveryNote')}
-                </Link>
-                <Link
-                  href="#"
-                  className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground"
-                >
-                  <History className="h-5 w-5" />
-                  {t('sidebar.history')}
-                </Link>
-                <Link
-                  href="#"
-                  className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground"
-                >
-                  <BarChart className="h-5 w-5" />
-                  {t('sidebar.statistics')}
-                </Link>
+                {navLinks.map((link) => (
+                    <Link
+                        key={link.label}
+                        href={link.href}
+                        className={`flex items-center gap-4 px-2.5 ${link.current ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                    >
+                        <link.icon className="h-5 w-5" />
+                        {link.label}
+                    </Link>
+                ))}
                 {user.role === 'Admin' && (
                     <Link href="/" className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
                         <ArrowLeft className="h-5 w-5" />

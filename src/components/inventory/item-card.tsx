@@ -49,7 +49,7 @@ export function ItemCard({ item, warehouseName }: ItemCardProps) {
   };
 
   return (
-    <Card className="overflow-hidden transition-all hover:shadow-md">
+    <Card className="overflow-hidden transition-all hover:shadow-md hover:border-primary/50">
       <CardContent className="flex gap-4 p-4">
         <div className="relative h-28 w-28 flex-shrink-0">
           <Image

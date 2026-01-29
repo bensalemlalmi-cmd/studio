@@ -7,7 +7,7 @@ import { InventoryList } from '@/components/inventory/inventory-list';
 import { ItemFormDialog } from '@/components/inventory/item-form';
 import { Button } from '@/components/ui/button';
 import { Search, PlusCircle } from 'lucide-react';
-import { useLanguage } from '@/context/language-provider'; // Add
+import { useLanguage } from '@/context/language-provider';
 
 interface InventoryClientProps {
   initialItems: InventoryItem[];
@@ -16,7 +16,7 @@ interface InventoryClientProps {
 
 export function InventoryClient({ initialItems, warehouseName }: InventoryClientProps) {
   const [searchTerm, setSearchTerm] = useState('');
-  const { t } = useLanguage(); // Add
+  const { t } = useLanguage();
 
   const filteredItems = initialItems.filter(item =>
     item.item_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -47,7 +47,9 @@ export function InventoryClient({ initialItems, warehouseName }: InventoryClient
         </ItemFormDialog>
       </div>
       
-      <InventoryList items={filteredItems} warehouseName={warehouseName} />
+      <div className="flex-1 min-h-0">
+        <InventoryList items={filteredItems} warehouseName={warehouseName} />
+      </div>
     </div>
   );
 }

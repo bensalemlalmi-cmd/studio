@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import type { SessionPayload, User } from '@/lib/types';
 import { SignJWT, jwtVerify } from 'jose';
 
+// Using a static key to avoid environment inconsistencies.
 const secretKey = 'a-very-secret-and-static-key-that-will-not-change-12345';
 const key = new TextEncoder().encode(secretKey);
 
@@ -40,7 +41,22 @@ export async function createSession(user: Omit<User, 'password'>) {
 export async function getSession(): Promise<SessionPayload | null> {
   const sessionCookie = cookies().get('session')?.value;
   if (!sessionCookie) return null;
-  return await decrypt(sessionCookie);
+  
+  const decryptedPayload = await decrypt(sessionCookie);
+  
+  // If decryption fails (e.g., invalid token) or payload is null, return null
+  if (!decryptedPayload) {
+      return null;
+  }
+  
+  // Also check for expiration from the payload, just in case.
+  if (new Date(decryptedPayload.expires) < new Date()) {
+      // If expired, proactively delete the cookie and return null
+      await deleteSession();
+      return null;
+  }
+
+  return decryptedPayload;
 }
 
 export async function deleteSession() {

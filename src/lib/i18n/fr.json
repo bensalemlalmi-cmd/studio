@@ -54,7 +54,8 @@
     "fromInventory": "de l'inventaire.",
     "cancel": "Annuler",
     "delete": "Supprimer",
-    "backToAdmin": "Retour à l'admin"
+    "backToAdmin": "Retour à l'admin",
+    "uncategorized": "Non catégorisé"
   },
   "itemForm": {
     "editTitle": "Modifier l'article",

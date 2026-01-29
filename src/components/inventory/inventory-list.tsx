@@ -5,6 +5,13 @@ import { ItemCard } from '@/components/inventory/item-card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useLanguage } from '@/context/language-provider';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Badge } from '@/components/ui/badge';
 
 interface InventoryListProps {
   items: InventoryItem[];
@@ -27,24 +34,51 @@ export function InventoryList({ items, warehouseName }: InventoryListProps) {
     );
   }
 
+  const groupedItems = items.reduce((acc, item) => {
+    const category = item.category || t('warehouse.uncategorized');
+    if (!acc[category]) {
+      acc[category] = [];
+    }
+    acc[category].push(item);
+    return acc;
+  }, {} as Record<string, InventoryItem[]>);
+
+  const categories = Object.keys(groupedItems).sort();
+
   return (
     <ScrollArea className="h-full">
-        <div className="grid grid-cols-1 gap-4 pr-4">
+      <div className="pr-4">
+        <Accordion type="multiple" defaultValue={categories} className="w-full space-y-2">
             <AnimatePresence>
-            {items.map(item => (
+            {categories.map(category => (
                  <motion.div
-                    key={item.id}
+                    key={category}
                     layout
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.95 }}
                     transition={{ duration: 0.3 }}
                 >
-                    <ItemCard item={item} warehouseName={warehouseName} />
+                    <AccordionItem value={category} className="border rounded-lg overflow-hidden bg-card">
+                        <AccordionTrigger className="hover:no-underline px-4 py-3">
+                            <div className="flex items-center gap-3">
+                                <h4 className="text-base font-semibold">{category}</h4>
+                                <Badge variant="secondary">{groupedItems[category].length}</Badge>
+                            </div>
+                        </AccordionTrigger>
+                        <AccordionContent>
+                             <div className="grid grid-cols-1 gap-4 px-4 pb-4 pt-2 border-t">
+                                {groupedItems[category].map(item => (
+                                    <ItemCard key={item.id} item={item} warehouseName={warehouseName} />
+                                ))}
+                            </div>
+                        </AccordionContent>
+                    </AccordionItem>
                 </motion.div>
             ))}
             </AnimatePresence>
-        </div>
+        </Accordion>
+      </div>
     </ScrollArea>
   );
 }

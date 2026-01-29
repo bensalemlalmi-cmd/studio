@@ -54,7 +54,8 @@
     "fromInventory": "من المخزون.",
     "cancel": "إلغاء",
     "delete": "حذف",
-    "backToAdmin": "العودة إلى المسؤول"
+    "backToAdmin": "العودة إلى المسؤول",
+    "uncategorized": "غير مصنف"
   },
   "itemForm": {
     "editTitle": "تعديل الصنف",

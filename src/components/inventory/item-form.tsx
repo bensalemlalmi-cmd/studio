@@ -12,7 +12,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { addItemAction, editItemAction, generateDescriptionAction } from '@/app/actions';
 import type { InventoryItem } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { useRouter } from 'next/navigation';
 import { Sparkles } from 'lucide-react';
 import React, { useState } from 'react';
 import { useFormStatus } from 'react-dom';
@@ -75,7 +74,6 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
     },
   });
   const { toast } = useToast();
-  const router = useRouter();
   const [isAiLoading, setIsAiLoading] = useState(false);
 
   const handleGenerateDescription = async () => {
@@ -117,7 +115,6 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
         description: result.message,
       });
       onFormSubmit(); // Close dialog
-      router.refresh(); // Reload data
     } else {
       toast({
         variant: 'destructive',

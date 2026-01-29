@@ -3,16 +3,27 @@
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Building, Users, PlusCircle, MoreHorizontal } from 'lucide-react';
+import { Building, Users, PlusCircle, MoreHorizontal, Trash2 } from 'lucide-react';
 import { UserNav } from '@/components/dashboard/user-nav';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogFooter,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu,
@@ -24,6 +35,105 @@ import {
 import type { Store, User } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { LanguageSwitcher } from '../language-switcher';
+import React, { useState, useEffect, useActionState } from 'react';
+import { useToast } from '@/hooks/use-toast';
+import { addStoreAction, deleteStoreAction, addUserAction, deleteUserAction } from '@/app/actions';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+// Add Warehouse Form Component
+function AddWarehouseForm({ setOpen }: { setOpen: (open: boolean) => void }) {
+  const { t } = useLanguage();
+  const [state, formAction] = useActionState(addStoreAction, undefined);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if(state?.success) {
+      toast({ title: t('adminDashboard.success'), description: state.message });
+      setOpen(false);
+    } else if (state?.message && !state.errors) {
+      toast({ variant: 'destructive', title: t('adminDashboard.error'), description: state.message });
+    }
+  }, [state, setOpen, toast, t]);
+
+  return (
+    <form action={formAction} className="space-y-4 py-4">
+      <div>
+        <Label htmlFor="store_name">{t('adminDashboard.warehouseName')}</Label>
+        <Input id="store_name" name="store_name" placeholder={t('adminDashboard.warehouseNamePlaceholder')} required />
+        {state?.errors?.store_name && <p className="text-sm text-destructive mt-1">{state.errors.store_name[0]}</p>}
+      </div>
+      <DialogFooter>
+        <Button type="submit">{t('adminDashboard.add')}</Button>
+      </DialogFooter>
+    </form>
+  )
+}
+
+// Add User Form Component
+function AddUserForm({ stores, setOpen }: { stores: Store[], setOpen: (open: boolean) => void }) {
+  const { t } = useLanguage();
+  const [state, formAction] = useActionState(addUserAction, undefined);
+  const { toast } = useToast();
+  const [role, setRole] = useState<'Admin' | 'Employé' | ''>('');
+
+  useEffect(() => {
+    if(state?.success) {
+      toast({ title: t('adminDashboard.success'), description: state.message });
+      setOpen(false);
+    } else if (state?.message) {
+      toast({ variant: 'destructive', title: t('adminDashboard.error'), description: state.message });
+    }
+  }, [state, setOpen, toast, t]);
+
+  return (
+     <form action={formAction} className="space-y-4 py-4">
+      <div>
+        <Label htmlFor="username">{t('login.usernameLabel')}</Label>
+        <Input id="username" name="username" placeholder="john.doe" required />
+        {state?.errors?.username && <p className="text-sm text-destructive mt-1">{state.errors.username[0]}</p>}
+      </div>
+      <div>
+        <Label htmlFor="password">{t('login.passwordLabel')}</Label>
+        <Input id="password" name="password" type="password" required />
+        {state?.errors?.password && <p className="text-sm text-destructive mt-1">{state.errors.password[0]}</p>}
+      </div>
+      <div>
+        <Label htmlFor="role">{t('adminDashboard.role')}</Label>
+        <Select name="role" required onValueChange={(value) => setRole(value as 'Admin' | 'Employé')}>
+            <SelectTrigger>
+                <SelectValue placeholder={t('adminDashboard.selectRole')} />
+            </SelectTrigger>
+            <SelectContent>
+                <SelectItem value="Admin">{t('adminDashboard.admin')}</SelectItem>
+                <SelectItem value="Employé">{t('adminDashboard.employee')}</SelectItem>
+            </SelectContent>
+        </Select>
+        {state?.errors?.role && <p className="text-sm text-destructive mt-1">{state.errors.role[0]}</p>}
+      </div>
+      {role === 'Employé' && (
+        <div>
+          <Label htmlFor="warehouse">{t('adminDashboard.assignWarehouse')}</Label>
+          <Select name="warehouse" required>
+              <SelectTrigger>
+                  <SelectValue placeholder={t('adminDashboard.selectWarehouse')} />
+              </SelectTrigger>
+              <SelectContent>
+                  {stores.map(store => (
+                    <SelectItem key={store.id} value={store.store_name}>{store.store_name}</SelectItem>
+                  ))}
+              </SelectContent>
+          </Select>
+          {state?.errors?.warehouse && <p className="text-sm text-destructive mt-1">{state.errors.warehouse[0]}</p>}
+        </div>
+      )}
+      <DialogFooter>
+        <Button type="submit">{t('adminDashboard.add')}</Button>
+      </DialogFooter>
+    </form>
+  )
+}
 
 interface AdminDashboardClientProps {
     sessionUser: Omit<User, 'password'>;
@@ -33,6 +143,27 @@ interface AdminDashboardClientProps {
 
 export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashboardClientProps) {
     const { t } = useLanguage();
+    const { toast } = useToast();
+    const [isAddWarehouseOpen, setIsAddWarehouseOpen] = useState(false);
+    const [isAddUserOpen, setIsAddUserOpen] = useState(false);
+
+    const handleDeleteStore = async (id: number) => {
+        const result = await deleteStoreAction(id);
+        if (result.success) {
+            toast({ title: t('adminDashboard.success'), description: result.message });
+        } else {
+            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
+        }
+    };
+
+    const handleDeleteUser = async (id: number) => {
+        const result = await deleteUserAction(id);
+        if (result.success) {
+            toast({ title: t('adminDashboard.success'), description: result.message });
+        } else {
+            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
+        }
+    };
     
     return (
         <div className="flex min-h-screen w-full flex-col bg-muted/40">
@@ -55,33 +186,52 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             <Card>
                 <CardHeader>
-                <CardTitle>{t('adminDashboard.manageWarehouses')}</CardTitle>
+                    <CardTitle>{t('adminDashboard.manageWarehouses')}</CardTitle>
                 </CardHeader>
-                <CardContent className="flex flex-col gap-4">
-                {stores.map(store => (
-                    <Link key={store.id} href={`/warehouse/${store.store_name.toLowerCase().replace(/ /g, '-')}`} passHref>
-                    <Button variant="outline" className="w-full justify-start gap-2">
-                        <Building className="h-4 w-4" />
-                        {store.store_name}
-                    </Button>
-                    </Link>
-                ))}
-                <Dialog>
-                    <DialogTrigger asChild>
-                    <Button className="w-full gap-2 bg-accent hover:bg-accent/90">
-                        <PlusCircle className="h-4 w-4" />
-                        {t('adminDashboard.addNewWarehouse')}
-                    </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>{t('adminDashboard.addNewWarehouse')}</DialogTitle>
-                        <DialogDescription>
-                            {t('adminDashboard.addNewWarehouseDesc')}
-                        </DialogDescription>
-                    </DialogHeader>
-                    </DialogContent>
-                </Dialog>
+                <CardContent className="flex flex-col gap-2">
+                    {stores.map(store => (
+                        <div key={store.id} className="flex items-center gap-2">
+                            <Link href={`/warehouse/${store.store_name.toLowerCase().replace(/ /g, '-')}`} passHref className="flex-grow">
+                                <Button variant="outline" className="w-full justify-start gap-2">
+                                    <Building className="h-4 w-4" />
+                                    {store.store_name}
+                                </Button>
+                            </Link>
+                            <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-destructive/10 flex-shrink-0">
+                                        <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>{t('adminDashboard.deleteWarehouseTitle')}</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            {t('adminDashboard.deleteWarehouseDesc')} <strong>{store.store_name}</strong>.
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
+                                        <AlertDialogAction onClick={() => handleDeleteStore(store.id)} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                        </div>
+                    ))}
+                    <Dialog open={isAddWarehouseOpen} onOpenChange={setIsAddWarehouseOpen}>
+                        <DialogTrigger asChild>
+                            <Button className="w-full gap-2 mt-2 bg-accent hover:bg-accent/90">
+                                <PlusCircle className="h-4 w-4" />
+                                {t('adminDashboard.addNewWarehouse')}
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>{t('adminDashboard.addNewWarehouse')}</DialogTitle>
+                            </DialogHeader>
+                            <AddWarehouseForm setOpen={setIsAddWarehouseOpen} />
+                        </DialogContent>
+                    </Dialog>
                 </CardContent>
             </Card>
 
@@ -105,20 +255,36 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
                     </div>
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
+                        <Button variant="ghost" className="h-8 w-8 p-0" disabled={user.id === sessionUser.id}>
                             <span className="sr-only">Open menu</span>
                             <MoreHorizontal className="h-4 w-4" />
                         </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>{t('adminDashboard.actions')}</DropdownMenuLabel>
-                        <DropdownMenuItem>{t('adminDashboard.editUser')}</DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive focus:text-destructive-foreground focus:bg-destructive">{t('adminDashboard.deleteUser')}</DropdownMenuItem>
+                            <DropdownMenuLabel>{t('adminDashboard.actions')}</DropdownMenuLabel>
+                            <DropdownMenuItem disabled>{t('adminDashboard.editUser')}</DropdownMenuItem>
+                            <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive focus:text-destructive-foreground focus:bg-destructive">{t('adminDashboard.deleteUser')}</DropdownMenuItem>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>{t('adminDashboard.deleteUserTitle')}</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            {t('adminDashboard.deleteUserDesc')} <strong>{user.username}</strong>?
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
+                                        <AlertDialogAction onClick={() => handleDeleteUser(user.id)} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
                         </DropdownMenuContent>
                     </DropdownMenu>
                     </div>
                 ))}
-                <Dialog>
+                <Dialog open={isAddUserOpen} onOpenChange={setIsAddUserOpen}>
                     <DialogTrigger asChild>
                     <Button variant="outline" className="mt-2 w-full gap-2">
                         <PlusCircle className="h-4 w-4" />
@@ -126,12 +292,10 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
                     </Button>
                     </DialogTrigger>
                     <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>{t('adminDashboard.addNewUser')}</DialogTitle>
-                        <DialogDescription>
-                            {t('adminDashboard.addNewUserDesc')}
-                        </DialogDescription>
-                    </DialogHeader>
+                        <DialogHeader>
+                            <DialogTitle>{t('adminDashboard.addNewUser')}</DialogTitle>
+                        </DialogHeader>
+                        <AddUserForm stores={stores} setOpen={setIsAddUserOpen} />
                     </DialogContent>
                 </Dialog>
                 </CardContent>

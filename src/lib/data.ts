@@ -1,18 +1,18 @@
 import type { User, Store, InventoryItem } from '@/lib/types';
 import { PlaceHolderImages } from './placeholder-images';
 
-const users: User[] = [
+let users: User[] = [
   { id: 1, username: 'admin', password: '123', role: 'Admin' },
   { id: 2, username: 'magasin1', password: '123', role: 'Employé', warehouse: 'MAGASIN PIÈCES' },
   { id: 3, username: 'magasin2', password: '123', role: 'Employé', warehouse: 'MAGASIN LUBRIFIANTS' },
 ];
 
-const stores: Store[] = [
+let stores: Store[] = [
   { id: 1, store_name: 'MAGASIN PIÈCES' },
   { id: 2, store_name: 'MAGASIN LUBRIFIANTS' },
 ];
 
-const inventory: InventoryItem[] = [
+let inventory: InventoryItem[] = [
   {
     id: 1,
     item_name: 'Filtre à huile',
@@ -135,4 +135,72 @@ export async function getStoreByName(name: string): Promise<Store | undefined> {
 export async function getInventoryByWarehouse(warehouseName: string): Promise<InventoryItem[]> {
   const normalizedName = warehouseName.replace(/-/g, ' ').toUpperCase();
   return inventory.filter(item => item.warehouse.toUpperCase() === normalizedName);
+}
+
+// Data mutation functions (mock implementation)
+export async function addUser(data: Omit<User, 'id'>): Promise<User> {
+    const newUser: User = {
+        id: users.length > 0 ? Math.max(...users.map(u => u.id)) + 1 : 1,
+        ...data,
+    };
+    users.push(newUser);
+    return newUser;
+}
+
+export async function deleteUser(userId: number): Promise<{ success: boolean }> {
+    const initialLength = users.length;
+    users = users.filter(u => u.id !== userId);
+    return { success: users.length < initialLength };
+}
+
+export async function addStore(storeName: string): Promise<Store> {
+    const newStore: Store = {
+        id: stores.length > 0 ? Math.max(...stores.map(s => s.id)) + 1 : 1,
+        store_name: storeName.toUpperCase(),
+    };
+    stores.push(newStore);
+    return newStore;
+}
+
+export async function deleteStore(storeId: number): Promise<{ success: boolean }> {
+    const storeToDelete = stores.find(s => s.id === storeId);
+    if (!storeToDelete) return { success: false };
+
+    stores = stores.filter(s => s.id !== storeId);
+
+    // Unassign users from the deleted warehouse
+    users = users.map(u => {
+        if (u.warehouse === storeToDelete.store_name) {
+            return { ...u, warehouse: undefined };
+        }
+        return u;
+    });
+
+    return { success: true };
+}
+
+export async function addInventoryItem(item: Omit<InventoryItem, 'id' | 'entry_date' | 'barcode'>): Promise<InventoryItem> {
+    const newItem: InventoryItem = {
+        id: inventory.length > 0 ? Math.max(...inventory.map(i => i.id)) + 1 : 1,
+        ...item,
+        entry_date: new Date().toISOString(),
+        barcode: `BC${Date.now()}`
+    };
+    inventory.push(newItem);
+    return newItem;
+}
+
+export async function updateInventoryItem(id: number, data: Partial<InventoryItem>): Promise<InventoryItem | null> {
+    const itemIndex = inventory.findIndex(i => i.id === id);
+    if (itemIndex > -1) {
+        inventory[itemIndex] = { ...inventory[itemIndex], ...data };
+        return inventory[itemIndex];
+    }
+    return null;
+}
+
+export async function deleteInventoryItem(id: number): Promise<{ success: boolean }> {
+    const initialLength = inventory.length;
+    inventory = inventory.filter(i => i.id !== id);
+    return { success: inventory.length < initialLength };
 }

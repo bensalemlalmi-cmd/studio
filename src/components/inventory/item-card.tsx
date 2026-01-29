@@ -20,7 +20,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { deleteItemAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
-import { useRouter } from 'next/navigation';
 import { useLanguage } from '@/context/language-provider';
 
 interface ItemCardProps {
@@ -32,16 +31,14 @@ export function ItemCard({ item, warehouseName }: ItemCardProps) {
   const { t } = useLanguage();
   const isLowStock = item.qty <= item.min_stock;
   const { toast } = useToast();
-  const router = useRouter();
 
   const handleDelete = async () => {
-    const result = await deleteItemAction(item.id);
+    const result = await deleteItemAction(item.id, warehouseName);
     if (result.success) {
       toast({
         title: "Success",
         description: result.message,
       });
-      router.refresh(); // Reload data on the page
     } else {
       toast({
         variant: 'destructive',

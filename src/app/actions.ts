@@ -2,9 +2,10 @@
 
 import { redirect } from 'next/navigation';
 import { createSession, deleteSession } from '@/lib/auth';
-import { getUser } from '@/lib/data';
+import { getUser, addStore, deleteStore, addUser, deleteUser, addInventoryItem, updateInventoryItem, deleteInventoryItem } from '@/lib/data';
 import { z } from 'zod';
 import { generateItemDescription } from '@/ai/flows/generate-item-description';
+import { revalidatePath } from 'next/cache';
 
 const loginSchema = z.object({
   username: z.string().min(1, 'Username is required'),
@@ -65,19 +66,113 @@ export async function generateDescriptionAction(itemName: string, category: stri
 
 // Mock actions for inventory management
 export async function addItemAction(data: any) {
-    console.log('Adding item:', data);
-    // In a real app, you would save this to the database.
-    return { success: true, message: 'Item added successfully!' };
+    try {
+        await addInventoryItem(data);
+        revalidatePath(`/warehouse/${data.warehouse.toLowerCase().replace(/ /g, '-')}`);
+        return { success: true, message: 'Item added successfully!' };
+    } catch(e) {
+        return { success: false, message: 'Failed to add item.' };
+    }
 }
 
 export async function editItemAction(id: number, data: any) {
-    console.log(`Editing item ${id}:`, data);
-    // In a real app, you would update this in the database.
-    return { success: true, message: 'Item updated successfully!' };
+    try {
+        await updateInventoryItem(id, data);
+        revalidatePath(`/warehouse/${data.warehouse.toLowerCase().replace(/ /g, '-')}`);
+        return { success: true, message: 'Item updated successfully!' };
+    } catch(e) {
+        return { success: false, message: 'Failed to update item.' };
+    }
 }
 
-export async function deleteItemAction(id: number) {
-    console.log(`Deleting item ${id}`);
-    // In a real app, you would delete this from the database.
-    return { success: true, message: 'Item deleted successfully!' };
+export async function deleteItemAction(id: number, warehouseName: string) {
+    try {
+        await deleteInventoryItem(id);
+        revalidatePath(`/warehouse/${warehouseName.toLowerCase().replace(/ /g, '-')}`);
+        return { success: true, message: 'Item deleted successfully!' };
+    } catch(e) {
+        return { success: false, message: 'Failed to delete item.' };
+    }
+}
+
+// Warehouse Actions
+const addStoreSchema = z.object({
+  store_name: z.string().min(1, 'Store name is required'),
+});
+
+export async function addStoreAction(prevState: any, formData: FormData) {
+  const validatedFields = addStoreSchema.safeParse(
+    Object.fromEntries(formData.entries())
+  );
+
+  if (!validatedFields.success) {
+    return {
+      errors: validatedFields.error.flatten().fieldErrors,
+      message: 'Invalid data.',
+    };
+  }
+
+  try {
+    await addStore(validatedFields.data.store_name);
+    revalidatePath('/');
+    return { success: true, message: 'Warehouse added successfully!' };
+  } catch (error) {
+    return { success: false, message: 'Failed to add warehouse.' };
+  }
+}
+
+export async function deleteStoreAction(storeId: number) {
+    try {
+        await deleteStore(storeId);
+        revalidatePath('/');
+        return { success: true, message: 'Warehouse deleted successfully!' };
+    } catch (e) {
+        return { success: false, message: 'Failed to delete warehouse.' };
+    }
+}
+
+// User Actions
+const addUserSchema = z.object({
+  username: z.string().min(1, 'Username is required'),
+  password: z.string().min(1, 'Password is required'),
+  role: z.enum(['Admin', 'Employé']),
+  warehouse: z.string().optional(),
+});
+
+export async function addUserAction(prevState: any, formData: FormData) {
+  const validatedFields = addUserSchema.safeParse(
+    Object.fromEntries(formData.entries())
+  );
+
+  if (!validatedFields.success) {
+    return {
+      errors: validatedFields.error.flatten().fieldErrors,
+      message: 'Invalid data.',
+    };
+  }
+    
+  if (validatedFields.data.role === 'Employé' && !validatedFields.data.warehouse) {
+      return {
+          errors: { warehouse: ['Warehouse is required for employees.'] },
+          message: 'Warehouse is required for employees.',
+      }
+  }
+
+  try {
+    await addUser(validatedFields.data);
+    revalidatePath('/');
+    return { success: true, message: 'User added successfully!' };
+  } catch (error) {
+    return { success: false, message: 'Failed to add user.' };
+  }
+}
+
+export async function deleteUserAction(userId: number) {
+     try {
+        await deleteUser(userId);
+        revalidatePath('/');
+        return { success: true, message: 'User deleted successfully!' };
+    } catch (e) {
+        return { success: false, message: 'Failed to delete user.' };
+    }
 }

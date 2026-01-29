@@ -12,9 +12,10 @@ import { useLanguage } from '@/context/language-provider';
 interface InventoryClientProps {
   initialItems: InventoryItem[];
   warehouseName: string;
+  userRole: 'Admin' | 'Employé';
 }
 
-export function InventoryClient({ initialItems, warehouseName }: InventoryClientProps) {
+export function InventoryClient({ initialItems, warehouseName, userRole }: InventoryClientProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const { t } = useLanguage();
 
@@ -39,7 +40,7 @@ export function InventoryClient({ initialItems, warehouseName }: InventoryClient
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        <ItemFormDialog warehouseName={warehouseName}>
+        <ItemFormDialog warehouseName={warehouseName} userRole={userRole}>
             <Button className="hidden sm:flex items-center gap-2 bg-accent hover:bg-accent/90">
                 <PlusCircle className="h-4 w-4" />
                 {t('warehouse.addItem')}
@@ -48,7 +49,7 @@ export function InventoryClient({ initialItems, warehouseName }: InventoryClient
       </div>
       
       <div className="flex-1 min-h-0">
-        <InventoryList items={filteredItems} warehouseName={warehouseName} />
+        <InventoryList items={filteredItems} warehouseName={warehouseName} userRole={userRole} />
       </div>
     </div>
   );

@@ -33,9 +33,10 @@ import { ItemDetails } from './item-details';
 interface ItemCardProps {
   item: InventoryItem;
   warehouseName: string;
+  userRole: 'Admin' | 'Employé';
 }
 
-export function ItemCard({ item, warehouseName }: ItemCardProps) {
+export function ItemCard({ item, warehouseName, userRole }: ItemCardProps) {
   const { t } = useLanguage();
   const isLowStock = item.qty <= item.min_stock;
   const { toast } = useToast();
@@ -121,35 +122,37 @@ export function ItemCard({ item, warehouseName }: ItemCardProps) {
                 </DialogContent>
               </Dialog>
 
-              <ItemFormDialog item={item} warehouseName={warehouseName}>
+              <ItemFormDialog item={item} warehouseName={warehouseName} userRole={userRole}>
                 <Button variant="outline" size="icon">
                   <Edit className="h-4 w-4" />
                   <span className="sr-only">{t('warehouse.editItem')}</span>
                 </Button>
               </ItemFormDialog>
-
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button variant="destructive" size="icon">
-                    <Trash2 className="h-4 w-4" />
-                    <span className="sr-only">{t('warehouse.deleteItem')}</span>
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>{t('warehouse.deleteConfirmationTitle')}</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      {t('warehouse.deleteConfirmationDesc')}
-                      <strong className="mx-1">{item.item_name}</strong>
-                       {t('warehouse.fromInventory')}
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+              
+              {userRole === 'Admin' && (
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive" size="icon">
+                      <Trash2 className="h-4 w-4" />
+                      <span className="sr-only">{t('warehouse.deleteItem')}</span>
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>{t('warehouse.deleteConfirmationTitle')}</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        {t('warehouse.deleteConfirmationDesc')}
+                        <strong className="mx-1">{item.item_name}</strong>
+                        {t('warehouse.fromInventory')}
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
+                      <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
             </div>
           </div>
         </div>

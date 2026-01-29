@@ -32,13 +32,11 @@ export async function middleware(request: NextRequest) {
   }
 
   // If the user is trying to access a protected page without a session, redirect to login.
-  /* // TEMPORARILY DISABLED FOR DEBUGGING
   if (!sessionPayload) {
     const loginUrl = new URL('/login', request.url);
     loginUrl.searchParams.set('next', pathname);
     return NextResponse.redirect(loginUrl);
   }
-  */
 
   return NextResponse.next();
 }

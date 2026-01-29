@@ -17,9 +17,10 @@ import React, { useState, useEffect } from 'react';
 interface InventoryListProps {
   items: InventoryItem[];
   warehouseName: string;
+  userRole: 'Admin' | 'Employé';
 }
 
-export function InventoryList({ items, warehouseName }: InventoryListProps) {
+export function InventoryList({ items, warehouseName, userRole }: InventoryListProps) {
   const { t } = useLanguage();
   const [isClient, setIsClient] = useState(false);
 
@@ -76,7 +77,7 @@ export function InventoryList({ items, warehouseName }: InventoryListProps) {
                             <AccordionContent>
                                 <div className="grid grid-cols-1 gap-4 px-4 pb-4 pt-2 border-t">
                                     {groupedItems[category].map(item => (
-                                        <ItemCard key={item.id} item={item} warehouseName={warehouseName} />
+                                        <ItemCard key={item.id} item={item} warehouseName={warehouseName} userRole={userRole} />
                                     ))}
                                 </div>
                             </AccordionContent>

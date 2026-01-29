@@ -3,6 +3,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -13,8 +14,7 @@ import { addItemAction, editItemAction, generateDescriptionAction } from '@/app/
 import type { InventoryItem } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { Sparkles, Camera } from 'lucide-react';
-import React, { useState, useEffect } from 'react';
-import { useFormStatus } from 'react-dom';
+import React, { useState, useEffect, useFormStatus, useRef } from 'react';
 import { useLanguage } from '@/context/language-provider';
 import {
     Dialog,
@@ -37,6 +37,7 @@ const itemSchema = z.object({
   min_stock: z.coerce.number().min(0, 'Min. stock must be non-negative'),
   unit: z.string().min(1, 'Unit is required'),
   notes: z.string().optional(),
+  image_path: z.string().optional(),
 });
 
 type ItemFormValues = z.infer<typeof itemSchema>;
@@ -45,6 +46,7 @@ interface ItemFormProps {
   item?: InventoryItem;
   warehouseName: string;
   onFormSubmit: () => void;
+  userRole: 'Admin' | 'Employé';
 }
 
 function SubmitButton({ isEdit }: { isEdit: boolean }) {
@@ -57,7 +59,7 @@ function SubmitButton({ isEdit }: { isEdit: boolean }) {
   );
 }
 
-export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
+export function ItemForm({ item, warehouseName, onFormSubmit, userRole }: ItemFormProps) {
   const { t } = useLanguage();
   const form = useForm<ItemFormValues>({
     resolver: zodResolver(itemSchema),
@@ -72,17 +74,32 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
       min_stock: item?.min_stock || 0,
       unit: item?.unit || 'Pièce',
       notes: item?.notes || '',
+      image_path: item?.image_path || '',
     },
   });
   const { toast } = useToast();
   const [isAiLoading, setIsAiLoading] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string | null>(item?.image_path || null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    // For new items, generate a default barcode on the client-side to prevent hydration mismatch.
     if (!item && !form.getValues('barcode')) {
       form.setValue('barcode', `BC${Date.now()}`);
     }
   }, [item, form]);
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+            const result = reader.result as string;
+            setImagePreview(result);
+            form.setValue('image_path', result);
+        };
+        reader.readAsDataURL(file);
+    }
+  };
 
   const handleGenerateDescription = async () => {
     const itemName = form.getValues('item_name');
@@ -140,11 +157,37 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
     { value: 'Jeu', label: t('units.set') },
   ];
   
+  const isAdmin = userRole === 'Admin';
+  
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <ScrollArea className="h-[60vh] p-1">
           <div className="space-y-4 p-4">
+            <FormItem>
+                <FormLabel>{t('itemForm.imageLabel')}</FormLabel>
+                <div className="flex items-center gap-4">
+                    <div className="relative h-24 w-24 flex-shrink-0 border rounded-md overflow-hidden bg-muted">
+                        <Image
+                            src={imagePreview || 'https://placehold.co/200x200/e2e8f0/64748b'}
+                            alt={form.getValues('item_name') || "Item image"}
+                            fill
+                            className="object-cover"
+                        />
+                    </div>
+                    <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
+                        <Camera className="mr-2 h-4 w-4" />
+                        {t('itemForm.uploadImage')}
+                    </Button>
+                    <input 
+                        type="file" 
+                        ref={fileInputRef}
+                        className="hidden"
+                        accept="image/*"
+                        onChange={handleImageChange}
+                    />
+                </div>
+            </FormItem>
             <FormField
               control={form.control}
               name="item_name"
@@ -179,7 +222,7 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
                     <FormItem>
                     <FormLabel>{t('itemForm.quantityLabel')}</FormLabel>
                     <FormControl>
-                        <Input type="number" {...field} />
+                        <Input type="number" {...field} readOnly={!isAdmin} />
                     </FormControl>
                     <FormMessage />
                     </FormItem>
@@ -216,7 +259,7 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
                         <FormItem>
                         <FormLabel>{t('itemForm.priceLabel')}</FormLabel>
                         <FormControl>
-                            <Input type="number" step="0.01" {...field} />
+                            <Input type="number" step="0.01" {...field} readOnly={!isAdmin} />
                         </FormControl>
                         <FormMessage />
                         </FormItem>
@@ -304,6 +347,17 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
                 </FormItem>
               )}
             />
+            <FormField
+              control={form.control}
+              name="image_path"
+              render={({ field }) => (
+                <FormItem className="hidden">
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
           </div>
         </ScrollArea>
         <div className="flex justify-end p-4 border-t">
@@ -318,9 +372,10 @@ interface ItemFormDialogProps {
     children: React.ReactNode;
     item?: InventoryItem;
     warehouseName: string;
+    userRole: 'Admin' | 'Employé';
 }
 
-export function ItemFormDialog({ children, item, warehouseName }: ItemFormDialogProps) {
+export function ItemFormDialog({ children, item, warehouseName, userRole }: ItemFormDialogProps) {
     const [open, setOpen] = useState(false);
     const { t } = useLanguage();
     return (
@@ -333,7 +388,7 @@ export function ItemFormDialog({ children, item, warehouseName }: ItemFormDialog
                         {item ? t('itemForm.editDescription') : t('itemForm.addDescription')}
                     </DialogDescription>
                 </DialogHeader>
-                <ItemForm item={item} warehouseName={warehouseName} onFormSubmit={() => setOpen(false)} />
+                <ItemForm item={item} warehouseName={warehouseName} onFormSubmit={() => setOpen(false)} userRole={userRole} />
             </DialogContent>
         </Dialog>
     )

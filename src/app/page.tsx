@@ -6,22 +6,15 @@ import { AdminDashboardClient } from '@/components/dashboard/admin-dashboard-cli
 export default async function Home() {
   const session = await getSession();
 
-  // MOCK SESSION FOR DEBUGGING
-  const mockSession = {
-      user: {
-          id: 1,
-          username: 'admin',
-          role: 'Admin' as const,
-      }
-  };
-  const finalSession = session || mockSession;
-
+  if (!session) {
+    redirect('/login');
+  }
 
   // This page is the Admin dashboard, so other roles should be sent elsewhere.
-  if (finalSession.user.role === 'Employé' && finalSession.user.warehouse) {
-    const warehouseSlug = finalSession.user.warehouse.toLowerCase().replace(/ /g, '-');
+  if (session.user.role === 'Employé' && session.user.warehouse) {
+    const warehouseSlug = session.user.warehouse.toLowerCase().replace(/ /g, '-');
     redirect(`/warehouse/${warehouseSlug}`);
-  } else if (finalSession.user.role !== 'Admin') {
+  } else if (session.user.role !== 'Admin') {
     // If a user is not an Admin and not an Employee with a warehouse, they should not see the admin dashboard.
     redirect('/login');
   }
@@ -29,9 +22,9 @@ export default async function Home() {
   // From here, we can assume the user is an Admin.
   const stores = await getStores();
   const allUsers = await getUsers();
-  const users = allUsers.filter(u => u.id !== finalSession.user.id);
+  const users = allUsers.filter(u => u.id !== session.user.id);
 
   return (
-    <AdminDashboardClient sessionUser={finalSession.user} stores={stores} users={users} />
+    <AdminDashboardClient sessionUser={session.user} stores={stores} users={users} />
   );
 }

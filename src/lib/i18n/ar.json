@@ -90,7 +90,9 @@
     "descriptionGenerated": "تم إنشاء الوصف!",
     "descriptionGeneratedDesc": "تمت إضافة الوصف الذي تم إنشاؤه بواسطة الذكاء الاصطناعي.",
     "error": "خطأ",
-    "generateError": "تعذر إنشاء الوصف."
+    "generateError": "تعذر إنشاء الوصف.",
+    "imageLabel": "الصورة",
+    "uploadImage": "تحميل صورة"
   },
   "barcodeScanner": {
     "title": "مسح الباركود",
@@ -127,5 +129,10 @@
     "litre": "لتر",
     "mètre": "متر",
     "jeu": "طقم"
+  },
+  "barcodePrinter": {
+    "title": "طباعة الباركود",
+    "description": "باركود جاهز للطباعة لقطعتك.",
+    "printButton": "طباعة"
   }
 }

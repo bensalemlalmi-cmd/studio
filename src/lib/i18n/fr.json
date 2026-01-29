@@ -90,7 +90,9 @@
     "descriptionGenerated": "Description générée !",
     "descriptionGeneratedDesc": "La description générée par l'IA a été ajoutée.",
     "error": "Erreur",
-    "generateError": "Impossible de générer la description."
+    "generateError": "Impossible de générer la description.",
+    "imageLabel": "Image",
+    "uploadImage": "Télécharger une image"
   },
   "barcodeScanner": {
     "title": "Scanner le code-barres",
@@ -127,5 +129,10 @@
     "litre": "Litre",
     "mètre": "Mètre",
     "jeu": "Jeu"
+  },
+  "barcodePrinter": {
+    "title": "Imprimer le code-barres",
+    "description": "Prêt à imprimer le code-barres pour votre article.",
+    "printButton": "Imprimer"
   }
 }

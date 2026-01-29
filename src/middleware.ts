@@ -1,35 +1,52 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { decrypt } from '@/lib/auth';
 
-export function middleware(request: NextRequest) {
-  const sessionCookie = request.cookies.get('session');
-  const { pathname } = request.nextUrl;
+async function getSessionFromCookie(request: NextRequest) {
+    const cookie = request.cookies.get('session')?.value;
+    if (!cookie) return null;
 
-  const isAuthPage = pathname === '/login';
-
-  // If trying to access login page
-  if (isAuthPage) {
-    // If logged in (cookie exists), redirect to home
-    if (sessionCookie) {
-      return NextResponse.redirect(new URL('/', request.url));
+    try {
+        const session = await decrypt(cookie);
+        if (session && new Date(session.expires) > new Date()) {
+            return session;
+        }
+        return null;
+    } catch (e) {
+        return null;
     }
-    // If not logged in, allow access
-    return NextResponse.next();
+}
+
+export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const isLoginPage = pathname.startsWith('/login');
+
+  const session = await getSessionFromCookie(request);
+
+  // If on login page:
+  if (isLoginPage) {
+    // If logged in, redirect to home. Otherwise, allow access.
+    return session 
+      ? NextResponse.redirect(new URL('/', request.url)) 
+      : NextResponse.next();
   }
 
-  // For all other protected pages
-  // If not logged in (no cookie), redirect to login
-  if (!sessionCookie) {
+  // For all other pages:
+  // If not logged in, redirect to login page.
+  if (!session) {
     const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('next', pathname); // Keep track of where user was going
+    // Preserve the original path to redirect back after login
+    if (pathname !== '/') {
+        loginUrl.searchParams.set('next', pathname);
+    }
     return NextResponse.redirect(loginUrl);
   }
 
-  // If cookie exists, let the request pass.
-  // The actual validation will happen in the page/layout Server Component.
+  // If logged in, allow access.
   return NextResponse.next();
 }
 
 export const config = {
+  // Match all routes except for static assets, API routes, etc.
   matcher: ['/((?!api|_next/static|_next/image|favicon.ico|logo.svg).*)'],
 };

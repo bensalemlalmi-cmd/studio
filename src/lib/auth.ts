@@ -44,6 +44,7 @@ export async function getSession(): Promise<SessionPayload | null> {
   
   // If decryption fails (e.g., invalid token) or payload is null, return null
   if (!decryptedPayload) {
+      await deleteSession(); // Proactively delete invalid cookie
       return null;
   }
   

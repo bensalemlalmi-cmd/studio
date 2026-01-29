@@ -23,10 +23,14 @@ export default async function WarehouseLayout({
     )
   }
 
-  // Ensure employees can only access their assigned warehouse
-  if (session.user.role === 'Employé' && store.store_name !== session.user.warehouse) {
-    const employeeWarehouseSlug = session.user.warehouse?.toLowerCase().replace(/ /g, '-');
-    redirect(employeeWarehouseSlug ? `/warehouse/${employeeWarehouseSlug}` : '/');
+  // Admins can access any warehouse.
+  // For other roles like 'Employé', we must enforce warehouse restrictions.
+  if (session.user.role !== 'Admin') {
+    // Ensure employees can only access their assigned warehouse
+    if (session.user.role === 'Employé' && store.store_name !== session.user.warehouse) {
+        const employeeWarehouseSlug = session.user.warehouse?.toLowerCase().replace(/ /g, '-');
+        redirect(employeeWarehouseSlug ? `/warehouse/${employeeWarehouseSlug}` : '/');
+    }
   }
 
   return (

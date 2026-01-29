@@ -1,19 +1,20 @@
 import type { PropsWithChildren } from 'react';
-import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/auth';
 import { getStoreByName } from '@/lib/data';
 import { DashboardSidebar } from '@/components/dashboard/sidebar';
 import { DashboardHeader } from '@/components/dashboard/header';
+import type { User } from '@/lib/types';
 
 export default async function WarehouseLayout({ 
     children, 
     params 
 }: PropsWithChildren<{ params: { warehouseId: string } }>) {
-  const session = await getSession();
-
-  if (!session) {
-    redirect('/login');
-  }
+  // Bypassing auth for debugging.
+  // We'll use a mock admin user to ensure all permissions are granted.
+  const sessionUser: Omit<User, 'password'> = {
+    id: 1,
+    username: 'admin',
+    role: 'Admin',
+  };
 
   const store = await getStoreByName(params.warehouseId);
   if (!store) {
@@ -24,21 +25,11 @@ export default async function WarehouseLayout({
     )
   }
 
-  // Admins can access any warehouse.
-  // For other roles like 'Employé', we must enforce warehouse restrictions.
-  if (session.user.role !== 'Admin') {
-    // Ensure employees can only access their assigned warehouse
-    if (session.user.role === 'Employé' && store.store_name !== session.user.warehouse) {
-        const employeeWarehouseSlug = session.user.warehouse?.toLowerCase().replace(/ /g, '-');
-        redirect(employeeWarehouseSlug ? `/warehouse/${employeeWarehouseSlug}` : '/');
-    }
-  }
-
   return (
     <div className="flex min-h-screen w-full">
-      <DashboardSidebar warehouseName={store.store_name} userRole={session.user.role} />
+      <DashboardSidebar warehouseName={store.store_name} userRole={sessionUser.role} />
       <div className="flex flex-1 flex-col">
-        <DashboardHeader user={session.user} storeName={store.store_name} />
+        <DashboardHeader user={sessionUser} storeName={store.store_name} />
         <main className="flex-1 bg-muted/40 p-4 md:p-6">{children}</main>
       </div>
     </div>

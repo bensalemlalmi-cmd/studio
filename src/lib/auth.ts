@@ -4,7 +4,8 @@ import { cookies } from 'next/headers';
 import type { SessionPayload, User } from '@/lib/types';
 import { SignJWT, jwtVerify } from 'jose';
 
-const secretKey = 'fallback-secret-key-for-development';
+// Using a static key to prevent inconsistencies between Node.js and Edge runtimes.
+const secretKey = 'fallback-secret-key-for-development-static';
 const key = new TextEncoder().encode(secretKey);
 
 export async function encrypt(payload: any) {
@@ -22,7 +23,8 @@ export async function decrypt(input: string): Promise<any> {
     });
     return payload;
   } catch (error) {
-    // This can happen if the token is expired or invalid
+    // This can happen if the token is expired or invalid.
+    // Returning null will trigger a redirect to the login page.
     return null;
   }
 }

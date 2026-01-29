@@ -135,7 +135,7 @@
     "description": "باركود جاهز للطباعة لقطعتك.",
     "printButton": "طباعة"
   },
-    "deliveryNote": {
+  "deliveryNote": {
     "title": "إنشاء إذن خروج",
     "description": "املأ المعلومات أدناه لإنشاء إذن خروج جديد.",
     "noteNumber": "إذن الخروج رقم",
@@ -160,6 +160,12 @@
     "dtp": "مديرية الأشغال العمومية - ولاية الأغواط",
     "signatureBeneficiary": "اسم، لقب وتوقيع المستفيد",
     "signatureStorekeeper": "توقيع أمين المخزن",
-    "references": "المرجع"
+    "references": "المرجع",
+    "manageBeneficiaries": "إدارة المستفيدين",
+    "manageBeneficiariesDesc": "إضافة أو حذف المستفيدين من القائمة.",
+    "newBeneficiaryPlaceholder": "اسم المستفيد الجديد",
+    "noBeneficiaries": "لم يتم العثور على مستفيدين.",
+    "deleteBeneficiaryTitle": "حذف المستفيد؟",
+    "deleteBeneficiaryDesc": "هل أنت متأكد أنك تريد حذف المستفيد"
   }
 }

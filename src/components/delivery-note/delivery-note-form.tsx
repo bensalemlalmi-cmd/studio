@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useActionState, useRef } from 'react';
 import type { Beneficiary, DeliveryNoteItem, InventoryItem } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,35 +9,106 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { CalendarIcon, Printer, Trash2, X } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
+import { CalendarIcon, Printer, Trash2, X, Cog, PlusCircle } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { ItemSearch } from './item-search';
 import { DeliveryNotePreview } from './delivery-note-preview';
+import { useToast } from '@/hooks/use-toast';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { addBeneficiaryAction, deleteBeneficiaryAction } from '@/app/actions';
+
+function ManageBeneficiariesDialog({ beneficiaries, warehouseId }: { beneficiaries: Beneficiary[], warehouseId: string }) {
+  const { t } = useLanguage();
+  const { toast } = useToast();
+  const [addState, addAction] = useActionState(addBeneficiaryAction, { success: false, message: '', errors: {} });
+  const addFormRef = useRef<HTMLFormElement>(null);
+  
+  useEffect(() => {
+    if (addState?.success) {
+        toast({ title: t('adminDashboard.success'), description: addState.message });
+        addFormRef.current?.reset();
+    } else if (addState?.message && !addState.errors) {
+        toast({ variant: 'destructive', title: t('adminDashboard.error'), description: addState.message });
+    }
+  }, [addState, toast, t]);
+
+  const handleDelete = async (id: number) => {
+    const result = await deleteBeneficiaryAction(id, warehouseId);
+    if (result.success) {
+        toast({ title: t('adminDashboard.success'), description: result.message });
+    } else {
+        toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
+    }
+  };
+
+  return (
+    <DialogContent className="sm:max-w-md">
+      <DialogHeader>
+        <DialogTitle>{t('deliveryNote.manageBeneficiaries')}</DialogTitle>
+        <DialogDescription>{t('deliveryNote.manageBeneficiariesDesc')}</DialogDescription>
+      </DialogHeader>
+      <div className="flex flex-col gap-4">
+        <form action={addAction} ref={addFormRef} className="flex gap-2">
+            <Input name="name" placeholder={t('deliveryNote.newBeneficiaryPlaceholder')} required />
+            <input type="hidden" name="warehouseId" value={warehouseId} />
+            <Button type="submit" size="icon"><PlusCircle className="h-4 w-4" /></Button>
+        </form>
+        {addState?.errors?.name && <p className="text-sm text-destructive mt-1">{addState.errors.name[0]}</p>}
+        
+        <ScrollArea className="h-64 border rounded-md p-2">
+            {beneficiaries.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-4">{t('deliveryNote.noBeneficiaries')}</p>
+            ) : (
+                <div className="space-y-2">
+                    {beneficiaries.map((b) => (
+                        <div key={b.id} className="flex items-center justify-between p-2 rounded-md hover:bg-muted">
+                            <span className="text-sm">{b.name}</span>
+                            <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive">
+                                        <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>{t('deliveryNote.deleteBeneficiaryTitle')}</AlertDialogTitle>
+                                        <AlertDialogDescription>{t('deliveryNote.deleteBeneficiaryDesc')} <strong>{b.name}</strong>?</AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
+                                        <AlertDialogAction onClick={() => handleDelete(b.id)} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </ScrollArea>
+      </div>
+    </DialogContent>
+  );
+}
 
 interface DeliveryNoteFormProps {
   inventoryItems: InventoryItem[];
   beneficiaries: Beneficiary[];
   warehouseName: string;
+  warehouseId: string;
+  noteNumber: string;
 }
 
-export function DeliveryNoteForm({ inventoryItems, beneficiaries, warehouseName }: DeliveryNoteFormProps) {
+export function DeliveryNoteForm({ inventoryItems, beneficiaries, warehouseName, warehouseId, noteNumber }: DeliveryNoteFormProps) {
   const { t, language } = useLanguage();
-  const [noteNumber, setNoteNumber] = useState('');
   const [date, setDate] = useState<Date>(new Date());
   const [beneficiary, setBeneficiary] = useState<string>('');
   const [items, setItems] = useState<DeliveryNoteItem[]>([]);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-
-  useEffect(() => {
-    // Generate a unique note number, e.g., 01/24, 02/24
-    const year = new Date().getFullYear().toString().slice(-2);
-    // This is a mock sequence number. In a real app, you'd fetch the last number from a DB.
-    const sequence = Math.floor(Math.random() * 100) + 1; 
-    setNoteNumber(`${sequence.toString().padStart(2, '0')}/${year}`);
-  }, []);
+  const [isManageBeneficiariesOpen, setIsManageBeneficiariesOpen] = useState(false);
 
   const handleAddItem = (item: DeliveryNoteItem) => {
     setItems((prevItems) => [...prevItems, item]);
@@ -76,18 +147,31 @@ export function DeliveryNoteForm({ inventoryItems, beneficiaries, warehouseName 
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">{t('deliveryNote.beneficiary')}</label>
-              <Select onValueChange={setBeneficiary} value={beneficiary}>
-                <SelectTrigger>
-                  <SelectValue placeholder={t('deliveryNote.selectBeneficiary')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {beneficiaries.map((b) => (
-                    <SelectItem key={b.id} value={b.name}>
-                      {b.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="flex gap-2">
+                <Select onValueChange={setBeneficiary} value={beneficiary}>
+                  <SelectTrigger>
+                    <SelectValue placeholder={t('deliveryNote.selectBeneficiary')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {beneficiaries.map((b) => (
+                      <SelectItem key={b.id} value={b.name}>
+                        {b.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Dialog open={isManageBeneficiariesOpen} onOpenChange={setIsManageBeneficiariesOpen}>
+                    <DialogTrigger asChild>
+                        <Button variant="outline" size="icon">
+                            <Cog className="h-4 w-4" />
+                        </Button>
+                    </DialogTrigger>
+                    <ManageBeneficiariesDialog 
+                        beneficiaries={beneficiaries} 
+                        warehouseId={warehouseId} 
+                    />
+                </Dialog>
+              </div>
             </div>
           </div>
         </CardContent>

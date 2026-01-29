@@ -160,6 +160,12 @@
     "dtp": "D.T.P. - Wilaya de LAGHOUAT",
     "signatureBeneficiary": "Nom, Prénoms & Signature du Bénéficiaire",
     "signatureStorekeeper": "Signature de l'agent magasinier",
-    "references": "Références"
+    "references": "Références",
+    "manageBeneficiaries": "Gérer les bénéficiaires",
+    "manageBeneficiariesDesc": "Ajouter ou supprimer des bénéficiaires de la liste.",
+    "newBeneficiaryPlaceholder": "Nom du nouveau bénéficiaire",
+    "noBeneficiaries": "Aucun bénéficiaire trouvé.",
+    "deleteBeneficiaryTitle": "Supprimer le bénéficiaire ?",
+    "deleteBeneficiaryDesc": "Êtes-vous sûr de vouloir supprimer le bénéficiaire"
   }
 }

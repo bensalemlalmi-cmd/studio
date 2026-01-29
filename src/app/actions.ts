@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { createSession, deleteSession } from '@/lib/auth';
-import { getUser, addStore, deleteStore, addUser, deleteUser, addInventoryItem, updateInventoryItem, deleteInventoryItem } from '@/lib/data';
+import { getUser, addStore, deleteStore, addUser, deleteUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary } from '@/lib/data';
 import { z } from 'zod';
 import { generateItemDescription } from '@/ai/flows/generate-item-description';
 import { revalidatePath } from 'next/cache';
@@ -92,6 +92,43 @@ export async function deleteItemAction(id: number, warehouseName: string) {
         return { success: true, message: 'Item deleted successfully!' };
     } catch(e) {
         return { success: false, message: 'Failed to delete item.' };
+    }
+}
+
+// Beneficiary Actions
+const addBeneficiarySchema = z.object({
+  name: z.string().min(1, 'Beneficiary name is required'),
+  warehouseId: z.string().min(1, 'Warehouse ID is required')
+});
+
+export async function addBeneficiaryAction(prevState: any, formData: FormData) {
+  const validatedFields = addBeneficiarySchema.safeParse(
+    Object.fromEntries(formData.entries())
+  );
+
+  if (!validatedFields.success) {
+    return {
+      errors: validatedFields.error.flatten().fieldErrors,
+      message: 'Invalid data.',
+    };
+  }
+  
+  try {
+    await addBeneficiary(validatedFields.data.name);
+    revalidatePath(`/warehouse/${validatedFields.data.warehouseId}/delivery-note`, 'page');
+    return { success: true, message: 'Beneficiary added successfully!' };
+  } catch (error) {
+    return { success: false, message: 'Failed to add beneficiary.' };
+  }
+}
+
+export async function deleteBeneficiaryAction(beneficiaryId: number, warehouseId: string) {
+    try {
+        await deleteBeneficiary(beneficiaryId);
+        revalidatePath(`/warehouse/${warehouseId}/delivery-note`, 'page');
+        return { success: true, message: 'Beneficiary deleted successfully!' };
+    } catch (e) {
+        return { success: false, message: 'Failed to delete beneficiary.' };
     }
 }
 

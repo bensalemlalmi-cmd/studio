@@ -1,5 +1,5 @@
 
-import { getInventoryByWarehouse, getBeneficiaries, getStoreByName } from "@/lib/data";
+import { getInventoryByWarehouse, getBeneficiaries, getStoreByName, getNextDeliveryNoteNumber } from "@/lib/data";
 import { notFound } from "next/navigation";
 import { DeliveryNoteForm } from "@/components/delivery-note/delivery-note-form";
 
@@ -10,6 +10,10 @@ export default async function DeliveryNotePage({ params }: { params: { warehouse
     notFound();
   }
 
+  // The line below calls a function with side-effects. This is not ideal in a Server Component
+  // but for this mock prototype, it will demonstrate the sequential number feature.
+  // In a real app, this would be a transaction in a database when the note is saved.
+  const noteNumber = await getNextDeliveryNoteNumber();
   const inventoryItems = await getInventoryByWarehouse(params.warehouseId);
   const beneficiaries = await getBeneficiaries();
 
@@ -18,6 +22,8 @@ export default async function DeliveryNotePage({ params }: { params: { warehouse
       inventoryItems={inventoryItems}
       beneficiaries={beneficiaries}
       warehouseName={store.store_name}
+      warehouseId={params.warehouseId}
+      noteNumber={noteNumber}
     />
   );
 }

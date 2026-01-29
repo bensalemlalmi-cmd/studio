@@ -120,6 +120,10 @@ let inventory: InventoryItem[] = [
   }
 ];
 
+// This counter is for mock purposes and will reset on server restart.
+// In a real application, this value should be stored in a database.
+let nextDeliveryNoteId = 1;
+
 // Data access functions
 export async function getUsers(): Promise<User[]> {
   return users;
@@ -147,6 +151,12 @@ export async function getInventoryByWarehouse(warehouseName: string): Promise<In
 
 export async function getBeneficiaries(): Promise<Beneficiary[]> {
   return beneficiaries;
+}
+
+export async function getNextDeliveryNoteNumber(): Promise<string> {
+    const year = new Date().getFullYear().toString().slice(-2);
+    const id = nextDeliveryNoteId++; // This is a side-effect for mock purposes.
+    return `${id.toString().padStart(2, '0')}/${year}`;
 }
 
 // Data mutation functions (mock implementation)
@@ -215,4 +225,19 @@ export async function deleteInventoryItem(id: number): Promise<{ success: boolea
     const initialLength = inventory.length;
     inventory = inventory.filter(i => i.id !== id);
     return { success: inventory.length < initialLength };
+}
+
+export async function addBeneficiary(name: string): Promise<Beneficiary> {
+    const newBeneficiary: Beneficiary = {
+        id: beneficiaries.length > 0 ? Math.max(...beneficiaries.map(b => b.id)) + 1 : 1,
+        name,
+    };
+    beneficiaries.push(newBeneficiary);
+    return newBeneficiary;
+}
+
+export async function deleteBeneficiary(id: number): Promise<{ success: boolean }> {
+    const initialLength = beneficiaries.length;
+    beneficiaries = beneficiaries.filter(b => b.id !== id);
+    return { success: beneficiaries.length < initialLength };
 }

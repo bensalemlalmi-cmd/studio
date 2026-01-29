@@ -1,3 +1,52 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "item-1",
+      "description": "A close-up of a car engine part.",
+      "imageUrl": "https://images.unsplash.com/photo-1767340077961-105c33d63feb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxlbmdpbmUlMjBwYXJ0fGVufDB8fHx8MTc2OTY4MTU1NHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "engine part"
+    },
+    {
+      "id": "item-2",
+      "description": "Bottles of motor oil on a shelf.",
+      "imageUrl": "https://images.unsplash.com/photo-1645445511761-01834d53205b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxtb3RvciUyMG9pbHxlbnwwfHx8fDE3Njk2NzUyNTF8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "motor oil"
+    },
+    {
+      "id": "item-3",
+      "description": "A stack of car tires.",
+      "imageUrl": "https://images.unsplash.com/photo-1578844251758-2f71da64c96f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxjYXIlMjB0aXJlc3xlbnwwfHx8fDE3Njk2MzE2MTB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "car tires"
+    },
+    {
+      "id": "item-4",
+      "description": "A shiny new brake disc.",
+      "imageUrl": "https://images.unsplash.com/photo-1637087867437-5a1898610adf?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxicmFrZSUyMGRpc2N8ZW58MHx8fHwxNzY5NjgxNTU0fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "brake disc"
+    },
+    {
+      "id": "item-5",
+      "description": "An assortment of spark plugs.",
+      "imageUrl": "https://images.unsplash.com/photo-1738104896263-04bcab01a660?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxzcGFyayUyMHBsdWdzfGVufDB8fHx8MTc2OTY4MTU1NHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "spark plugs"
+    },
+    {
+      "id": "item-6",
+      "description": "A car battery with terminals visible.",
+      "imageUrl": "https://images.unsplash.com/photo-1592318348310-f31b61a931c8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxjYXIlMjBiYXR0ZXJ5fGVufDB8fHx8MTc2OTU3MjAyMXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "car battery"
+    },
+    {
+      "id": "item-7",
+      "description": "A can of blue antifreeze liquid.",
+      "imageUrl": "https://images.unsplash.com/photo-1657186593846-8d3e67155468?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxhbnRpZnJlZXplJTIwY29vbGFudHxlbnwwfHx8fDE3Njk2ODE1NTV8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "antifreeze coolant"
+    },
+    {
+      "id": "item-8",
+      "description": "A box of air filters for cars.",
+      "imageUrl": "https://images.unsplash.com/photo-1632928274371-878938e4d825?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxhaXIlMjBmaWx0ZXJ8ZW58MHx8fHwxNzY5NjAzODU3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "air filter"
+    }
+  ]
 }

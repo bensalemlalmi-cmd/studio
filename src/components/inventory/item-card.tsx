@@ -1,0 +1,137 @@
+'use client';
+
+import type { InventoryItem } from '@/lib/types';
+import Image from 'next/image';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Edit, Trash2, Tag, Barcode, Building, AlertTriangle } from 'lucide-react';
+import { ItemFormDialog } from '@/components/inventory/item-form';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { deleteItemAction } from '@/app/actions';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
+
+interface ItemCardProps {
+  item: InventoryItem;
+  warehouseName: string;
+}
+
+export function ItemCard({ item, warehouseName }: ItemCardProps) {
+  const isLowStock = item.qty <= item.min_stock;
+  const { toast } = useToast();
+  const router = useRouter();
+
+  const handleDelete = async () => {
+    const result = await deleteItemAction(item.id);
+    if (result.success) {
+      toast({
+        title: "Success",
+        description: result.message,
+      });
+      router.refresh(); // Reload data on the page
+    } else {
+      toast({
+        variant: 'destructive',
+        title: "Error",
+        description: result.message,
+      });
+    }
+  };
+
+  return (
+    <Card className="overflow-hidden transition-all hover:shadow-md">
+      <CardContent className="flex gap-4 p-4">
+        <div className="relative h-28 w-28 flex-shrink-0">
+          <Image
+            src={item.image_path || 'https://picsum.photos/seed/placeholder/200/200'}
+            alt={item.item_name}
+            fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            className="rounded-md object-cover"
+            data-ai-hint="product image"
+          />
+        </div>
+        <div className="flex-grow">
+          <div className="flex justify-between items-start">
+            <div>
+              <h3 className="text-lg font-bold">{item.item_name}</h3>
+              <p className="text-sm text-muted-foreground">{item.category}</p>
+            </div>
+            {isLowStock && (
+                <Badge variant="destructive" className="flex items-center gap-1">
+                    <AlertTriangle className="h-3 w-3" />
+                    Low Stock
+                </Badge>
+            )}
+          </div>
+
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            {item.ref && <div className="flex items-center gap-1"><Tag className="h-3 w-3" /><span>Ref: {item.ref}</span></div>}
+            <div className="flex items-center gap-1"><Barcode className="h-3 w-3" /><span>{item.barcode}</span></div>
+            {item.supplier && <div className="flex items-center gap-1"><Building className="h-3 w-3" /><span>{item.supplier}</span></div>}
+          </div>
+
+          <div className="mt-3 flex items-end justify-between">
+            <div className="flex items-baseline gap-4">
+                <div>
+                    <p className="text-xs text-muted-foreground">Quantity</p>
+                    <p className={`text-lg font-bold ${isLowStock ? 'text-destructive' : 'text-primary'}`}>{item.qty} <span className="text-sm font-normal">{item.unit}</span></p>
+                </div>
+                 <div>
+                    <p className="text-xs text-muted-foreground">Min. Stock</p>
+                    <p className="text-lg font-bold">{item.min_stock}</p>
+                </div>
+                <div>
+                    <p className="text-xs text-muted-foreground">Price</p>
+                    <p className="text-lg font-bold text-accent">{item.pmp.toFixed(2)} <span className="text-sm font-normal">DA</span></p>
+                </div>
+            </div>
+            
+            <div className="flex gap-2">
+              <ItemFormDialog item={item} warehouseName={warehouseName}>
+                <Button variant="outline" size="icon">
+                  <Edit className="h-4 w-4" />
+                  <span className="sr-only">Edit Item</span>
+                </Button>
+              </ItemFormDialog>
+
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive" size="icon">
+                    <Trash2 className="h-4 w-4" />
+                    <span className="sr-only">Delete Item</span>
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This action cannot be undone. This will permanently delete the item
+                      <strong className="mx-1">{item.item_name}</strong>
+                       from the inventory.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

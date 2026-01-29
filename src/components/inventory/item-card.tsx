@@ -21,6 +21,7 @@ import {
 import { deleteItemAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { useLanguage } from '@/context/language-provider';
 
 interface ItemCardProps {
   item: InventoryItem;
@@ -28,6 +29,7 @@ interface ItemCardProps {
 }
 
 export function ItemCard({ item, warehouseName }: ItemCardProps) {
+  const { t } = useLanguage();
   const isLowStock = item.qty <= item.min_stock;
   const { toast } = useToast();
   const router = useRouter();
@@ -71,7 +73,7 @@ export function ItemCard({ item, warehouseName }: ItemCardProps) {
             {isLowStock && (
                 <Badge variant="destructive" className="flex items-center gap-1">
                     <AlertTriangle className="h-3 w-3" />
-                    Low Stock
+                    {t('warehouse.lowStock')}
                 </Badge>
             )}
           </div>
@@ -85,15 +87,15 @@ export function ItemCard({ item, warehouseName }: ItemCardProps) {
           <div className="mt-3 flex items-end justify-between">
             <div className="flex items-baseline gap-4">
                 <div>
-                    <p className="text-xs text-muted-foreground">Quantity</p>
-                    <p className={`text-lg font-bold ${isLowStock ? 'text-destructive' : 'text-primary'}`}>{item.qty} <span className="text-sm font-normal">{item.unit}</span></p>
+                    <p className="text-xs text-muted-foreground">{t('warehouse.quantity')}</p>
+                    <p className={`text-lg font-bold ${isLowStock ? 'text-destructive' : 'text-primary'}`}>{item.qty} <span className="text-sm font-normal">{t(`units.${item.unit.toLowerCase()}`)}</span></p>
                 </div>
                  <div>
-                    <p className="text-xs text-muted-foreground">Min. Stock</p>
+                    <p className="text-xs text-muted-foreground">{t('warehouse.minStock')}</p>
                     <p className="text-lg font-bold">{item.min_stock}</p>
                 </div>
                 <div>
-                    <p className="text-xs text-muted-foreground">Price</p>
+                    <p className="text-xs text-muted-foreground">{t('warehouse.price')}</p>
                     <p className="text-lg font-bold text-accent">{item.pmp.toFixed(2)} <span className="text-sm font-normal">DA</span></p>
                 </div>
             </div>
@@ -102,7 +104,7 @@ export function ItemCard({ item, warehouseName }: ItemCardProps) {
               <ItemFormDialog item={item} warehouseName={warehouseName}>
                 <Button variant="outline" size="icon">
                   <Edit className="h-4 w-4" />
-                  <span className="sr-only">Edit Item</span>
+                  <span className="sr-only">{t('warehouse.editItem')}</span>
                 </Button>
               </ItemFormDialog>
 
@@ -110,21 +112,21 @@ export function ItemCard({ item, warehouseName }: ItemCardProps) {
                 <AlertDialogTrigger asChild>
                   <Button variant="destructive" size="icon">
                     <Trash2 className="h-4 w-4" />
-                    <span className="sr-only">Delete Item</span>
+                    <span className="sr-only">{t('warehouse.deleteItem')}</span>
                   </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                    <AlertDialogTitle>{t('warehouse.deleteConfirmationTitle')}</AlertDialogTitle>
                     <AlertDialogDescription>
-                      This action cannot be undone. This will permanently delete the item
+                      {t('warehouse.deleteConfirmationDesc')}
                       <strong className="mx-1">{item.item_name}</strong>
-                       from the inventory.
+                       {t('warehouse.fromInventory')}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
+                    <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>

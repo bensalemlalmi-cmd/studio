@@ -4,6 +4,7 @@ import type { InventoryItem } from '@/lib/types';
 import { ItemCard } from '@/components/inventory/item-card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useLanguage } from '@/context/language-provider'; // Add
 
 interface InventoryListProps {
   items: InventoryItem[];
@@ -11,13 +12,15 @@ interface InventoryListProps {
 }
 
 export function InventoryList({ items, warehouseName }: InventoryListProps) {
+  const { t } = useLanguage(); // Add
+
   if (items.length === 0) {
     return (
       <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed shadow-sm">
         <div className="flex flex-col items-center gap-1 text-center">
-          <h3 className="text-2xl font-bold tracking-tight">No items found</h3>
+          <h3 className="text-2xl font-bold tracking-tight">{t('warehouse.noItemsFoundTitle')}</h3>
           <p className="text-sm text-muted-foreground">
-            Try adjusting your search or add a new item.
+            {t('warehouse.noItemsFoundDesc')}
           </p>
         </div>
       </div>

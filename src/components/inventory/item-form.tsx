@@ -14,8 +14,17 @@ import type { InventoryItem } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useFormStatus } from 'react-dom';
+import { useLanguage } from '@/context/language-provider';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+  } from '@/components/ui/dialog';
 
 const itemSchema = z.object({
   item_name: z.string().min(1, 'Item name is required'),
@@ -40,14 +49,16 @@ interface ItemFormProps {
 
 function SubmitButton({ isEdit }: { isEdit: boolean }) {
   const { pending } = useFormStatus();
+  const { t } = useLanguage();
   return (
     <Button type="submit" disabled={pending}>
-      {pending ? (isEdit ? 'Saving...' : 'Adding...') : (isEdit ? 'Save Changes' : 'Add Item')}
+      {pending ? (isEdit ? t('itemForm.saving') : t('itemForm.adding')) : (isEdit ? t('itemForm.saveChanges') : t('itemForm.addItem'))}
     </Button>
   );
 }
 
 export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
+  const { t } = useLanguage();
   const form = useForm<ItemFormValues>({
     resolver: zodResolver(itemSchema),
     defaultValues: {
@@ -73,8 +84,8 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
     if (!itemName || !category) {
       toast({
         variant: 'destructive',
-        title: 'Missing Information',
-        description: 'Please enter an item name and category first.',
+        title: t('itemForm.missingInfo'),
+        description: t('itemForm.missingInfoDesc'),
       });
       return;
     }
@@ -83,14 +94,14 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
     if (result.description) {
       form.setValue('notes', result.description);
       toast({
-        title: 'Description Generated!',
-        description: 'The AI-powered description has been added.',
+        title: t('itemForm.descriptionGenerated'),
+        description: t('itemForm.descriptionGeneratedDesc'),
       });
     } else {
       toast({
         variant: 'destructive',
-        title: 'Error',
-        description: result.error || 'Could not generate description.',
+        title: t('itemForm.error'),
+        description: result.error || t('itemForm.generateError'),
       });
     }
     setIsAiLoading(false);
@@ -115,6 +126,14 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
       });
     }
   };
+
+  const units = [
+    { value: 'Pièce', label: t('units.piece') },
+    { value: 'Kg', label: t('units.kg') },
+    { value: 'Litre', label: t('units.litre') },
+    { value: 'Mètre', label: t('units.meter') },
+    { value: 'Jeu', label: t('units.set') },
+  ];
   
   return (
     <Form {...form}>
@@ -126,9 +145,9 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
               name="item_name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Item Name *</FormLabel>
+                  <FormLabel>{t('itemForm.itemNameLabel')}</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g., Filtre à huile" {...field} />
+                    <Input placeholder={t('itemForm.itemNamePlaceholder')} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -139,9 +158,9 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
               name="category"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Category *</FormLabel>
+                  <FormLabel>{t('itemForm.categoryLabel')}</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g., Filtres" {...field} />
+                    <Input placeholder={t('itemForm.categoryPlaceholder')} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -153,7 +172,7 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
                 name="qty"
                 render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Quantity *</FormLabel>
+                    <FormLabel>{t('itemForm.quantityLabel')}</FormLabel>
                     <FormControl>
                         <Input type="number" {...field} />
                     </FormControl>
@@ -166,19 +185,17 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
                 name="unit"
                 render={({ field }) => (
                     <FormItem>
-                        <FormLabel>Unit *</FormLabel>
+                        <FormLabel>{t('itemForm.unitLabel')}</FormLabel>
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                             <FormControl>
                             <SelectTrigger>
-                                <SelectValue placeholder="Select a unit" />
+                                <SelectValue placeholder={t('itemForm.selectUnit')} />
                             </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                                <SelectItem value="Pièce">Pièce</SelectItem>
-                                <SelectItem value="Kg">Kg</SelectItem>
-                                <SelectItem value="Litre">Litre</SelectItem>
-                                <SelectItem value="Mètre">Mètre</SelectItem>
-                                <SelectItem value="Jeu">Jeu</SelectItem>
+                                {units.map(unit => (
+                                    <SelectItem key={unit.value} value={unit.value}>{unit.label}</SelectItem>
+                                ))}
                             </SelectContent>
                         </Select>
                         <FormMessage />
@@ -192,7 +209,7 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
                     name="pmp"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Price (DA) *</FormLabel>
+                        <FormLabel>{t('itemForm.priceLabel')}</FormLabel>
                         <FormControl>
                             <Input type="number" step="0.01" {...field} />
                         </FormControl>
@@ -205,7 +222,7 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
                     name="min_stock"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Minimum Stock *</FormLabel>
+                        <FormLabel>{t('itemForm.minStockLabel')}</FormLabel>
                         <FormControl>
                             <Input type="number" {...field} />
                         </FormControl>
@@ -220,7 +237,7 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
                     name="barcode"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Barcode *</FormLabel>
+                        <FormLabel>{t('itemForm.barcodeLabel')}</FormLabel>
                         <FormControl>
                             <Input {...field} />
                         </FormControl>
@@ -233,9 +250,9 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
                 name="ref"
                 render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Reference</FormLabel>
+                    <FormLabel>{t('itemForm.referenceLabel')}</FormLabel>
                     <FormControl>
-                        <Input placeholder="e.g., REF-001" {...field} />
+                        <Input placeholder={t('itemForm.referencePlaceholder')} {...field} />
                     </FormControl>
                     <FormMessage />
                     </FormItem>
@@ -247,9 +264,9 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
                 name="supplier"
                 render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Supplier</FormLabel>
+                    <FormLabel>{t('itemForm.supplierLabel')}</FormLabel>
                     <FormControl>
-                        <Input placeholder="e.g., Fournisseur A" {...field} />
+                        <Input placeholder={t('itemForm.supplierPlaceholder')} {...field} />
                     </FormControl>
                     <FormMessage />
                     </FormItem>
@@ -261,14 +278,14 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
               render={({ field }) => (
                 <FormItem>
                     <div className="flex items-center justify-between">
-                        <FormLabel>Description / Notes</FormLabel>
+                        <FormLabel>{t('itemForm.notesLabel')}</FormLabel>
                         <Button type="button" size="sm" variant="outline" onClick={handleGenerateDescription} disabled={isAiLoading}>
                             <Sparkles className={`mr-2 h-4 w-4 ${isAiLoading ? 'animate-spin' : ''}`} />
-                            {isAiLoading ? 'Generating...' : 'Generate with AI'}
+                            {isAiLoading ? t('itemForm.generating') : t('itemForm.generateWithAI')}
                         </Button>
                     </div>
                   <FormControl>
-                    <Textarea placeholder="Add any relevant notes or a description for the item." className="min-h-[100px]" {...field} />
+                    <Textarea placeholder={t('itemForm.notesPlaceholder')} className="min-h-[100px]" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -284,17 +301,6 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
   );
 }
 
-
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-  } from '@/components/ui/dialog';
-import React, { useState } from 'react';
-
 interface ItemFormDialogProps {
     children: React.ReactNode;
     item?: InventoryItem;
@@ -303,14 +309,15 @@ interface ItemFormDialogProps {
 
 export function ItemFormDialog({ children, item, warehouseName }: ItemFormDialogProps) {
     const [open, setOpen] = useState(false);
+    const { t } = useLanguage();
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>{children}</DialogTrigger>
             <DialogContent className="sm:max-w-[625px] p-0">
                 <DialogHeader className="p-6 pb-0">
-                    <DialogTitle>{item ? 'Edit Item' : 'Add New Item'}</DialogTitle>
+                    <DialogTitle>{item ? t('itemForm.editTitle') : t('itemForm.addTitle')}</DialogTitle>
                     <DialogDescription>
-                        {item ? 'Update the details of the existing item.' : 'Fill in the form to add a new item to the inventory.'}
+                        {item ? t('itemForm.editDescription') : t('itemForm.addDescription')}
                     </DialogDescription>
                 </DialogHeader>
                 <ItemForm item={item} warehouseName={warehouseName} onFormSubmit={() => setOpen(false)} />

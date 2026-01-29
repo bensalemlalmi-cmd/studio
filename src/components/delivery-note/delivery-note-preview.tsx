@@ -1,0 +1,162 @@
+'use client';
+
+import React from 'react';
+import type { DeliveryNote } from '@/lib/types';
+import { useLanguage } from '@/context/language-provider';
+import { Button } from '@/components/ui/button';
+import { Printer } from 'lucide-react';
+import { format } from 'date-fns';
+
+interface DeliveryNotePreviewProps {
+  note: DeliveryNote;
+}
+
+export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
+  const { t } = useLanguage();
+
+  const handlePrint = () => {
+    const printContent = document.getElementById('print-area');
+    if (!printContent) return;
+
+    const printWindow = window.open('', '', 'height=800,width=800');
+    if (!printWindow) return;
+
+    printWindow.document.write('<html><head><title>Bon de Sortie</title>');
+    printWindow.document.write(`
+      <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
+        body { font-family: 'Roboto', sans-serif; margin: 20px; font-size: 12px; }
+        .header { text-align: center; margin-bottom: 20px; }
+        .header h1 { margin: 0; font-size: 24px; font-weight: bold; }
+        .header p { margin: 0; font-size: 12px; }
+        .info { display: flex; justify-content: space-between; margin-bottom: 20px; }
+        .info-left, .info-right { width: 48%; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid black; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        .footer { margin-top: 50px; display: flex; justify-content: space-between; }
+        .signature { text-align: center; width: 45%; }
+        .signature p { margin-top: 40px; border-top: 1px dotted black; padding-top: 5px; }
+        @media print {
+            body { -webkit-print-color-adjust: exact; }
+            #print-button { display: none; }
+        }
+      </style>
+    `);
+    printWindow.document.write('</head><body>');
+    printWindow.document.write(printContent.innerHTML);
+    printWindow.document.write('</body></html>');
+    printWindow.document.close();
+    
+    // Create a new print task for the second copy
+    const printContent2 = printContent.cloneNode(true) as HTMLElement;
+    const printWindow2 = window.open('', '', 'height=800,width=800');
+    if (!printWindow2) {
+      printWindow.focus();
+      setTimeout(() => {
+          printWindow.print();
+          printWindow.close();
+      }, 250);
+      return;
+    }
+    
+    printWindow2.document.write('<html><head><title>Bon de Sortie - Copie</title>');
+    printWindow2.document.write(printWindow.document.head.innerHTML);
+    printWindow2.document.write('</head><body>');
+    printWindow2.document.write(printContent.innerHTML);
+    printWindow2.document.write('</body></html>');
+    printWindow2.document.close();
+
+    // Print both windows
+    setTimeout(() => {
+        printWindow.focus();
+        printWindow.print();
+        printWindow.close();
+
+        setTimeout(() => {
+            printWindow2.focus();
+            printWindow2.print();
+            printWindow2.close();
+        }, 500); // Delay to allow the first print dialog to open
+
+    }, 250);
+  };
+
+  return (
+    <div className="p-6">
+        <div id="print-area" className="bg-white text-black text-sm p-8 rounded shadow-lg max-h-[70vh] overflow-y-auto">
+            <div className="text-center mb-6">
+                <p className="font-semibold text-xs">Ministère des Travaux Publics</p>
+                <p className="font-semibold text-xs">D.T.P. - Wilaya de LAGHOUAT</p>
+                <h1 className="text-2xl font-bold mt-4 mb-2">BON DE SORTIE</h1>
+                <p className="font-bold">N°: {note.id}</p>
+            </div>
+
+            <div className="flex justify-between mb-6">
+                <div>
+                <p>N°: __________ /DTP / W.L.</p>
+                </div>
+                <div>
+                <p><span className="font-semibold">Bénéficiaire:</span> {note.beneficiary}</p>
+                </div>
+            </div>
+
+            <table className="w-full border-collapse border border-gray-400">
+                <thead>
+                <tr className="bg-gray-200">
+                    <th className="border border-gray-300 p-2 font-bold">Désignation des Articles</th>
+                    <th className="border border-gray-300 p-2 font-bold w-24 text-center">Quantité</th>
+                    <th className="border border-gray-300 p-2 font-bold w-48">Références du Bon de Demande de Fournitures</th>
+                </tr>
+                </thead>
+                <tbody>
+                {note.items.map((item, index) => (
+                    <tr key={index}>
+                    <td className="border border-gray-300 p-2">{item.inventoryItem.item_name}</td>
+                    <td className="border border-gray-300 p-2 text-center">{item.quantity}</td>
+                    <td className="border border-gray-300 p-2">{item.vehicleRegistration}</td>
+                    </tr>
+                ))}
+                {/* Add empty rows to fill the page if needed */}
+                {Array.from({ length: Math.max(0, 15 - note.items.length) }).map((_, index) => (
+                    <tr key={`empty-${index}`}><td className="border border-gray-300 p-2 h-8">&nbsp;</td><td className="border border-gray-300 p-2"></td><td className="border border-gray-300 p-2"></td></tr>
+                ))}
+                </tbody>
+            </table>
+
+            <div className="flex justify-between items-end mt-8">
+                <div className="text-xs">
+                    <p className="font-bold">N.B.:</p>
+                    <ul className="list-disc list-inside">
+                        <li>Le Bon de Sortie est établi en trois (03) exp.</li>
+                        <li>La souche est conservée au magasin.</li>
+                        <li>Un exemplaire accompagne l'état journalier de la comptabilité matière.</li>
+                        <li>Un exemplaire est destiné au Bénéficiaire.</li>
+                        <li>Le Bon de Sortie est tiré d'un carnet numéroté. et paraphé par le responsable des moyen</li>
+                    </ul>
+                </div>
+                <div className="text-right">
+                    <p>Laghouat, le: {format(note.date, 'dd/MM/yyyy')}</p>
+                </div>
+            </div>
+
+            <div className="flex justify-between mt-16">
+                <div className="w-1/2 text-center">
+                    <p className="font-semibold">Nom, Prénoms & Signature du Bénéficiaire</p>
+                    <div className="mt-16 border-t-2 border-dotted border-gray-400"/>
+                </div>
+                <div className="w-1/2 text-center">
+                    <p className="font-semibold">Signature de l'agent magasinier</p>
+                    <div className="mt-16 border-t-2 border-dotted border-gray-400"/>
+                </div>
+            </div>
+        </div>
+        <div className="flex justify-end pt-6">
+            <Button onClick={handlePrint} id="print-button">
+            <Printer className="mr-2 h-4 w-4" />
+            {t('deliveryNote.print')} (2 Copies)
+            </Button>
+        </div>
+    </div>
+  );
+}

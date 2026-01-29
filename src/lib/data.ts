@@ -1,4 +1,4 @@
-import type { User, Store, InventoryItem } from '@/lib/types';
+import type { User, Store, InventoryItem, Beneficiary } from '@/lib/types';
 import { PlaceHolderImages } from './placeholder-images';
 
 let users: User[] = [
@@ -10,6 +10,12 @@ let users: User[] = [
 let stores: Store[] = [
   { id: 1, store_name: 'MAGASIN PIÈCES' },
   { id: 2, store_name: 'MAGASIN LUBRIFIANTS' },
+];
+
+let beneficiaries: Beneficiary[] = [
+    { id: 1, name: 'Atelier.stp' },
+    { id: 2, name: 'Laghouat.stp' },
+    { id: 3, name: 'sidi makhlouf' },
 ];
 
 let inventory: InventoryItem[] = [
@@ -137,6 +143,10 @@ export async function getInventoryByWarehouse(warehouseName: string): Promise<In
   const decodedWarehouseName = decodeURIComponent(warehouseName);
   const normalizedName = decodedWarehouseName.replace(/-/g, ' ').toUpperCase();
   return inventory.filter(item => item.warehouse.toUpperCase() === normalizedName);
+}
+
+export async function getBeneficiaries(): Promise<Beneficiary[]> {
+  return beneficiaries;
 }
 
 // Data mutation functions (mock implementation)

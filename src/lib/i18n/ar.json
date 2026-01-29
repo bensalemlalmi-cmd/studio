@@ -134,5 +134,32 @@
     "title": "طباعة الباركود",
     "description": "باركود جاهز للطباعة لقطعتك.",
     "printButton": "طباعة"
+  },
+    "deliveryNote": {
+    "title": "إنشاء إذن خروج",
+    "description": "املأ المعلومات أدناه لإنشاء إذن خروج جديد.",
+    "noteNumber": "إذن الخروج رقم",
+    "date": "التاريخ",
+    "beneficiary": "المستفيد",
+    "selectBeneficiary": "اختر مستفيدًا",
+    "itemSearch": "ابحث عن صنف",
+    "itemSearchPlaceholder": "ابحث بالاسم، الفئة، الباركود...",
+    "noResults": "لم يتم العثور على أصناف.",
+    "selectAnItem": "اختر صنفًا من القائمة.",
+    "addItemToNote": "أضف إلى الإذن",
+    "quantity": "الكمية",
+    "vehicleRegistration": "تسجيل المركبة",
+    "addedItems": "الأصناف في إذن الخروج",
+    "emptyNote": "لم تتم إضافة أي أصناف بعد.",
+    "designation": "التسمية",
+    "vehicleReg": "التسجيل",
+    "previewAndPrint": "معاينة وطباعة",
+    "previewTitle": "معاينة إذن الخروج",
+    "print": "طباعة",
+    "ministry": "وزارة الأشغال العمومية",
+    "dtp": "مديرية الأشغال العمومية - ولاية الأغواط",
+    "signatureBeneficiary": "اسم، لقب وتوقيع المستفيد",
+    "signatureStorekeeper": "توقيع أمين المخزن",
+    "references": "المرجع"
   }
 }

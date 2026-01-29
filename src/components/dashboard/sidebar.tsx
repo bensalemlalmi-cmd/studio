@@ -17,10 +17,11 @@ export function DashboardSidebar({ warehouseName, userRole }: DashboardSidebarPr
   const { t } = useLanguage();
   const pathname = usePathname();
   const warehouseUrl = `/warehouse/${warehouseName.toLowerCase().replace(/ /g, '-')}`;
+  const deliveryNoteUrl = `${warehouseUrl}/delivery-note`;
 
   const navLinks = [
     { href: warehouseUrl, icon: Package, label: t('sidebar.inventory'), current: pathname === warehouseUrl, adminOnly: false },
-    { href: '#', icon: FileText, label: t('sidebar.addDeliveryNote'), adminOnly: false },
+    { href: deliveryNoteUrl, icon: FileText, label: t('sidebar.addDeliveryNote'), current: pathname === deliveryNoteUrl, adminOnly: false },
     { href: '#', icon: ShoppingCart, label: t('sidebar.addPurchaseOrder'), adminOnly: false },
     { href: '#', icon: History, label: t('sidebar.history'), adminOnly: false },
     { href: '#', icon: BarChart, label: t('sidebar.statistics'), adminOnly: false },

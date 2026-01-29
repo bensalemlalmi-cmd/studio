@@ -1,0 +1,176 @@
+'use client';
+
+import React, { useState, useMemo, useEffect } from 'react';
+import Image from 'next/image';
+import type { InventoryItem, DeliveryNoteItem } from '@/lib/types';
+import { useLanguage } from '@/context/language-provider';
+import { Input } from '@/components/ui/input';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Search, PackagePlus, ZoomIn, CheckCircle } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+
+interface ItemSearchProps {
+  inventoryItems: InventoryItem[];
+  onAddItem: (item: DeliveryNoteItem) => void;
+}
+
+export function ItemSearch({ inventoryItems, onAddItem }: ItemSearchProps) {
+  const { t } = useLanguage();
+  const { toast } = useToast();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
+  const [quantity, setQuantity] = useState(1);
+  const [vehicleRegistration, setVehicleRegistration] = useState('');
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  const filteredItems = useMemo(() => {
+    if (!searchTerm) {
+      return [];
+    }
+    const lowercasedTerm = searchTerm.toLowerCase();
+    return inventoryItems.filter(
+      (item) =>
+        item.item_name.toLowerCase().includes(lowercasedTerm) ||
+        item.category.toLowerCase().includes(lowercasedTerm) ||
+        item.barcode.toLowerCase().includes(lowercasedTerm)
+    ).slice(0, 5); // Limit to 5 results for performance
+  }, [searchTerm, inventoryItems]);
+
+  const handleSelect = (item: InventoryItem) => {
+    setSelectedItem(item);
+    setSearchTerm('');
+    setIsDialogOpen(true);
+  };
+  
+  const handleAddItem = () => {
+    if (!selectedItem) return;
+    if (quantity <= 0) {
+        toast({ variant: 'destructive', title: t('error'), description: "La quantité doit être supérieure à zéro." });
+        return;
+    }
+    if (quantity > selectedItem.qty) {
+        toast({ variant: 'destructive', title: t('error'), description: `Stock insuffisant. Disponible : ${selectedItem.qty}`});
+        return;
+    }
+    if (!vehicleRegistration) {
+        toast({ variant: 'destructive', title: t('error'), description: "Le numéro d'immatriculation est requis."});
+        return;
+    }
+
+    onAddItem({
+      inventoryItem: selectedItem,
+      quantity,
+      vehicleRegistration
+    });
+    
+    toast({
+        title: "Article ajouté",
+        description: `${quantity} x ${selectedItem.item_name} ajouté au bon de sortie.`,
+    });
+
+    setIsDialogOpen(false);
+    setSelectedItem(null);
+    setQuantity(1);
+    setVehicleRegistration('');
+  }
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('deliveryNote.itemSearch')}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              type="text"
+              placeholder={t('deliveryNote.itemSearchPlaceholder')}
+              className="w-full pl-10"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            {filteredItems.length > 0 && (
+              <div className="absolute top-full mt-1 w-full rounded-md border bg-background shadow-lg z-10">
+                <ul className="py-1">
+                  {filteredItems.map((item) => (
+                    <li
+                      key={item.id}
+                      className="flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-accent"
+                      onClick={() => handleSelect(item)}
+                    >
+                      <div className="relative h-10 w-10 flex-shrink-0">
+                         <Image src={item.image_path || 'https://placehold.co/100x100'} alt={item.item_name} fill className="rounded object-cover" />
+                      </div>
+                      <div>
+                        <p className="font-semibold">{item.item_name}</p>
+                        <p className="text-xs text-muted-foreground">{item.category} - Stock: {item.qty}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{selectedItem?.item_name}</DialogTitle>
+          </DialogHeader>
+          {selectedItem && (
+            <div className="space-y-4">
+              <div className="relative aspect-video w-full rounded-lg overflow-hidden border">
+                <Image src={selectedItem.image_path || 'https://placehold.co/400x300'} alt={selectedItem.item_name} layout="fill" objectFit="cover" />
+                 <Dialog>
+                    <DialogTrigger asChild>
+                        <Button variant="ghost" size="icon" className="absolute top-2 right-2 bg-black/50 hover:bg-black/75 text-white">
+                            <ZoomIn className="h-5 w-5" />
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="p-0 border-0 max-w-4xl bg-transparent">
+                        <div className="relative aspect-video">
+                            <Image src={selectedItem.image_path || 'https://placehold.co/800x600'} alt={selectedItem.item_name} layout="fill" objectFit="contain" />
+                        </div>
+                    </DialogContent>
+                </Dialog>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="quantity">{t('deliveryNote.quantity')}</Label>
+                  <Input 
+                    id="quantity" 
+                    type="number" 
+                    value={quantity} 
+                    onChange={e => setQuantity(Number(e.target.value))}
+                    min="1"
+                    max={selectedItem.qty}
+                  />
+                </div>
+                 <div className="space-y-2">
+                  <Label htmlFor="vehicle-reg">{t('deliveryNote.vehicleRegistration')}</Label>
+                  <Input 
+                    id="vehicle-reg" 
+                    value={vehicleRegistration} 
+                    onChange={e => setVehicleRegistration(e.target.value)}
+                  />
+                </div>
+              </div>
+              <Button className="w-full" onClick={handleAddItem}>
+                <CheckCircle className="mr-2 h-4 w-4" />
+                {t('deliveryNote.addItemToNote')}
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

@@ -134,5 +134,32 @@
     "title": "Imprimer le code-barres",
     "description": "Prêt à imprimer le code-barres pour votre article.",
     "printButton": "Imprimer"
+  },
+  "deliveryNote": {
+    "title": "Créer un Bon de Sortie",
+    "description": "Remplissez les informations ci-dessous pour créer un nouveau bon de sortie.",
+    "noteNumber": "Bon de Sortie N°",
+    "date": "Date",
+    "beneficiary": "Bénéficiaire",
+    "selectBeneficiary": "Sélectionner un bénéficiaire",
+    "itemSearch": "Rechercher un article",
+    "itemSearchPlaceholder": "Rechercher par nom, catégorie, code-barres...",
+    "noResults": "Aucun article trouvé.",
+    "selectAnItem": "Sélectionnez un article dans la liste.",
+    "addItemToNote": "Ajouter au Bon",
+    "quantity": "Quantité",
+    "vehicleRegistration": "Immatriculation du véhicule",
+    "addedItems": "Articles sur le Bon de Sortie",
+    "emptyNote": "Aucun article n'a encore été ajouté.",
+    "designation": "Désignation",
+    "vehicleReg": "Immat.",
+    "previewAndPrint": "Aperçu et Imprimer",
+    "previewTitle": "Aperçu du Bon de Sortie",
+    "print": "Imprimer",
+    "ministry": "Ministère des Travaux Publics",
+    "dtp": "D.T.P. - Wilaya de LAGHOUAT",
+    "signatureBeneficiary": "Nom, Prénoms & Signature du Bénéficiaire",
+    "signatureStorekeeper": "Signature de l'agent magasinier",
+    "references": "Références"
   }
 }

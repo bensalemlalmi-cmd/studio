@@ -37,3 +37,21 @@ export type InventoryItem = {
   unit: string;
   notes?: string;
 };
+
+export type Beneficiary = {
+  id: number;
+  name: string;
+};
+
+export type DeliveryNoteItem = {
+  inventoryItem: InventoryItem;
+  quantity: number;
+  vehicleRegistration: string;
+};
+
+export type DeliveryNote = {
+  id: string;
+  beneficiary: string;
+  date: Date;
+  items: DeliveryNoteItem[];
+};

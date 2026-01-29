@@ -13,7 +13,7 @@ import { addItemAction, editItemAction, generateDescriptionAction } from '@/app/
 import type { InventoryItem } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { Sparkles } from 'lucide-react';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useLanguage } from '@/context/language-provider';
 import {
@@ -64,7 +64,7 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
       item_name: item?.item_name || '',
       category: item?.category || '',
       ref: item?.ref || '',
-      barcode: item?.barcode || `BC${Date.now()}`,
+      barcode: item?.barcode || '',
       qty: item?.qty || 0,
       pmp: item?.pmp || 0,
       supplier: item?.supplier || '',
@@ -75,6 +75,13 @@ export function ItemForm({ item, warehouseName, onFormSubmit }: ItemFormProps) {
   });
   const { toast } = useToast();
   const [isAiLoading, setIsAiLoading] = useState(false);
+
+  useEffect(() => {
+    // For new items, generate a default barcode on the client-side to prevent hydration mismatch.
+    if (!item) {
+      form.setValue('barcode', `BC${Date.now()}`);
+    }
+  }, [item, form]);
 
   const handleGenerateDescription = async () => {
     const itemName = form.getValues('item_name');

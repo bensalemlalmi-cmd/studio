@@ -191,12 +191,12 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
                 <CardContent className="flex flex-col gap-2">
                     {stores.map(store => (
                         <div key={store.id} className="flex items-center gap-2">
-                            <Link href={`/warehouse/${store.store_name.toLowerCase().replace(/ /g, '-')}`} passHref className="flex-grow">
-                                <Button variant="outline" className="w-full justify-start gap-2">
+                            <Button asChild variant="outline" className="w-full justify-start gap-2 flex-grow">
+                                <Link href={`/warehouse/${store.store_name.toLowerCase().replace(/ /g, '-')}`}>
                                     <Building className="h-4 w-4" />
                                     {store.store_name}
-                                </Button>
-                            </Link>
+                                </Link>
+                            </Button>
                             <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                     <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-destructive/10 flex-shrink-0">

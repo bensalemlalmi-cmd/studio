@@ -1,5 +1,3 @@
-'use server';
-
 import { cookies } from 'next/headers';
 import type { SessionPayload, User } from '@/lib/types';
 import { SignJWT, jwtVerify } from 'jose';

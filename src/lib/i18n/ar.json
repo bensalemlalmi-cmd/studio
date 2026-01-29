@@ -96,7 +96,10 @@
   "sidebar": {
     "addItem": "إضافة صنف",
     "inventory": "المخزون",
-    "deliveryNote": "إذن خروج",
+    "addDeliveryNote": "إضافة إذن خروج",
+    "addPurchaseOrder": "إضافة طلب شراء",
+    "searchDeliveryNote": "بحث عن إذن خروج",
+    "searchPurchaseOrder": "بحث عن طلب شراء",
     "history": "السجل",
     "statistics": "الإحصائيات"
   },

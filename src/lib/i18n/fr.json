@@ -96,7 +96,10 @@
   "sidebar": {
     "addItem": "Ajouter un article",
     "inventory": "Inventaire",
-    "deliveryNote": "Bon de Sortie",
+    "addDeliveryNote": "Ajouter Bon de Sortie",
+    "addPurchaseOrder": "Ajouter Bon de Commande",
+    "searchDeliveryNote": "Rechercher Bon de Sortie",
+    "searchPurchaseOrder": "Rechercher Bon de Commande",
     "history": "Historique",
     "statistics": "Statistiques"
   },

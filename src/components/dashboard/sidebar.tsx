@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Building, Package, BarChart, History, FileText, ArrowLeft, PlusCircle } from 'lucide-react';
+import { Building, Package, BarChart, History, FileText, ArrowLeft, PlusCircle, ShoppingCart, FileSearch } from 'lucide-react';
 import { Button } from '../ui/button';
 import { ItemFormDialog } from '../inventory/item-form';
 import { useLanguage } from '@/context/language-provider';
@@ -19,11 +19,16 @@ export function DashboardSidebar({ warehouseName, userRole }: DashboardSidebarPr
   const warehouseUrl = `/warehouse/${warehouseName.toLowerCase().replace(/ /g, '-')}`;
 
   const navLinks = [
-    { href: warehouseUrl, icon: Package, label: t('sidebar.inventory'), current: pathname === warehouseUrl },
-    { href: '#', icon: FileText, label: t('sidebar.deliveryNote') },
-    { href: '#', icon: History, label: t('sidebar.history') },
-    { href: '#', icon: BarChart, label: t('sidebar.statistics') },
+    { href: warehouseUrl, icon: Package, label: t('sidebar.inventory'), current: pathname === warehouseUrl, adminOnly: false },
+    { href: '#', icon: FileText, label: t('sidebar.addDeliveryNote'), adminOnly: false },
+    { href: '#', icon: ShoppingCart, label: t('sidebar.addPurchaseOrder'), adminOnly: false },
+    { href: '#', icon: History, label: t('sidebar.history'), adminOnly: false },
+    { href: '#', icon: BarChart, label: t('sidebar.statistics'), adminOnly: false },
+    { href: '#', icon: FileSearch, label: t('sidebar.searchDeliveryNote'), adminOnly: true },
+    { href: '#', icon: FileSearch, label: t('sidebar.searchPurchaseOrder'), adminOnly: true },
   ];
+
+  const visibleNavLinks = navLinks.filter(link => !link.adminOnly || userRole === 'Admin');
   
   return (
     <aside className="hidden border-r bg-background sm:flex sm:flex-col">
@@ -47,7 +52,7 @@ export function DashboardSidebar({ warehouseName, userRole }: DashboardSidebarPr
           </TooltipTrigger>
           <TooltipContent side="right">{t('sidebar.addItem')}</TooltipContent>
         </Tooltip>
-        {navLinks.map((link) => (
+        {visibleNavLinks.map((link) => (
             <Tooltip key={link.label}>
                 <TooltipTrigger asChild>
                     <Link

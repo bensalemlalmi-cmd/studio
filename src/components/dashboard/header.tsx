@@ -4,7 +4,7 @@ import type { User } from '@/lib/types';
 import { UserNav } from '@/components/dashboard/user-nav';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
-import { PanelLeft, Building, Package, BarChart, History, FileText, ArrowLeft } from 'lucide-react';
+import { PanelLeft, Building, Package, BarChart, History, FileText, ArrowLeft, ShoppingCart, FileSearch } from 'lucide-react';
 import Link from 'next/link';
 import { LanguageSwitcher } from '../language-switcher';
 import { useLanguage } from '@/context/language-provider';
@@ -16,11 +16,16 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
   const warehouseUrl = `/warehouse/${storeName.toLowerCase().replace(/ /g, '-')}`;
 
   const navLinks = [
-    { href: warehouseUrl, icon: Package, label: t('sidebar.inventory'), current: pathname === warehouseUrl },
-    { href: '#', icon: FileText, label: t('sidebar.deliveryNote') },
-    { href: '#', icon: History, label: t('sidebar.history') },
-    { href: '#', icon: BarChart, label: t('sidebar.statistics') },
+    { href: warehouseUrl, icon: Package, label: t('sidebar.inventory'), current: pathname === warehouseUrl, adminOnly: false },
+    { href: '#', icon: FileText, label: t('sidebar.addDeliveryNote'), adminOnly: false },
+    { href: '#', icon: ShoppingCart, label: t('sidebar.addPurchaseOrder'), adminOnly: false },
+    { href: '#', icon: History, label: t('sidebar.history'), adminOnly: false },
+    { href: '#', icon: BarChart, label: t('sidebar.statistics'), adminOnly: false },
+    { href: '#', icon: FileSearch, label: t('sidebar.searchDeliveryNote'), adminOnly: true },
+    { href: '#', icon: FileSearch, label: t('sidebar.searchPurchaseOrder'), adminOnly: true },
   ];
+
+  const visibleNavLinks = navLinks.filter(link => !link.adminOnly || user.role === 'Admin');
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
@@ -40,7 +45,7 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
                   <Building className="h-5 w-5 transition-all group-hover:scale-110" />
                   <span className="sr-only">DTP Inventory</span>
                 </Link>
-                {navLinks.map((link) => (
+                {visibleNavLinks.map((link) => (
                     <Link
                         key={link.label}
                         href={link.href}

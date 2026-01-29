@@ -14,7 +14,8 @@ import { addItemAction, editItemAction, generateDescriptionAction } from '@/app/
 import type { InventoryItem } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { Sparkles, Camera } from 'lucide-react';
-import React, { useState, useEffect, useFormStatus, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useFormStatus } from 'react-dom';
 import { useLanguage } from '@/context/language-provider';
 import {
     Dialog,

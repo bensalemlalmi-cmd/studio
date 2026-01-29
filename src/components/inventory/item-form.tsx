@@ -84,6 +84,7 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole }: ItemFo
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    // This effect runs only on the client, preventing hydration mismatch
     if (!item && !form.getValues('barcode')) {
       form.setValue('barcode', `BC${Date.now()}`);
     }
@@ -185,6 +186,7 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole }: ItemFo
                         ref={fileInputRef}
                         className="hidden"
                         accept="image/*"
+                        capture="environment"
                         onChange={handleImageChange}
                     />
                 </div>

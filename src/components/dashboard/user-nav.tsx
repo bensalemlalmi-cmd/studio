@@ -1,4 +1,4 @@
-'use client'; // Added this
+'use client';
 
 import {
   DropdownMenu,
@@ -13,10 +13,10 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { User } from '@/lib/types';
 import { logoutAction } from '@/app/actions';
 import { LogOut } from 'lucide-react';
-import { useLanguage } from '@/context/language-provider'; // Added this
+import { useLanguage } from '@/context/language-provider';
 
 export function UserNav({ user }: { user: Omit<User, 'password'> }) {
-  const { t } = useLanguage(); // Added this
+  const { t } = useLanguage();
   const initials = user.username.substring(0, 2).toUpperCase();
 
   return (
@@ -40,7 +40,7 @@ export function UserNav({ user }: { user: Omit<User, 'password'> }) {
         <form action={logoutAction}>
             <button type="submit" className="w-full">
                 <DropdownMenuItem className="cursor-pointer">
-                    <LogOut className="mr-2 h-4 w-4" />
+                    <LogOut className="h-4 w-4 mr-2" />
                     <span>{t('userNav.logout')}</span>
                 </DropdownMenuItem>
             </button>

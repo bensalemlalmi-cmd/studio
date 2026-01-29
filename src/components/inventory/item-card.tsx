@@ -21,6 +21,8 @@ import {
 import {
     Dialog,
     DialogContent,
+    DialogHeader,
+    DialogTitle,
     DialogTrigger,
   } from '@/components/ui/dialog';
 import { deleteItemAction } from '@/app/actions';
@@ -112,6 +114,9 @@ export function ItemCard({ item, warehouseName }: ItemCardProps) {
                     </Button>
                 </DialogTrigger>
                 <DialogContent className="sm:max-w-3xl">
+                    <DialogHeader className="sr-only">
+                        <DialogTitle>{item.item_name}</DialogTitle>
+                    </DialogHeader>
                     <ItemDetails item={item} />
                 </DialogContent>
               </Dialog>

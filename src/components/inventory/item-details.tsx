@@ -3,7 +3,7 @@
 import type { InventoryItem } from '@/lib/types';
 import Image from 'next/image';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useLanguage } from '@/context/language-provider';
 
 interface ItemDetailsProps {
@@ -41,6 +41,9 @@ export function ItemDetails({ item }: ItemDetailsProps) {
                 </div>
             </DialogTrigger>
             <DialogContent className="p-0 border-0 max-w-4xl bg-transparent">
+                <DialogHeader className="sr-only">
+                    <DialogTitle>{`Image of ${item.item_name}`}</DialogTitle>
+                </DialogHeader>
                 <div className="relative aspect-video w-full">
                     <Image
                         src={item.image_path || 'https://placehold.co/800x600/e2e8f0/64748b'}

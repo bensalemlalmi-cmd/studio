@@ -5,9 +5,9 @@ import type { SessionPayload, User } from '@/lib/types';
 import { SignJWT, jwtVerify } from 'jose';
 
 const secretKey = process.env.SESSION_SECRET || 'fallback-secret-key-for-development';
-const key = new TextEncoder().encode(secretKey);
 
 export async function encrypt(payload: any) {
+  const key = new TextEncoder().encode(secretKey);
   return await new SignJWT(payload)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
@@ -16,6 +16,7 @@ export async function encrypt(payload: any) {
 }
 
 export async function decrypt(input: string): Promise<any> {
+  const key = new TextEncoder().encode(secretKey);
   try {
     const { payload } = await jwtVerify(input, key, {
       algorithms: ['HS256'],

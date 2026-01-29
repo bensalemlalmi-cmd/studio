@@ -128,12 +128,14 @@ export async function getStores(): Promise<Store[]> {
 }
 
 export async function getStoreByName(name: string): Promise<Store | undefined> {
-    const normalizedName = name.replace(/-/g, ' ').toUpperCase();
+    const decodedName = decodeURIComponent(name);
+    const normalizedName = decodedName.replace(/-/g, ' ').toUpperCase();
     return stores.find(s => s.store_name.toUpperCase() === normalizedName);
 }
 
 export async function getInventoryByWarehouse(warehouseName: string): Promise<InventoryItem[]> {
-  const normalizedName = warehouseName.replace(/-/g, ' ').toUpperCase();
+  const decodedWarehouseName = decodeURIComponent(warehouseName);
+  const normalizedName = decodedWarehouseName.replace(/-/g, ' ').toUpperCase();
   return inventory.filter(item => item.warehouse.toUpperCase() === normalizedName);
 }
 

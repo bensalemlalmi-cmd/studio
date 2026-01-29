@@ -1,39 +1,22 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { decrypt } from '@/lib/auth';
 
-async function getSessionFromCookie(request: NextRequest) {
-    const cookie = request.cookies.get('session')?.value;
-    if (!cookie) return null;
-
-    try {
-        const session = await decrypt(cookie);
-        if (session && new Date(session.expires) > new Date()) {
-            return session;
-        }
-        return null;
-    } catch (e) {
-        return null;
-    }
-}
-
-export async function middleware(request: NextRequest) {
+export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const hasSessionCookie = request.cookies.has('session');
   const isLoginPage = pathname.startsWith('/login');
 
-  const session = await getSessionFromCookie(request);
-
-  // If on login page:
+  // If trying to access login page
   if (isLoginPage) {
-    // If logged in, redirect to home. Otherwise, allow access.
-    return session 
-      ? NextResponse.redirect(new URL('/', request.url)) 
-      : NextResponse.next();
+    // If logged in (has cookie), redirect to dashboard, otherwise stay on login.
+    if (hasSessionCookie) {
+      return NextResponse.redirect(new URL('/', request.url));
+    }
+    return NextResponse.next();
   }
 
-  // For all other pages:
-  // If not logged in, redirect to login page.
-  if (!session) {
+  // For all other pages, if there's no session cookie, redirect to login.
+  if (!hasSessionCookie) {
     const loginUrl = new URL('/login', request.url);
     // Preserve the original path to redirect back after login
     if (pathname !== '/') {
@@ -42,7 +25,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // If logged in, allow access.
+  // If has cookie, let them proceed. The page/layout will do the final validation.
   return NextResponse.next();
 }
 

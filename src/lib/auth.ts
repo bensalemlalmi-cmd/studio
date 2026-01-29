@@ -4,10 +4,6 @@ import { cookies } from 'next/headers';
 import type { SessionPayload, User } from '@/lib/types';
 import { SignJWT, jwtVerify } from 'jose';
 
-// This is a static secret key. It's crucial that this exact same key is used
-// for both encryption (signing) and decryption (verifying).
-// By defining the key and encoding it once at the module level, we ensure
-// consistency between different Next.js runtimes (Node.js for actions, Edge for middleware).
 const secretKey = 'a-very-secret-and-static-key-that-will-not-change-12345';
 const key = new TextEncoder().encode(secretKey);
 
@@ -26,9 +22,8 @@ export async function decrypt(input: string): Promise<any> {
     });
     return payload;
   } catch (error) {
-    // Log the error for debugging purposes on the server.
-    // This can happen if the token is expired, malformed, or signed with a different key.
-    console.error('JWT Decryption Error:', error);
+    // This error can be expected if the token is expired or invalid.
+    // We don't need to log it in production.
     return null;
   }
 }

@@ -6,19 +6,19 @@ import { SignJWT, jwtVerify } from 'jose';
 
 // Using a static key to prevent inconsistencies between Node.js and Edge runtimes.
 const secretKey = 'fallback-secret-key-for-development-static';
-const key = new TextEncoder().encode(secretKey);
+const getKey = () => new TextEncoder().encode(secretKey);
 
 export async function encrypt(payload: any) {
   return await new SignJWT(payload)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('24h')
-    .sign(key);
+    .sign(getKey());
 }
 
 export async function decrypt(input: string): Promise<any> {
   try {
-    const { payload } = await jwtVerify(input, key, {
+    const { payload } = await jwtVerify(input, getKey(), {
       algorithms: ['HS256'],
     });
     return payload;

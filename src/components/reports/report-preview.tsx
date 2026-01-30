@@ -55,6 +55,7 @@ export function ReportPreview({ report }: ReportPreviewProps) {
       switch (report.filter.type) {
           case 'item': return t('reports.filterItem');
           case 'vehicle': return t('reports.filterVehicle');
+          case 'beneficiary': return t('reports.filterBeneficiary');
           default: return t('reports.filterWarehouse');
       }
   }

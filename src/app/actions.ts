@@ -388,7 +388,7 @@ const reportSchema = z.object({
     startDate: z.coerce.date(),
     endDate: z.coerce.date(),
     warehouseId: z.string(),
-    filterType: z.enum(['warehouse', 'vehicle', 'item']),
+    filterType: z.enum(['warehouse', 'vehicle', 'item', 'beneficiary']),
     filterValue: z.string().optional(),
 });
 

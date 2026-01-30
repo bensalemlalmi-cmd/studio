@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Calendar as CalendarIcon, FileText, Printer } from 'lucide-react';
-import type { InventoryItem, Report, Vehicle } from '@/lib/types';
+import type { InventoryItem, Report, Vehicle, Beneficiary } from '@/lib/types';
 import { generateConsumptionReportAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { ReportPreview } from '@/components/reports/report-preview';
@@ -23,11 +23,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 interface ReportClientProps {
     inventoryItems: InventoryItem[];
     vehicles: Vehicle[];
+    beneficiaries: Beneficiary[];
     warehouseName: string;
     warehouseId: string;
 }
 
-export function ReportClient({ inventoryItems, vehicles, warehouseId }: ReportClientProps) {
+export function ReportClient({ inventoryItems, vehicles, beneficiaries, warehouseName, warehouseId }: ReportClientProps) {
     const { t, language } = useLanguage();
     const { toast } = useToast();
 
@@ -35,7 +36,7 @@ export function ReportClient({ inventoryItems, vehicles, warehouseId }: ReportCl
         from: addDays(new Date(), -30),
         to: new Date(),
     });
-    const [filterType, setFilterType] = useState<'warehouse' | 'vehicle' | 'item'>('warehouse');
+    const [filterType, setFilterType] = useState<'warehouse' | 'vehicle' | 'item' | 'beneficiary'>('warehouse');
     const [filterValue, setFilterValue] = useState<string>('');
     const [report, setReport] = useState<Report | null>(null);
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
@@ -114,6 +115,7 @@ export function ReportClient({ inventoryItems, vehicles, warehouseId }: ReportCl
                                         <SelectItem value="warehouse">{t('reports.filterWarehouse')}</SelectItem>
                                         <SelectItem value="vehicle">{t('reports.filterVehicle')}</SelectItem>
                                         <SelectItem value="item">{t('reports.filterItem')}</SelectItem>
+                                        <SelectItem value="beneficiary">{t('reports.filterBeneficiary')}</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -135,6 +137,16 @@ export function ReportClient({ inventoryItems, vehicles, warehouseId }: ReportCl
                                         <SelectContent>
                                             {inventoryItems.map(item => (
                                                 <SelectItem key={item.id} value={String(item.id)}>{item.item_name}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                )}
+                                {filterType === 'beneficiary' && (
+                                    <Select name="filterValue" onValueChange={setFilterValue} value={filterValue}>
+                                        <SelectTrigger><SelectValue placeholder={t('deliveryNote.selectBeneficiary')} /></SelectTrigger>
+                                        <SelectContent>
+                                            {beneficiaries.map(b => (
+                                                <SelectItem key={b.id} value={b.name}>{b.name}</SelectItem>
                                             ))}
                                         </SelectContent>
                                     </Select>

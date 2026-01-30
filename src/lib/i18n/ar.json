@@ -117,7 +117,6 @@
   },
   "sidebar": {
     "addItem": "إضافة صنف",
-    "inventoryList": "المخزون",
     "reports": "التقارير",
     "history": "السجل",
     "addDeliveryNote": "إضافة إذن خروج",
@@ -239,6 +238,7 @@
     "filterWarehouse": "المستودع بالكامل",
     "filterVehicle": "مركبة",
     "filterItem": "مادة",
+    "filterBeneficiary": "المستفيد",
     "selectItem": "اختر مادة",
     "generateReport": "إنشاء التقرير",
     "reportTitle": "تقرير الاستهلاك",

@@ -117,7 +117,6 @@
   },
   "sidebar": {
     "addItem": "Ajouter un article",
-    "inventoryList": "Inventaire",
     "reports": "Rapports",
     "history": "Historique",
     "addDeliveryNote": "Ajouter Bon de Sortie",
@@ -239,6 +238,7 @@
     "filterWarehouse": "Entrepôt complet",
     "filterVehicle": "Véhicule",
     "filterItem": "Article",
+    "filterBeneficiary": "Bénéficiaire",
     "selectItem": "Sélectionner un article",
     "generateReport": "Générer le rapport",
     "reportTitle": "Rapport de Consommation",

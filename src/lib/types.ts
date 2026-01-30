@@ -106,7 +106,7 @@ export type Report = {
   endDate: Date;
   warehouseName: string;
   filter: {
-    type: 'vehicle' | 'item' | 'warehouse';
+    type: 'vehicle' | 'item' | 'warehouse' | 'beneficiary';
     value: string;
   };
   items: ConsumptionReportItem[];

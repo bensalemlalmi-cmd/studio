@@ -428,7 +428,7 @@ export async function getConsumptionReport(options: {
   startDate: Date;
   endDate: Date;
   warehouseName: string;
-  filterType: 'vehicle' | 'item' | 'warehouse';
+  filterType: 'vehicle' | 'item' | 'warehouse' | 'beneficiary';
   filterValue?: string;
 }): Promise<Omit<Report, 'warehouseName'>> {
   const { startDate, endDate, warehouseName, filterType, filterValue } = options;
@@ -465,6 +465,9 @@ export async function getConsumptionReport(options: {
           break;
         case 'item':
           match = consumedItem.inventoryItem.id === Number(filterValue);
+          break;
+        case 'beneficiary':
+          match = note.beneficiary === filterValue;
           break;
       }
       

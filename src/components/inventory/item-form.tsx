@@ -78,6 +78,8 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
   const [isStockAdditionMode, setIsStockAdditionMode] = useState(!!item);
   const [itemNameSearch, setItemNameSearch] = useState(item?.item_name || '');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
+
 
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -112,10 +114,38 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
     }
   }, [activeItem, form]);
 
-  const searchResults = useMemo(() => {
-    if (!itemNameSearch || isStockAdditionMode) return [];
-    return allItems.filter(i => i.item_name.toLowerCase().includes(itemNameSearch.toLowerCase()));
-  }, [itemNameSearch, allItems, isStockAdditionMode]);
+  const groupedSearchResults = useMemo(() => {
+    if (!itemNameSearch || isStockAdditionMode) return {};
+    const results = allItems.filter(i => 
+      i.item_name.toLowerCase().includes(itemNameSearch.toLowerCase())
+    );
+
+    return results.reduce((acc, item) => {
+      const category = item.category || t('warehouse.uncategorized');
+      if (!acc[category]) {
+        acc[category] = [];
+      }
+      acc[category].push(item);
+      return acc;
+    }, {} as Record<string, InventoryItem[]>);
+
+  }, [itemNameSearch, allItems, isStockAdditionMode, t]);
+
+  const searchResultCategories = Object.keys(groupedSearchResults);
+
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+        if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
+            setIsSearchOpen(false);
+        }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+        document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
 
   const handleSelectExistingItem = (selected: InventoryItem) => {
     setActiveItem(selected);
@@ -246,7 +276,7 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>{t('itemForm.itemNameLabel')}</FormLabel>
-                   <div className="relative">
+                   <div className="relative" ref={searchContainerRef}>
                       <FormControl>
                         <Input 
                             placeholder={t('itemForm.itemNamePlaceholder')} 
@@ -254,16 +284,13 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
                             readOnly={isStockAdditionMode}
                             onChange={(e) => {
                                 const value = e.target.value;
-                                field.onChange(e);
+                                field.onChange(value);
                                 setItemNameSearch(value);
                                 if (value && !isStockAdditionMode) {
                                     setIsSearchOpen(true);
                                 } else {
                                     setIsSearchOpen(false);
                                 }
-                            }}
-                            onBlur={() => {
-                                setTimeout(() => setIsSearchOpen(false), 150);
                             }}
                             onFocus={(e) => {
                                 const value = e.target.value;
@@ -274,16 +301,23 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
                             autoComplete="off"
                         />
                       </FormControl>
-                      {isSearchOpen && searchResults.length > 0 && (
+                       {isSearchOpen && searchResultCategories.length > 0 && (
                         <div className="absolute top-full z-10 mt-1 w-full rounded-md border bg-popover text-popover-foreground shadow-lg">
                             <ul className="max-h-60 overflow-y-auto py-1">
-                            {searchResults.map((res) => (
-                                <li
-                                  key={res.id}
-                                  className="cursor-pointer px-3 py-2 text-sm hover:bg-accent"
-                                  onMouseDown={() => handleSelectExistingItem(res)}
-                                >
-                                {res.item_name}
+                            {searchResultCategories.map(category => (
+                                <li key={category}>
+                                    <div className="px-3 py-1 text-xs font-semibold text-muted-foreground">{category}</div>
+                                    <ul>
+                                        {groupedSearchResults[category].map(res => (
+                                            <li
+                                            key={res.id}
+                                            className="cursor-pointer px-3 py-2 text-sm hover:bg-accent pl-6"
+                                            onMouseDown={() => handleSelectExistingItem(res)}
+                                            >
+                                            {res.item_name}
+                                            </li>
+                                        ))}
+                                    </ul>
                                 </li>
                             ))}
                             </ul>
@@ -462,7 +496,7 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
                         <FormLabel>{t('itemForm.notesLabel')}</FormLabel>
                         <Button type="button" size="sm" variant="outline" onClick={handleGenerateDescription} disabled={isAiLoading}>
                             <Sparkles className={`mr-2 h-4 w-4 ${isAiLoading ? 'animate-spin' : ''}`} />
-                            {isAiLoading ? t('itemForm.generating') : t('itemForm.generating')}
+                            {isAiLoading ? t('itemForm.generating') : t('itemForm.generateWithAI')}
                         </Button>
                     </div>
                   <FormControl>

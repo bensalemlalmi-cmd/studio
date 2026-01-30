@@ -57,7 +57,8 @@
     "backToAdmin": "العودة إلى المسؤول",
     "uncategorized": "غير مصنف",
     "viewDetails": "عرض التفاصيل",
-    "manageVehicles": "إدارة المركبات"
+    "manageVehicles": "إدارة المركبات",
+    "lowStockFilter": "مخزون منخفض"
   },
   "itemForm": {
     "editTitle": "تعديل الصنف",

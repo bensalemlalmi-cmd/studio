@@ -57,7 +57,8 @@
     "backToAdmin": "Retour à l'admin",
     "uncategorized": "Non catégorisé",
     "viewDetails": "Voir les détails",
-    "manageVehicles": "Gérer les véhicules"
+    "manageVehicles": "Gérer les véhicules",
+    "lowStockFilter": "Stock Faible"
   },
   "itemForm": {
     "editTitle": "Modifier l'article",

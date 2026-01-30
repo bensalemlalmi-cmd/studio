@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { InventoryList } from '@/components/inventory/inventory-list';
 import { ItemFormDialog } from '@/components/inventory/item-form';
 import { Button } from '@/components/ui/button';
-import { Search, PlusCircle, Truck, Ruler } from 'lucide-react';
+import { Search, PlusCircle, Truck, Ruler, AlertTriangle } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
 import { VehicleManagementDialog } from '@/components/vehicle/vehicle-management-dialog';
 import { UnitManagementDialog } from '../inventory/unit-management-dialog';
@@ -25,18 +25,23 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
   const [searchTerm, setSearchTerm] = useState('');
   const { t } = useLanguage();
   const [isClient, setIsClient] = useState(false);
+  const [showLowStockOnly, setShowLowStockOnly] = useState(false);
 
   useEffect(() => {
     setIsClient(true);
   }, []);
 
-  const filteredItems = initialItems.filter(item =>
+  const baseFilteredItems = initialItems.filter(item =>
     item.item_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     item.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
     item.barcode.toLowerCase().includes(searchTerm.toLowerCase()) ||
     item.ref?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     item.supplier?.toLowerCase().includes(searchTerm.toLowerCase())
   );
+  
+  const filteredItems = showLowStockOnly 
+    ? baseFilteredItems.filter(item => item.qty <= item.min_stock)
+    : baseFilteredItems;
 
   if (!isClient) {
     return (
@@ -79,6 +84,14 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
             />
         </div>
         <div className="flex justify-end gap-2">
+            <Button
+              variant={showLowStockOnly ? "destructive" : "outline"}
+              className="items-center gap-2"
+              onClick={() => setShowLowStockOnly(!showLowStockOnly)}
+            >
+              <AlertTriangle className="h-4 w-4" />
+              {t('warehouse.lowStockFilter')}
+            </Button>
             <UnitManagementDialog units={units} warehouseId={warehouseId}>
                 <Button variant="outline" className="items-center gap-2">
                     <Ruler className="h-4 w-4" />

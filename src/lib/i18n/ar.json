@@ -117,12 +117,12 @@
   },
   "sidebar": {
     "addItem": "إضافة صنف",
-    "inventory": "المخزون",
+    "inventory": "التقارير",
     "addDeliveryNote": "إضافة إذن خروج",
     "addPurchaseOrder": "إضافة طلب شراء",
     "searchDeliveryNote": "بحث عن إذن خروج",
     "searchPurchaseOrder": "بحث عن طلب شراء",
-    "history": "السجل",
+    "history": "المخزون",
     "statistics": "الإحصائيات"
   },
   "units": {
@@ -228,7 +228,7 @@
     "searchPlaceholder": "ابحث بالرقم أو النوع...",
     "deleteErrorUsed": "لا يمكن حذف هذه المركبة لأنها مرتبطة بإذن خروج واحد أو أكثر."
   },
-    "history": {
+  "reports": {
     "title": "تقارير الاستهلاك",
     "description": "إنشاء تقارير استهلاك للمواد أو المركبات أو للمستودع بأكمله.",
     "dateRange": "الفترة الزمنية",

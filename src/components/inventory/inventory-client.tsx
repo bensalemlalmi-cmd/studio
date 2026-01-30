@@ -36,11 +36,11 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
     <div className="flex flex-col gap-4 h-full">
       <div className="space-y-4">
         <div className="relative w-full">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-6 w-6 text-muted-foreground" />
             <Input
                 type="search"
                 placeholder={t('warehouse.searchPlaceholder')}
-                className="w-full pl-12 h-11 text-base"
+                className="w-full pl-14 h-14 text-lg"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
             />

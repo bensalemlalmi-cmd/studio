@@ -168,7 +168,13 @@
     "newBeneficiaryPlaceholder": "اسم المستفيد الجديد",
     "noBeneficiaries": "لم يتم العثور على مستفيدين.",
     "deleteBeneficiaryTitle": "حذف المستفيد؟",
-    "deleteBeneficiaryDesc": "هل أنت متأكد أنك تريد حذف المستفيد"
+    "deleteBeneficiaryDesc": "هل أنت متأكد أنك تريد حذف المستفيد",
+    "saveAndPreview": "حفظ ومعاينة",
+    "saveSuccess": "تم حفظ إذن الخروج بنجاح!",
+    "saveError": "فشل حفظ إذن الخروج.",
+    "confirmSaveTitle": "تأكيد وحفظ؟",
+    "confirmSaveDesc": "سيؤدي هذا الإجراء إلى حفظ إذن الخروج وتحديث مستويات المخزون. لن تتمكن من تعديل هذا الإذن بعد ذلك. هل تريد المتابعة؟",
+    "confirm": "تأكيد"
   },
   "vehicleManagement": {
     "title": "إدارة المركبات",
@@ -179,6 +185,7 @@
     "deleteTitle": "حذف المركبة؟",
     "deleteDesc": "هل أنت متأكد من رغبتك في حذف المركبة",
     "noVehicles": "لم يتم العثور على مركبات.",
-    "searchPlaceholder": "ابحث بالرقم أو النوع..."
+    "searchPlaceholder": "ابحث بالرقم أو النوع...",
+    "deleteErrorUsed": "لا يمكن حذف هذه المركبة لأنها مرتبطة بإذن خروج واحد أو أكثر."
   }
 }

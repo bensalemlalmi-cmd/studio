@@ -2,10 +2,11 @@
 
 import { redirect } from 'next/navigation';
 import { createSession, deleteSession } from '@/lib/auth';
-import { getUser, addStore, deleteStore, addUser, deleteUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle } from '@/lib/data';
+import { getUser, addStore, deleteStore, addUser, deleteUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote } from '@/lib/data';
 import { z } from 'zod';
 import { generateItemDescription } from '@/ai/flows/generate-item-description';
 import { revalidatePath } from 'next/cache';
+import type { DeliveryNoteItem } from '@/lib/types';
 
 const loginSchema = z.object({
   username: z.string().min(1, 'Username is required'),
@@ -246,11 +247,31 @@ export async function addVehicleAction(prevState: any, formData: FormData) {
 
 export async function deleteVehicleAction(vehicleId: number, warehouseId: string) {
     try {
-        await deleteVehicle(vehicleId);
-        revalidatePath(`/warehouse/${warehouseId}`, 'page');
-        revalidatePath(`/warehouse/${warehouseId}/delivery-note`, 'page');
-        return { success: true, message: 'Vehicle deleted successfully!' };
+        const result = await deleteVehicle(vehicleId);
+        if (result.success) {
+            revalidatePath(`/warehouse/${warehouseId}`, 'page');
+            revalidatePath(`/warehouse/${warehouseId}/delivery-note`, 'page');
+        }
+        return result;
     } catch (e) {
         return { success: false, message: 'Failed to delete vehicle.' };
+    }
+}
+
+
+// Delivery Note Actions
+export async function saveDeliveryNoteAction(data: { noteNumber: string, date: Date, beneficiary: string, items: DeliveryNoteItem[], warehouseId: string }) {
+    try {
+        await saveDeliveryNote({
+            id: data.noteNumber,
+            date: data.date,
+            beneficiary: data.beneficiary,
+            items: data.items,
+        });
+        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}`);
+        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/delivery-note`, 'page');
+        return { success: true };
+    } catch (e: any) {
+        return { success: false, message: e.message || 'Failed to save delivery note.' };
     }
 }

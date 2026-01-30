@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useActionState, useRef } from 'react';
-import type { Beneficiary, DeliveryNoteItem, InventoryItem, Vehicle } from '@/lib/types';
+import type { Beneficiary, DeliveryNote, DeliveryNoteItem, InventoryItem, Vehicle } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -10,7 +10,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
-import { CalendarIcon, Printer, Trash2, X, Cog, PlusCircle } from 'lucide-react';
+import { CalendarIcon, Printer, Trash2, X, Cog, PlusCircle, Save } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -19,7 +19,7 @@ import { DeliveryNotePreview } from './delivery-note-preview';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { addBeneficiaryAction, deleteBeneficiaryAction } from '@/app/actions';
+import { addBeneficiaryAction, deleteBeneficiaryAction, saveDeliveryNoteAction } from '@/app/actions';
 
 function ManageBeneficiariesDialog({ beneficiaries, warehouseId }: { beneficiaries: Beneficiary[], warehouseId: string }) {
   const { t } = useLanguage();
@@ -105,11 +105,14 @@ interface DeliveryNoteFormProps {
 
 export function DeliveryNoteForm({ inventoryItems, beneficiaries, vehicles, warehouseName, warehouseId, noteNumber }: DeliveryNoteFormProps) {
   const { t, language } = useLanguage();
+  const { toast } = useToast();
+  
   const [date, setDate] = useState<Date>();
   const [beneficiary, setBeneficiary] = useState<string>('');
   const [items, setItems] = useState<DeliveryNoteItem[]>([]);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isManageBeneficiariesOpen, setIsManageBeneficiariesOpen] = useState(false);
+  const [savedNote, setSavedNote] = useState<DeliveryNote | null>(null);
   
   useEffect(() => {
     // Set date only on the client side to avoid hydration mismatch.
@@ -123,6 +126,29 @@ export function DeliveryNoteForm({ inventoryItems, beneficiaries, vehicles, ware
   const handleRemoveItem = (index: number) => {
     setItems((prevItems) => prevItems.filter((_, i) => i !== index));
   };
+
+  const handleSave = async () => {
+    if (!date || !beneficiary || items.length === 0) return;
+
+    const result = await saveDeliveryNoteAction({
+        noteNumber: noteNumber,
+        date,
+        beneficiary,
+        items,
+        warehouseId,
+    });
+
+    if (result.success) {
+        toast({ title: t('adminDashboard.success'), description: t('deliveryNote.saveSuccess') });
+        setSavedNote({ id: noteNumber, date, beneficiary, items });
+        setIsPreviewOpen(true);
+        // Form is not reset automatically, user can navigate away or refresh for a new note.
+        // This prevents accidental data loss if they want to print again.
+    } else {
+        toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message || t('deliveryNote.saveError') });
+    }
+  };
+
 
   return (
     <div className="space-y-6">
@@ -222,19 +248,32 @@ export function DeliveryNoteForm({ inventoryItems, beneficiaries, vehicles, ware
       </Card>
 
       <div className="flex justify-end">
-        <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
-            <DialogTrigger asChild>
+        <AlertDialog>
+            <AlertDialogTrigger asChild>
                 <Button disabled={items.length === 0 || !beneficiary || !date}>
-                  <Printer className="mr-2 h-4 w-4" />
-                  {t('deliveryNote.previewAndPrint')}
+                  <Save className="mr-2 h-4 w-4" />
+                  {t('deliveryNote.saveAndPreview')}
                 </Button>
-            </DialogTrigger>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>{t('deliveryNote.confirmSaveTitle')}</AlertDialogTitle>
+                    <AlertDialogDescription>{t('deliveryNote.confirmSaveDesc')}</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleSave}>{t('deliveryNote.confirm')}</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+
+        <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
             <DialogContent className="max-w-4xl p-0">
                 <DialogHeader className="p-6 pb-0">
                     <DialogTitle>{t('deliveryNote.previewTitle')}</DialogTitle>
                 </DialogHeader>
-                {date && <DeliveryNotePreview 
-                    note={{ id: noteNumber, date, beneficiary, items }}
+                {savedNote && <DeliveryNotePreview 
+                    note={savedNote}
                 />}
             </DialogContent>
         </Dialog>

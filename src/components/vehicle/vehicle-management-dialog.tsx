@@ -46,7 +46,10 @@ export function VehicleManagementDialog({ vehicles, warehouseId, children }: Veh
         if (result.success) {
             toast({ title: t('adminDashboard.success'), description: result.message });
         } else {
-            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
+            const errorMessage = result.message === 'Cannot delete a vehicle that is linked to a delivery note.'
+                ? t('vehicleManagement.deleteErrorUsed')
+                : (result.message || t('adminDashboard.error'));
+            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: errorMessage });
         }
     };
 
@@ -109,6 +112,7 @@ export function VehicleManagementDialog({ vehicles, warehouseId, children }: Veh
                     </ScrollArea>
                     
                      <div className="border-t pt-4">
+                        <p className="text-sm font-medium mb-2">{t('vehicleManagement.addVehicle')}</p>
                         <form action={addAction} ref={addFormRef} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <Input name="registrationNumber" placeholder={t('vehicleManagement.registrationNumber')} required className="sm:col-span-2" />
                             <Input name="type" placeholder={t('vehicleManagement.type')} required />

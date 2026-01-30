@@ -1,4 +1,4 @@
-import type { User, Store, InventoryItem, Beneficiary, Vehicle } from '@/lib/types';
+import type { User, Store, InventoryItem, Beneficiary, Vehicle, DeliveryNote, DeliveryNoteItem } from '@/lib/types';
 import { PlaceHolderImages } from './placeholder-images';
 
 let users: User[] = [
@@ -125,9 +125,9 @@ let inventory: InventoryItem[] = [
   }
 ];
 
-// This counter is for mock purposes and will reset on server restart.
-// In a real application, this value should be stored in a database.
+let deliveryNotes: DeliveryNote[] = [];
 let nextDeliveryNoteId = 1;
+
 
 // Data access functions
 export async function getUsers(): Promise<User[]> {
@@ -164,9 +164,27 @@ export async function getVehicles(): Promise<Vehicle[]> {
 
 export async function getNextDeliveryNoteNumber(): Promise<string> {
     const year = new Date().getFullYear().toString().slice(-2);
-    const id = nextDeliveryNoteId++; // This is a side-effect for mock purposes.
-    return `${id.toString().padStart(2, '0')}/${year}`;
+    // In a real app, this would be a transaction-safe sequence.
+    return `${nextDeliveryNoteId.toString().padStart(2, '0')}/${year}`;
 }
+
+export async function isVehicleUsed(vehicleId: number): Promise<boolean> {
+    const vehicle = vehicles.find(v => v.id === vehicleId);
+    if (!vehicle) return false;
+
+    // The vehicle registration is stored as "REG - TYPE" in the delivery note
+    const vehicleRegString = `${vehicle.registrationNumber} - ${vehicle.type}`;
+
+    for (const note of deliveryNotes) {
+        for (const item of note.items) {
+            if (item.vehicleRegistration === vehicleRegString) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 
 // Data mutation functions (mock implementation)
 export async function addUser(data: Omit<User, 'id'>): Promise<User> {
@@ -261,8 +279,39 @@ export async function addVehicle(data: {registrationNumber: string, type: string
     return newVehicle;
 }
 
-export async function deleteVehicle(id: number): Promise<{ success: boolean }> {
+export async function deleteVehicle(id: number): Promise<{ success: boolean; message?: string }> {
+    const used = await isVehicleUsed(id);
+    if (used) {
+        return { success: false, message: 'Cannot delete a vehicle that is linked to a delivery note.' };
+    }
+
     const initialLength = vehicles.length;
     vehicles = vehicles.filter(v => v.id !== id);
-    return { success: vehicles.length < initialLength };
+    const success = vehicles.length < initialLength;
+
+    if (!success) {
+        return { success: false, message: 'Vehicle not found.' };
+    }
+    return { success: true, message: 'Vehicle deleted successfully!' };
+}
+
+export async function saveDeliveryNote(noteData: DeliveryNote): Promise<DeliveryNote> {
+    // In a real app, you'd have DB constraints for ID uniqueness.
+    if (deliveryNotes.find(note => note.id === noteData.id)) {
+        throw new Error('A delivery note with this ID already exists.');
+    }
+    
+    deliveryNotes.push(noteData);
+    nextDeliveryNoteId++; // Increment for the next one
+
+    // Decrease stock for each item
+    for (const item of noteData.items) {
+        const inventoryItem = inventory.find(i => i.id === item.inventoryItem.id);
+        if (inventoryItem) {
+            // Ensure stock doesn't go negative
+            inventoryItem.qty = Math.max(0, inventoryItem.qty - item.quantity);
+        }
+    }
+    
+    return noteData;
 }

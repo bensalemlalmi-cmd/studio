@@ -168,7 +168,13 @@
     "newBeneficiaryPlaceholder": "Nom du nouveau bénéficiaire",
     "noBeneficiaries": "Aucun bénéficiaire trouvé.",
     "deleteBeneficiaryTitle": "Supprimer le bénéficiaire ?",
-    "deleteBeneficiaryDesc": "Êtes-vous sûr de vouloir supprimer le bénéficiaire"
+    "deleteBeneficiaryDesc": "Êtes-vous sûr de vouloir supprimer le bénéficiaire",
+    "saveAndPreview": "Enregistrer et Prévisualiser",
+    "saveSuccess": "Bon de sortie enregistré avec succès !",
+    "saveError": "Échec de l'enregistrement du bon de sortie.",
+    "confirmSaveTitle": "Confirmer et Enregistrer ?",
+    "confirmSaveDesc": "Cette action enregistrera le bon de sortie et mettra à jour les niveaux de stock. Vous ne pourrez plus modifier ce bon. Continuer ?",
+    "confirm": "Confirmer"
   },
   "vehicleManagement": {
     "title": "Gestion des véhicules",
@@ -179,6 +185,7 @@
     "deleteTitle": "Supprimer le véhicule ?",
     "deleteDesc": "Êtes-vous sûr de vouloir supprimer le véhicule",
     "noVehicles": "Aucun véhicule trouvé.",
-    "searchPlaceholder": "Rechercher par immatriculation ou type..."
+    "searchPlaceholder": "Rechercher par immatriculation ou type...",
+    "deleteErrorUsed": "Ce véhicule ne peut pas être supprimé car il est lié à au moins un bon de sortie."
   }
 }

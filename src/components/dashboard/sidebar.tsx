@@ -8,15 +8,16 @@ import { Button } from '../ui/button';
 import { ItemFormDialog } from '../inventory/item-form';
 import { useLanguage } from '@/context/language-provider';
 import React, { useState, useEffect } from 'react';
-import type { Unit } from '@/lib/types';
+import type { Unit, InventoryItem } from '@/lib/types';
 
 interface DashboardSidebarProps {
   warehouseName: string;
   userRole: 'Admin' | 'Employé';
   units: Unit[];
+  allItems: InventoryItem[];
 }
 
-export function DashboardSidebar({ warehouseName, userRole, units }: DashboardSidebarProps) {
+export function DashboardSidebar({ warehouseName, userRole, units, allItems }: DashboardSidebarProps) {
   const { t } = useLanguage();
   const pathname = usePathname();
   const [isClient, setIsClient] = useState(false);
@@ -56,7 +57,7 @@ export function DashboardSidebar({ warehouseName, userRole, units }: DashboardSi
             </Link>
             <Tooltip>
               <TooltipTrigger asChild>
-                <ItemFormDialog warehouseName={warehouseName} userRole={userRole} units={units}>
+                <ItemFormDialog warehouseName={warehouseName} userRole={userRole} units={units} allItems={allItems}>
                   <Button variant="outline" size="icon" className="h-9 w-9 bg-accent text-accent-foreground hover:bg-accent/90 hover:text-accent-foreground">
                     <PlusCircle className="h-5 w-5" />
                     <span className="sr-only">{t('sidebar.addItem')}</span>

@@ -20,11 +20,23 @@ export function EventHistoryClient({ events }: EventHistoryClientProps) {
     const { t, language } = useLanguage();
     const [searchTerm, setSearchTerm] = useState('');
 
-    const filteredEvents = events.filter(event => 
-        event.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        event.details.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        event.type.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const filteredEvents = events.filter(event => {
+        const lowerCaseSearchTerm = searchTerm.toLowerCase();
+        const searchWords = lowerCaseSearchTerm.split(' ').filter(word => word.length > 0);
+
+        if (searchWords.length === 0) {
+            return true; // Show all events if search is empty
+        }
+
+        const eventText = `
+            ${event.description} 
+            ${event.details} 
+            ${event.type}
+        `.toLowerCase();
+        
+        // Check if all search words are present in the event text
+        return searchWords.every(word => eventText.includes(word));
+    });
 
     return (
         <Card>

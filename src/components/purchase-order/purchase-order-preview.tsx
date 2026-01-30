@@ -31,8 +31,13 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
             font-size: 14px; 
             direction: ltr;
         }
-        .header, .sub-header, .recipient, .title-section {
+        .header, .sub-header, .title-section {
             text-align: center;
+        }
+        .recipient {
+            margin-top: 30px;
+            margin-bottom: 30px;
+            text-align: right;
         }
         .header {
             font-weight: bold;
@@ -45,13 +50,6 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
         .header-ref {
             text-align: left;
             margin-top: 20px;
-        }
-        .recipient {
-            margin-top: 30px;
-            margin-bottom: 30px;
-        }
-        .recipient p {
-            margin: 2px 0;
         }
         .title-section {
             font-weight: bold;
@@ -67,6 +65,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
             border-collapse: collapse; 
             margin-top: 20px; 
             font-size: 14px;
+            border: 1px solid black;
         }
         th, td { 
             border: 1px solid black; 

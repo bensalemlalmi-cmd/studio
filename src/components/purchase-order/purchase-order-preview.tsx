@@ -84,7 +84,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
             justify-content: flex-start;
         }
         .footer-left {
-            text-align: center;
+            text-align: left;
         }
         .signature { 
             margin-top: 20px;

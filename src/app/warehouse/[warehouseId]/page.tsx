@@ -1,4 +1,4 @@
-import { getInventoryByWarehouse, getStoreByName } from "@/lib/data";
+import { getInventoryByWarehouse, getStoreByName, getVehicles } from "@/lib/data";
 import { InventoryClient } from "@/components/inventory/inventory-client";
 import { notFound } from "next/navigation";
 import type { User } from "@/lib/types";
@@ -15,6 +15,7 @@ export default async function WarehousePage({ params }: { params: { warehouseId:
   const userRole: User['role'] = 'Admin';
 
   const inventoryItems = await getInventoryByWarehouse(params.warehouseId);
+  const vehicles = await getVehicles();
 
-  return <InventoryClient initialItems={inventoryItems} warehouseName={store.store_name} userRole={userRole} />;
+  return <InventoryClient initialItems={inventoryItems} warehouseName={store.store_name} userRole={userRole} vehicles={vehicles} warehouseId={params.warehouseId} />;
 }

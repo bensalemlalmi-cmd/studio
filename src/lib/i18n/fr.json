@@ -56,7 +56,8 @@
     "delete": "Supprimer",
     "backToAdmin": "Retour à l'admin",
     "uncategorized": "Non catégorisé",
-    "viewDetails": "Voir les détails"
+    "viewDetails": "Voir les détails",
+    "manageVehicles": "Gérer les véhicules"
   },
   "itemForm": {
     "editTitle": "Modifier l'article",
@@ -149,6 +150,7 @@
     "addItemToNote": "Ajouter au Bon",
     "quantity": "Quantité",
     "vehicleRegistration": "Immatriculation du véhicule",
+    "selectVehicle": "Sélectionner un véhicule",
     "addedItems": "Articles sur le Bon de Sortie",
     "emptyNote": "Aucun article n'a encore été ajouté.",
     "designation": "Désignation",
@@ -167,5 +169,15 @@
     "noBeneficiaries": "Aucun bénéficiaire trouvé.",
     "deleteBeneficiaryTitle": "Supprimer le bénéficiaire ?",
     "deleteBeneficiaryDesc": "Êtes-vous sûr de vouloir supprimer le bénéficiaire"
+  },
+  "vehicleManagement": {
+    "title": "Gestion des véhicules",
+    "description": "Ajouter, modifier ou supprimer des véhicules.",
+    "addVehicle": "Ajouter un véhicule",
+    "registrationNumber": "Numéro d'immatriculation",
+    "type": "Type/Marque",
+    "deleteTitle": "Supprimer le véhicule ?",
+    "deleteDesc": "Êtes-vous sûr de vouloir supprimer le véhicule",
+    "noVehicles": "Aucun véhicule trouvé."
   }
 }

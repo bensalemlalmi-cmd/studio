@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { createSession, deleteSession } from '@/lib/auth';
-import { getUser, addStore, deleteStore, addUser, deleteUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary } from '@/lib/data';
+import { getUser, addStore, deleteStore, addUser, deleteUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle } from '@/lib/data';
 import { z } from 'zod';
 import { generateItemDescription } from '@/ai/flows/generate-item-description';
 import { revalidatePath } from 'next/cache';
@@ -211,5 +211,46 @@ export async function deleteUserAction(userId: number) {
         return { success: true, message: 'User deleted successfully!' };
     } catch (e) {
         return { success: false, message: 'Failed to delete user.' };
+    }
+}
+
+
+// Vehicle Actions
+const addVehicleSchema = z.object({
+  registrationNumber: z.string().min(1, 'Registration number is required'),
+  type: z.string().min(1, 'Type is required'),
+  warehouseId: z.string().min(1, 'Warehouse ID is required'),
+});
+
+export async function addVehicleAction(prevState: any, formData: FormData) {
+  const validatedFields = addVehicleSchema.safeParse(
+    Object.fromEntries(formData.entries())
+  );
+
+  if (!validatedFields.success) {
+    return {
+      errors: validatedFields.error.flatten().fieldErrors,
+      message: 'Invalid data.',
+    };
+  }
+  
+  try {
+    await addVehicle({ registrationNumber: validatedFields.data.registrationNumber, type: validatedFields.data.type });
+    revalidatePath(`/warehouse/${validatedFields.data.warehouseId}`, 'page');
+    revalidatePath(`/warehouse/${validatedFields.data.warehouseId}/delivery-note`, 'page');
+    return { success: true, message: 'Vehicle added successfully!' };
+  } catch (error) {
+    return { success: false, message: 'Failed to add vehicle.' };
+  }
+}
+
+export async function deleteVehicleAction(vehicleId: number, warehouseId: string) {
+    try {
+        await deleteVehicle(vehicleId);
+        revalidatePath(`/warehouse/${warehouseId}`, 'page');
+        revalidatePath(`/warehouse/${warehouseId}/delivery-note`, 'page');
+        return { success: true, message: 'Vehicle deleted successfully!' };
+    } catch (e) {
+        return { success: false, message: 'Failed to delete vehicle.' };
     }
 }

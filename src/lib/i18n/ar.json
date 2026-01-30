@@ -56,7 +56,8 @@
     "delete": "حذف",
     "backToAdmin": "العودة إلى المسؤول",
     "uncategorized": "غير مصنف",
-    "viewDetails": "عرض التفاصيل"
+    "viewDetails": "عرض التفاصيل",
+    "manageVehicles": "إدارة المركبات"
   },
   "itemForm": {
     "editTitle": "تعديل الصنف",
@@ -149,6 +150,7 @@
     "addItemToNote": "أضف إلى الإذن",
     "quantity": "الكمية",
     "vehicleRegistration": "تسجيل المركبة",
+    "selectVehicle": "اختر مركبة",
     "addedItems": "الأصناف في إذن الخروج",
     "emptyNote": "لم تتم إضافة أي أصناف بعد.",
     "designation": "التسمية",
@@ -167,5 +169,15 @@
     "noBeneficiaries": "لم يتم العثور على مستفيدين.",
     "deleteBeneficiaryTitle": "حذف المستفيد؟",
     "deleteBeneficiaryDesc": "هل أنت متأكد أنك تريد حذف المستفيد"
+  },
+  "vehicleManagement": {
+    "title": "إدارة المركبات",
+    "description": "إضافة أو تعديل أو حذف المركبات.",
+    "addVehicle": "إضافة مركبة",
+    "registrationNumber": "رقم التسجيل",
+    "type": "النوع/العلامة التجارية",
+    "deleteTitle": "حذف المركبة؟",
+    "deleteDesc": "هل أنت متأكد من رغبتك في حذف المركبة",
+    "noVehicles": "لم يتم العثور على مركبات."
   }
 }

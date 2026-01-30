@@ -1,24 +1,25 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import Image from 'next/image';
-import type { InventoryItem, DeliveryNoteItem } from '@/lib/types';
+import type { InventoryItem, DeliveryNoteItem, Vehicle } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { Input } from '@/components/ui/input';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Search, PackagePlus, ZoomIn, CheckCircle } from 'lucide-react';
+import { Search, ZoomIn, CheckCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 interface ItemSearchProps {
   inventoryItems: InventoryItem[];
+  vehicles: Vehicle[];
   onAddItem: (item: DeliveryNoteItem) => void;
 }
 
-export function ItemSearch({ inventoryItems, onAddItem }: ItemSearchProps) {
+export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchProps) {
   const { t } = useLanguage();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
@@ -156,11 +157,18 @@ export function ItemSearch({ inventoryItems, onAddItem }: ItemSearchProps) {
                 </div>
                  <div className="space-y-2">
                   <Label htmlFor="vehicle-reg">{t('deliveryNote.vehicleRegistration')}</Label>
-                  <Input 
-                    id="vehicle-reg" 
-                    value={vehicleRegistration} 
-                    onChange={e => setVehicleRegistration(e.target.value)}
-                  />
+                  <Select onValueChange={setVehicleRegistration} value={vehicleRegistration}>
+                    <SelectTrigger id="vehicle-reg">
+                        <SelectValue placeholder={t('deliveryNote.selectVehicle')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {vehicles.map((v) => (
+                            <SelectItem key={v.id} value={`${v.registrationNumber} - ${v.type}`}>
+                                {v.registrationNumber} ({v.type})
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
               <Button className="w-full" onClick={handleAddItem}>

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useActionState, useRef } from 'react';
-import type { Beneficiary, DeliveryNoteItem, InventoryItem } from '@/lib/types';
+import type { Beneficiary, DeliveryNoteItem, InventoryItem, Vehicle } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -97,12 +97,13 @@ function ManageBeneficiariesDialog({ beneficiaries, warehouseId }: { beneficiari
 interface DeliveryNoteFormProps {
   inventoryItems: InventoryItem[];
   beneficiaries: Beneficiary[];
+  vehicles: Vehicle[];
   warehouseName: string;
   warehouseId: string;
   noteNumber: string;
 }
 
-export function DeliveryNoteForm({ inventoryItems, beneficiaries, warehouseName, warehouseId, noteNumber }: DeliveryNoteFormProps) {
+export function DeliveryNoteForm({ inventoryItems, beneficiaries, vehicles, warehouseName, warehouseId, noteNumber }: DeliveryNoteFormProps) {
   const { t, language } = useLanguage();
   const [date, setDate] = useState<Date>();
   const [beneficiary, setBeneficiary] = useState<string>('');
@@ -182,7 +183,7 @@ export function DeliveryNoteForm({ inventoryItems, beneficiaries, warehouseName,
         </CardContent>
       </Card>
 
-      <ItemSearch inventoryItems={inventoryItems} onAddItem={handleAddItem} />
+      <ItemSearch inventoryItems={inventoryItems} vehicles={vehicles} onAddItem={handleAddItem} />
 
       <Card>
         <CardHeader>
@@ -204,8 +205,8 @@ export function DeliveryNoteForm({ inventoryItems, beneficiaries, warehouseName,
               <TableBody>
                 {items.map((item, index) => (
                   <TableRow key={index}>
-                    <TableCell>{item.inventoryItem.item_name}</TableCell>
-                    <TableCell className="text-center">{item.quantity}</TableCell>
+                    <TableCell className="font-medium">{item.inventoryItem.item_name} - <span className="text-muted-foreground">{item.inventoryItem.category}</span></TableCell>
+                    <TableCell className="text-center">{item.quantity} {t(`units.${item.inventoryItem.unit.toLowerCase()}`)}</TableCell>
                     <TableCell>{item.vehicleRegistration}</TableCell>
                     <TableCell className="text-right">
                       <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)}>

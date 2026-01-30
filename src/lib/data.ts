@@ -1,4 +1,4 @@
-import type { User, Store, InventoryItem, Beneficiary } from '@/lib/types';
+import type { User, Store, InventoryItem, Beneficiary, Vehicle } from '@/lib/types';
 import { PlaceHolderImages } from './placeholder-images';
 
 let users: User[] = [
@@ -16,6 +16,11 @@ let beneficiaries: Beneficiary[] = [
     { id: 1, name: 'Atelier.stp' },
     { id: 2, name: 'Laghouat.stp' },
     { id: 3, name: 'sidi makhlouf' },
+];
+
+let vehicles: Vehicle[] = [
+    { id: 1, registrationNumber: '00213.309.03', type: 'Nissan' },
+    { id: 2, registrationNumber: '12345.111.16', type: 'Toyota' },
 ];
 
 let inventory: InventoryItem[] = [
@@ -153,6 +158,10 @@ export async function getBeneficiaries(): Promise<Beneficiary[]> {
   return beneficiaries;
 }
 
+export async function getVehicles(): Promise<Vehicle[]> {
+    return vehicles;
+}
+
 export async function getNextDeliveryNoteNumber(): Promise<string> {
     const year = new Date().getFullYear().toString().slice(-2);
     const id = nextDeliveryNoteId++; // This is a side-effect for mock purposes.
@@ -240,4 +249,20 @@ export async function deleteBeneficiary(id: number): Promise<{ success: boolean 
     const initialLength = beneficiaries.length;
     beneficiaries = beneficiaries.filter(b => b.id !== id);
     return { success: beneficiaries.length < initialLength };
+}
+
+export async function addVehicle(data: {registrationNumber: string, type: string}): Promise<Vehicle> {
+    const newVehicle: Vehicle = {
+        id: vehicles.length > 0 ? Math.max(...vehicles.map(v => v.id)) + 1 : 1,
+        registrationNumber: data.registrationNumber,
+        type: data.type,
+    };
+    vehicles.push(newVehicle);
+    return newVehicle;
+}
+
+export async function deleteVehicle(id: number): Promise<{ success: boolean }> {
+    const initialLength = vehicles.length;
+    vehicles = vehicles.filter(v => v.id !== id);
+    return { success: vehicles.length < initialLength };
 }

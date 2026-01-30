@@ -106,14 +106,14 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
                 <tr className="bg-gray-200">
                     <th className="border border-gray-300 p-2 font-bold">Désignation des Articles</th>
                     <th className="border border-gray-300 p-2 font-bold w-24 text-center">Quantité</th>
-                    <th className="border border-gray-300 p-2 font-bold w-48">Références du Bon de Demande de Fournitures</th>
+                    <th className="border border-gray-300 p-2 font-bold w-48">Immatriculation du véhicule</th>
                 </tr>
                 </thead>
                 <tbody>
                 {note.items.map((item, index) => (
                     <tr key={index}>
-                    <td className="border border-gray-300 p-2">{item.inventoryItem.item_name}</td>
-                    <td className="border border-gray-300 p-2 text-center">{item.quantity}</td>
+                    <td className="border border-gray-300 p-2">{item.inventoryItem.item_name} - {item.inventoryItem.category}</td>
+                    <td className="border border-gray-300 p-2 text-center">{item.quantity} {item.inventoryItem.unit}</td>
                     <td className="border border-gray-300 p-2">{item.vehicleRegistration}</td>
                     </tr>
                 ))}

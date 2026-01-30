@@ -1,5 +1,5 @@
 
-import { getInventoryByWarehouse, getBeneficiaries, getStoreByName, getNextDeliveryNoteNumber } from "@/lib/data";
+import { getInventoryByWarehouse, getBeneficiaries, getStoreByName, getNextDeliveryNoteNumber, getVehicles } from "@/lib/data";
 import { notFound } from "next/navigation";
 import { DeliveryNoteForm } from "@/components/delivery-note/delivery-note-form";
 
@@ -16,11 +16,13 @@ export default async function DeliveryNotePage({ params }: { params: { warehouse
   const noteNumber = await getNextDeliveryNoteNumber();
   const inventoryItems = await getInventoryByWarehouse(params.warehouseId);
   const beneficiaries = await getBeneficiaries();
+  const vehicles = await getVehicles();
 
   return (
     <DeliveryNoteForm
       inventoryItems={inventoryItems}
       beneficiaries={beneficiaries}
+      vehicles={vehicles}
       warehouseName={store.store_name}
       warehouseId={params.warehouseId}
       noteNumber={noteNumber}

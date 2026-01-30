@@ -43,6 +43,12 @@ export type Beneficiary = {
   name: string;
 };
 
+export type Vehicle = {
+  id: number;
+  registrationNumber: string;
+  type: string;
+};
+
 export type DeliveryNoteItem = {
   inventoryItem: InventoryItem;
   quantity: number;

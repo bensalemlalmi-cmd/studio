@@ -37,7 +37,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
         .recipient {
             margin-top: 30px;
             margin-bottom: 30px;
-            text-align: left;
+            text-align: right;
         }
         .header {
             font-weight: bold;
@@ -86,7 +86,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
             text-align: left;
         }
         .signature { 
-            margin-top: 20px;
+            margin-top: 40px;
         }
         @media print {
             body { -webkit-print-color-adjust: exact; }

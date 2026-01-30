@@ -34,18 +34,18 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
 
   return (
     <div className="flex flex-col gap-4 h-full">
-      <div className="flex items-center justify-between gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-          <Input
-            type="search"
-            placeholder={t('warehouse.searchPlaceholder')}
-            className="w-full pl-12 h-11 text-base"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+      <div className="space-y-4">
+        <div className="relative w-full">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <Input
+                type="search"
+                placeholder={t('warehouse.searchPlaceholder')}
+                className="w-full pl-12 h-11 text-base"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+            />
         </div>
-        <div className="flex gap-2">
+        <div className="flex justify-end gap-2">
             <UnitManagementDialog units={units} warehouseId={warehouseId}>
                 <Button variant="outline" className="items-center gap-2">
                     <Ruler className="h-4 w-4" />

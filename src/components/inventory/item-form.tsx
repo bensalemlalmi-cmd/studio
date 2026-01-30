@@ -72,6 +72,31 @@ function SubmitButton({ isEdit }: { isEdit: boolean }) {
   );
 }
 
+const generateNextRef = (category: string, allItems: InventoryItem[]): string => {
+  if (!category) return '';
+
+  const categoryAbbr = category.substring(0, 3).toUpperCase();
+  
+  const itemsInCategory = allItems.filter(item => item.category && item.category.toUpperCase() === category.toUpperCase());
+
+  let maxNum = 0;
+
+  itemsInCategory.forEach(item => {
+      if (item.ref && item.ref.startsWith(categoryAbbr + '-')) {
+          const numPart = item.ref.substring(categoryAbbr.length + 1);
+          const num = parseInt(numPart, 10);
+          if (!isNaN(num) && num > maxNum) {
+              maxNum = num;
+          }
+      }
+  });
+
+  const nextNum = maxNum + 1;
+  const paddedNum = String(nextNum).padStart(3, '0');
+
+  return `${categoryAbbr}-${paddedNum}`;
+};
+
 export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, allItems }: ItemFormProps) {
   const { t } = useLanguage();
   const [activeItem, setActiveItem] = useState<InventoryItem | null>(item || null);
@@ -103,9 +128,17 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
     },
   });
   
-  const itemNameSearch = form.watch('item_name');
+  const itemNameField = form.watch('item_name');
+  const categoryValue = form.watch('category');
   const [imagePreview, setImagePreview] = useState<string | null>(item?.image_path || null);
   const [isAiLoading, setIsAiLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isStockAdditionMode && categoryValue) {
+      const newRef = generateNextRef(categoryValue, allItems);
+      form.setValue('ref', newRef);
+    }
+  }, [categoryValue, isStockAdditionMode, allItems, form]);
 
   useEffect(() => {
     // This effect runs only on the client, preventing hydration mismatch
@@ -115,9 +148,9 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
   }, [activeItem, form]);
 
   const groupedSearchResults = useMemo(() => {
-    if (!itemNameSearch || isStockAdditionMode) return {};
+    if (!itemNameField || isStockAdditionMode) return {};
     const results = allItems.filter(i => 
-      i.item_name.toLowerCase().includes(itemNameSearch.toLowerCase())
+      i.item_name.toLowerCase().includes(itemNameField.toLowerCase())
     );
 
     return results.reduce((acc, item) => {
@@ -129,7 +162,7 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
       return acc;
     }, {} as Record<string, InventoryItem[]>);
 
-  }, [itemNameSearch, allItems, isStockAdditionMode, t]);
+  }, [itemNameField, allItems, isStockAdditionMode, t]);
 
   const searchResultCategories = Object.keys(groupedSearchResults);
 
@@ -277,27 +310,15 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
                   <FormLabel>{t('itemForm.itemNameLabel')}</FormLabel>
                    <div className="relative" ref={searchContainerRef}>
                       <FormControl>
-                        <Input 
-                            placeholder={t('itemForm.itemNamePlaceholder')} 
-                            {...field}
-                            readOnly={isStockAdditionMode}
-                            onChange={(e) => {
-                                field.onChange(e);
-                                if (e.target.value && !isStockAdditionMode) {
-                                    setIsSearchOpen(true);
-                                } else {
-                                    setIsSearchOpen(false);
-                                }
-                            }}
-                            onFocus={(e) => {
-                                if (e.target.value && !isStockAdditionMode) {
-                                    setIsSearchOpen(true);
-                                }
-                            }}
-                            autoComplete="off"
+                      <Input
+                          {...field}
+                          placeholder={t('itemForm.itemNamePlaceholder')}
+                          readOnly={isStockAdditionMode}
+                          onFocus={() => setIsSearchOpen(true)}
+                          autoComplete="off"
                         />
                       </FormControl>
-                       {isSearchOpen && searchResultCategories.length > 0 && (
+                       {isSearchOpen && !isStockAdditionMode && searchResultCategories.length > 0 && (
                         <div className="absolute top-full z-10 mt-1 w-full rounded-md border bg-popover text-popover-foreground shadow-lg">
                             <ul className="max-h-60 overflow-y-auto py-1">
                             {searchResultCategories.map(category => (
@@ -457,17 +478,20 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
                 )}
                 />
                 <FormField
-                control={form.control}
-                name="ref"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>{t('itemForm.referenceLabel')}</FormLabel>
-                    <FormControl>
-                        <Input placeholder={t('itemForm.referencePlaceholder')} {...field} readOnly={isStockAdditionMode} />
-                    </FormControl>
-                    <FormMessage />
-                    </FormItem>
-                )}
+                    control={form.control}
+                    name="ref"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>{t('itemForm.referenceLabel')}</FormLabel>
+                        <FormControl>
+                            <Input placeholder={t('itemForm.referencePlaceholder')} {...field} readOnly />
+                        </FormControl>
+                         <FormDescription>
+                            {t('itemForm.refAutoGenerated')}
+                        </FormDescription>
+                        <FormMessage />
+                        </FormItem>
+                    )}
                 />
             </div>
              <FormField

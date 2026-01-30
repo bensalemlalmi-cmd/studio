@@ -31,8 +31,8 @@ export function DashboardSidebar({ warehouseName, userRole, units }: DashboardSi
   const historyUrl = `${warehouseUrl}/history`;
 
   const navLinks = [
-    { href: historyUrl, icon: Package, label: t('sidebar.history'), current: pathname === historyUrl, adminOnly: false },
-    { href: warehouseUrl, icon: BarChart, label: t('sidebar.inventory'), current: pathname === warehouseUrl, adminOnly: false },
+    { href: warehouseUrl, icon: Package, label: t('sidebar.inventory'), current: pathname === warehouseUrl, adminOnly: false },
+    { href: historyUrl, icon: BarChart, label: t('sidebar.history'), current: pathname === historyUrl, adminOnly: false },
     { href: deliveryNoteUrl, icon: FileText, label: t('sidebar.addDeliveryNote'), current: pathname === deliveryNoteUrl, adminOnly: false },
     { href: purchaseOrderUrl, icon: ShoppingCart, label: t('sidebar.addPurchaseOrder'), current: pathname === purchaseOrderUrl, adminOnly: false },
     { href: '#', icon: FileSearch, label: t('sidebar.searchDeliveryNote'), adminOnly: true },

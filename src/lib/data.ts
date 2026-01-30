@@ -1,4 +1,4 @@
-import type { User, Store, InventoryItem, Beneficiary, Vehicle, DeliveryNote, DeliveryNoteItem } from '@/lib/types';
+import type { User, Store, InventoryItem, Beneficiary, Vehicle, DeliveryNote, DeliveryNoteItem, Supplier, PurchaseOrder } from '@/lib/types';
 import { PlaceHolderImages } from './placeholder-images';
 
 let users: User[] = [
@@ -21,6 +21,13 @@ let beneficiaries: Beneficiary[] = [
 let vehicles: Vehicle[] = [
     { id: 1, registrationNumber: '00213.309.03', type: 'Nissan' },
     { id: 2, registrationNumber: '12345.111.16', type: 'Toyota' },
+];
+
+let suppliers: Supplier[] = [
+    { id: 1, name: 'Fournisseur A' },
+    { id: 2, name: 'Fournisseur B' },
+    { id: 3, name: 'Fournisseur C' },
+    { id: 4, name: 'Fournisseur D' },
 ];
 
 let inventory: InventoryItem[] = [
@@ -128,6 +135,9 @@ let inventory: InventoryItem[] = [
 let deliveryNotes: DeliveryNote[] = [];
 let nextDeliveryNoteId = 1;
 
+let purchaseOrders: PurchaseOrder[] = [];
+let nextPurchaseOrderId = 1;
+
 
 export async function getLastConsumptionDate(itemId: number, vehicleRegistration: string): Promise<Date | null> {
     // Sort notes by date descending to find the most recent one first
@@ -177,10 +187,19 @@ export async function getVehicles(): Promise<Vehicle[]> {
     return vehicles;
 }
 
+export async function getSuppliers(): Promise<Supplier[]> {
+    return suppliers;
+}
+
 export async function getNextDeliveryNoteNumber(): Promise<string> {
     const year = new Date().getFullYear().toString().slice(-2);
     // In a real app, this would be a transaction-safe sequence.
     return `${nextDeliveryNoteId.toString().padStart(2, '0')}/${year}`;
+}
+
+export async function getNextPurchaseOrderNumber(): Promise<string> {
+    const year = new Date().getFullYear().toString().slice(-2);
+    return `${nextPurchaseOrderId.toString().padStart(2, '0')}/${year}`;
 }
 
 export async function isVehicleUsed(vehicleId: number): Promise<boolean> {
@@ -310,6 +329,22 @@ export async function deleteVehicle(id: number): Promise<{ success: boolean; mes
     return { success: true, message: 'Vehicle deleted successfully!' };
 }
 
+export async function addSupplier(name: string): Promise<Supplier> {
+    const newSupplier: Supplier = {
+        id: suppliers.length > 0 ? Math.max(...suppliers.map(s => s.id)) + 1 : 1,
+        name,
+    };
+    suppliers.push(newSupplier);
+    return newSupplier;
+}
+
+export async function deleteSupplier(id: number): Promise<{ success: boolean }> {
+    // In a real app, check if supplier is used in any purchase orders
+    const initialLength = suppliers.length;
+    suppliers = suppliers.filter(s => s.id !== id);
+    return { success: suppliers.length < initialLength };
+}
+
 export async function saveDeliveryNote(noteData: DeliveryNote): Promise<DeliveryNote> {
     // In a real app, you'd have DB constraints for ID uniqueness.
     if (deliveryNotes.find(note => note.id === noteData.id)) {
@@ -329,4 +364,15 @@ export async function saveDeliveryNote(noteData: DeliveryNote): Promise<Delivery
     }
     
     return noteData;
+}
+
+export async function savePurchaseOrder(orderData: PurchaseOrder): Promise<PurchaseOrder> {
+    if (purchaseOrders.find(order => order.id === orderData.id)) {
+        throw new Error('A purchase order with this ID already exists.');
+    }
+    purchaseOrders.push(orderData);
+    nextPurchaseOrderId++;
+    // In a real app, this would trigger a "Pending" status.
+    // Receiving the items would be a separate action that updates inventory.
+    return orderData;
 }

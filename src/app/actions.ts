@@ -2,11 +2,11 @@
 
 import { redirect } from 'next/navigation';
 import { createSession, deleteSession } from '@/lib/auth';
-import { getUser, addStore, deleteStore, addUser, deleteUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate } from '@/lib/data';
+import { getUser, addStore, deleteStore, addUser, deleteUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate, addSupplier, deleteSupplier, savePurchaseOrder } from '@/lib/data';
 import { z } from 'zod';
 import { generateItemDescription } from '@/ai/flows/generate-item-description';
 import { revalidatePath } from 'next/cache';
-import type { DeliveryNoteItem } from '@/lib/types';
+import type { DeliveryNoteItem, PurchaseOrderItem } from '@/lib/types';
 
 const loginSchema = z.object({
   username: z.string().min(1, 'Username is required'),
@@ -130,6 +130,43 @@ export async function deleteBeneficiaryAction(beneficiaryId: number, warehouseId
         return { success: true, message: 'Beneficiary deleted successfully!' };
     } catch (e) {
         return { success: false, message: 'Failed to delete beneficiary.' };
+    }
+}
+
+// Supplier Actions
+const addSupplierSchema = z.object({
+  name: z.string().min(1, 'Supplier name is required'),
+  warehouseId: z.string().min(1, 'Warehouse ID is required')
+});
+
+export async function addSupplierAction(prevState: any, formData: FormData) {
+  const validatedFields = addSupplierSchema.safeParse(
+    Object.fromEntries(formData.entries())
+  );
+
+  if (!validatedFields.success) {
+    return {
+      errors: validatedFields.error.flatten().fieldErrors,
+      message: 'Invalid data.',
+    };
+  }
+  
+  try {
+    await addSupplier(validatedFields.data.name);
+    revalidatePath(`/warehouse/${validatedFields.data.warehouseId}/purchase-order`, 'page');
+    return { success: true, message: 'Supplier added successfully!' };
+  } catch (error) {
+    return { success: false, message: 'Failed to add supplier.' };
+  }
+}
+
+export async function deleteSupplierAction(supplierId: number, warehouseId: string) {
+    try {
+        await deleteSupplier(supplierId);
+        revalidatePath(`/warehouse/${warehouseId}/purchase-order`, 'page');
+        return { success: true, message: 'Supplier deleted successfully!' };
+    } catch (e) {
+        return { success: false, message: 'Failed to delete supplier.' };
     }
 }
 
@@ -273,6 +310,22 @@ export async function saveDeliveryNoteAction(data: { noteNumber: string, date: D
         return { success: true };
     } catch (e: any) {
         return { success: false, message: e.message || 'Failed to save delivery note.' };
+    }
+}
+
+// Purchase Order Actions
+export async function savePurchaseOrderAction(data: { noteNumber: string, date: Date, supplier: string, items: PurchaseOrderItem[], warehouseId: string }) {
+    try {
+        await savePurchaseOrder({
+            id: data.noteNumber,
+            date: data.date,
+            supplierName: data.supplier,
+            items: data.items,
+        });
+        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/purchase-order`, 'page');
+        return { success: true };
+    } catch (e: any) {
+        return { success: false, message: e.message || 'Failed to save purchase order.' };
     }
 }
 

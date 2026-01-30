@@ -61,3 +61,25 @@ export type DeliveryNote = {
   date: Date;
   items: DeliveryNoteItem[];
 };
+
+export type Supplier = {
+  id: number;
+  name: string;
+};
+
+export type PurchaseOrderItem = {
+  id: number;
+  itemName: string;
+  category: string;
+  reference: string;
+  quantity: number;
+  unit: string;
+  unitPrice: number;
+};
+
+export type PurchaseOrder = {
+  id: string;
+  supplierName: string;
+  date: Date;
+  items: PurchaseOrderItem[];
+};

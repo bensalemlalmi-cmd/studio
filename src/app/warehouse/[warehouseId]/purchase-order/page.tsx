@@ -1,5 +1,5 @@
 
-import { getStoreByName, getNextPurchaseOrderNumber, getSuppliers } from "@/lib/data";
+import { getStoreByName, getNextPurchaseOrderNumber, getVehicles } from "@/lib/data";
 import { notFound } from "next/navigation";
 import { PurchaseOrderForm } from "@/components/purchase-order/purchase-order-form";
 
@@ -11,11 +11,11 @@ export default async function PurchaseOrderPage({ params }: { params: { warehous
   }
 
   const noteNumber = await getNextPurchaseOrderNumber();
-  const suppliers = await getSuppliers();
+  const vehicles = await getVehicles();
 
   return (
     <PurchaseOrderForm
-      suppliers={suppliers}
+      vehicles={vehicles}
       warehouseName={store.store_name}
       warehouseId={params.warehouseId}
       noteNumber={noteNumber}

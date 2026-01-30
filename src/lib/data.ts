@@ -372,7 +372,7 @@ export async function savePurchaseOrder(orderData: PurchaseOrder): Promise<Purch
     }
     purchaseOrders.push(orderData);
     nextPurchaseOrderId++;
-    // In a real app, this would trigger a "Pending" status.
-    // Receiving the items would be a separate action that updates inventory.
+    // This is an internal order for out-of-stock items, not for external suppliers.
+    // No inventory is updated at this stage.
     return orderData;
 }

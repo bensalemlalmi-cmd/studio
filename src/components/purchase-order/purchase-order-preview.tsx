@@ -13,7 +13,6 @@ interface PurchaseOrderPreviewProps {
 
 export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
   const { t } = useLanguage();
-  const totalAmount = note.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
 
   const handlePrint = () => {
     const printContent = document.getElementById('print-area-po');
@@ -25,17 +24,75 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
     printWindow.document.write('<html><head><title>Bon de Commande</title>');
     printWindow.document.write(`
       <style>
-        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
-        body { font-family: 'Roboto', sans-serif; margin: 20px; font-size: 12px; }
-        .header { text-align: center; margin-bottom: 20px; }
-        .header h1 { margin: 0; font-size: 24px; font-weight: bold; }
-        .info { display: flex; justify-content: space-between; margin-bottom: 20px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        th, td { border: 1px solid black; padding: 8px; text-align: left; }
-        th { background-color: #f2f2f2; }
-        .total-row td { font-weight: bold; border-top: 2px solid black; }
-        .footer { margin-top: 50px; text-align: right; }
-        .signature { margin-top: 60px; padding-top: 5px; border-top: 1px dotted black; display: inline-block; }
+        @import url('https://fonts.googleapis.com/css2?family=Times+New+Roman,serif&display=swap');
+        body { 
+            font-family: 'Times New Roman', Times, serif; 
+            margin: 40px; 
+            font-size: 14px; 
+            direction: ltr;
+        }
+        .header, .sub-header, .recipient, .title-section, .footer {
+            text-align: center;
+        }
+        .header {
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .sub-header {
+            font-size: 14px;
+            line-height: 1.2;
+        }
+        .header-ref {
+            text-align: left;
+            margin-top: 20px;
+        }
+        .recipient {
+            margin-top: 30px;
+            margin-bottom: 30px;
+        }
+        .recipient p {
+            margin: 2px 0;
+        }
+        .title-section {
+            font-weight: bold;
+            font-size: 18px;
+            text-decoration: underline;
+            margin-bottom: 5px;
+        }
+        .title-section span {
+             font-weight: normal;
+        }
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-top: 20px; 
+            font-size: 14px;
+        }
+        th, td { 
+            border: 1px solid black; 
+            padding: 8px; 
+            text-align: left; 
+        }
+        th { 
+            background-color: #f2f2f2; 
+            font-weight: bold;
+            text-align: center;
+        }
+        .footer { 
+            margin-top: 50px; 
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        .footer-left {
+            text-align: left;
+        }
+        .footer-right {
+            text-align: center;
+        }
+        .signature { 
+            margin-top: 80px;
+        }
         @media print {
             body { -webkit-print-color-adjust: exact; }
             #print-button-po { display: none; }
@@ -80,65 +137,60 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
     <div className="p-6">
         <div id="print-area-po" className="bg-white text-black text-sm p-8 rounded shadow-lg max-h-[70vh] overflow-y-auto">
             <div className="header">
-                <h1>BON DE COMMANDE</h1>
+                <p>REPUBLIQUE ALGERIENNE DEMOCRATIQUE ET POPULAIRE</p>
+            </div>
+            <div className="sub-header">
+                <p>MINISTERE DES TRAVAUX PUBLICS</p>
+                <p>DIRECTION DES TRAVAUX PUBLICS</p>
+                <p>DE LA WILAYA DE LAGHOUAT</p>
+                <p>SUBDIVISION DE KSAR EL HIRANE</p>
+            </div>
+            <div className="header-ref">
+                <p>N°: __________ /S.T.P/D.K.E.H/{format(note.date, 'yyyy')}</p>
             </div>
 
-            <div className="info">
-                <div>
-                    <p><strong>Fournisseur:</strong></p>
-                    <p>{note.supplierName}</p>
-                </div>
-                <div style={{textAlign: 'right'}}>
-                    <p><strong>Bon de Commande N°:</strong> {note.id}</p>
-                    <p><strong>Date:</strong> {format(note.date, 'dd/MM/yyyy')}</p>
-                </div>
+            <div className="recipient">
+                <p>LE SUBDIVISIONNAIRE</p>
+                <p>A</p>
+                <p>MONSIEUR: LE CHEF DES LA SUBDIVISION</p>
+                <p>FONCTIONNELLE LAGHOUAT</p>
+            </div>
+
+            <div className="title-section">
+                <p>BON DE COMMANDE N: <span>{note.id}</span></p>
             </div>
 
             <table>
                 <thead>
                 <tr>
-                    <th>Réf.</th>
-                    <th>Désignation</th>
-                    <th style={{textAlign: 'center'}}>Unité</th>
-                    <th style={{textAlign: 'center'}}>Qté</th>
-                    <th style={{textAlign: 'right'}}>Prix U. HT</th>
-                    <th style={{textAlign: 'right'}}>Montant HT</th>
+                    <th>Désignation des matériels</th>
+                    <th style={{width: '80px'}}>U</th>
+                    <th style={{width: '100px'}}>Quantité</th>
+                    <th style={{width: '150px'}}>Observation</th>
                 </tr>
                 </thead>
                 <tbody>
                 {note.items.map((item, index) => (
                     <tr key={index}>
-                        <td>{item.reference}</td>
-                        <td>{item.itemName} - {item.category}</td>
-                        <td style={{textAlign: 'center'}}>{item.unit}</td>
+                        <td>{item.itemName}</td>
+                        <td style={{textAlign: 'center'}}>{item.unit.substring(0,1).toUpperCase()}</td>
                         <td style={{textAlign: 'center'}}>{item.quantity}</td>
-                        <td style={{textAlign: 'right'}}>{item.unitPrice.toFixed(2)} DA</td>
-                        <td style={{textAlign: 'right'}}>{(item.quantity * item.unitPrice).toFixed(2)} DA</td>
+                        <td>{item.vehicleRegistration}</td>
                     </tr>
                 ))}
-                {Array.from({ length: Math.max(0, 10 - note.items.length) }).map((_, index) => (
-                    <tr key={`empty-${index}`}><td style={{height: '2rem'}}>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>
+                {Array.from({ length: Math.max(0, 15 - note.items.length) }).map((_, index) => (
+                    <tr key={`empty-${index}`}><td style={{height: '2rem'}}>&nbsp;</td><td></td><td></td><td></td></tr>
                 ))}
                 </tbody>
-                <tfoot>
-                    <tr className="total-row">
-                        <td colSpan={5} style={{textAlign: 'right'}}>Total HT</td>
-                        <td style={{textAlign: 'right'}}>{totalAmount.toFixed(2)} DA</td>
-                    </tr>
-                     <tr className="total-row">
-                        <td colSpan={5} style={{textAlign: 'right'}}>TVA (19%)</td>
-                        <td style={{textAlign: 'right'}}>{(totalAmount * 0.19).toFixed(2)} DA</td>
-                    </tr>
-                     <tr className="total-row">
-                        <td colSpan={5} style={{textAlign: 'right'}}>Total TTC</td>
-                        <td style={{textAlign: 'right'}}>{(totalAmount * 1.19).toFixed(2)} DA</td>
-                    </tr>
-                </tfoot>
             </table>
 
             <div className="footer">
-                <p>Signature et Cachet</p>
-                <div className="signature" />
+                <div className="footer-left">
+                </div>
+                <div className="footer-right">
+                    <p>KSAR EL HIRANE : {format(note.date, 'yyyy/MM/dd')}</p>
+                    <p className="signature">LE SUBDIVISIONNAIRE</p>
+                </div>
             </div>
         </div>
         <div className="flex justify-end pt-6">

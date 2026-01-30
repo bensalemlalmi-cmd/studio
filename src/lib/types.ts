@@ -74,12 +74,11 @@ export type PurchaseOrderItem = {
   reference: string;
   quantity: number;
   unit: string;
-  unitPrice: number;
+  vehicleRegistration: string;
 };
 
 export type PurchaseOrder = {
   id: string;
-  supplierName: string;
   date: Date;
   items: PurchaseOrderItem[];
 };

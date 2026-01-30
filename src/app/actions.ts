@@ -314,12 +314,11 @@ export async function saveDeliveryNoteAction(data: { noteNumber: string, date: D
 }
 
 // Purchase Order Actions
-export async function savePurchaseOrderAction(data: { noteNumber: string, date: Date, supplier: string, items: PurchaseOrderItem[], warehouseId: string }) {
+export async function savePurchaseOrderAction(data: { noteNumber: string, date: Date, items: PurchaseOrderItem[], warehouseId: string }) {
     try {
         await savePurchaseOrder({
             id: data.noteNumber,
             date: data.date,
-            supplierName: data.supplier,
             items: data.items,
         });
         revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/purchase-order`, 'page');

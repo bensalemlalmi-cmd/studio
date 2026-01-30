@@ -85,14 +85,6 @@ export function POItemForm({ item, vehicles, onSave, children }: POItemFormProps
     setOpen(false);
   };
   
-  const units = [
-    { value: 'Pièce', label: t('units.piece') },
-    { value: 'Kg', label: t('units.kg') },
-    { value: 'Litre', label: t('units.litre') },
-    { value: 'Mètre', label: t('units.meter') },
-    { value: 'Jeu', label: t('units.set') },
-  ];
-  
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
@@ -157,26 +149,17 @@ export function POItemForm({ item, vehicles, onSave, children }: POItemFormProps
                     )}
                     />
                     <FormField
-                    control={form.control}
-                    name="unit"
-                    render={({ field }) => (
+                      control={form.control}
+                      name="unit"
+                      render={({ field }) => (
                         <FormItem>
-                            <FormLabel>{t('itemForm.unitLabel')}</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl>
-                                <SelectTrigger>
-                                    <SelectValue placeholder={t('itemForm.selectUnit')} />
-                                </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    {units.map(unit => (
-                                        <SelectItem key={unit.value} value={unit.value}>{unit.label}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
+                          <FormLabel>{t('itemForm.unitLabel')}</FormLabel>
+                          <FormControl>
+                            <Input placeholder={t('itemForm.selectUnit')} {...field} />
+                          </FormControl>
+                          <FormMessage />
                         </FormItem>
-                    )}
+                      )}
                     />
                 </div>
                 <FormField

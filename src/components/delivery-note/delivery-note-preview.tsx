@@ -13,6 +13,8 @@ interface DeliveryNotePreviewProps {
 
 export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
   const { t } = useLanguage();
+  const totalRows = 12; // Define a total number of rows for the table
+  const emptyRowsCount = Math.max(0, totalRows - note.items.length);
 
   const handlePrint = () => {
     const printContent = document.getElementById('print-area');
@@ -32,11 +34,13 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
         .info { display: flex; justify-content: space-between; margin-bottom: 20px; }
         .info-left, .info-right { width: 48%; }
         table { width: 100%; border-collapse: collapse; }
-        th, td { border: 1px solid black; padding: 8px; text-align: left; }
+        th, td { border: 1px solid black; padding: 8px; text-align: left; height: 38px; }
         th { background-color: #f2f2f2; }
         .footer { margin-top: 50px; display: flex; justify-content: space-between; }
         .signature { text-align: center; width: 45%; }
         .signature p { margin-top: 40px; border-top: 1px dotted black; padding-top: 5px; }
+        .z-line-cell { position: relative; }
+        .z-line { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none'/%3e%3cline stroke='black' stroke-width='1' stroke-dasharray='none' stroke-linecap='square' x1='0' y1='0' x2='100%25' y2='100%25'/%3e%3c/svg%3e"); }
         @media print {
             body { -webkit-print-color-adjust: exact; }
             #print-button { display: none; }
@@ -114,6 +118,16 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
                     <td className="border border-gray-300 p-2">{item.inventoryItem.item_name} - {item.inventoryItem.category}</td>
                     <td className="border border-gray-300 p-2 text-center">{item.quantity} {item.inventoryItem.unit}</td>
                     <td className="border border-gray-300 p-2">{item.vehicleRegistration}</td>
+                    </tr>
+                ))}
+                {Array.from({ length: emptyRowsCount }).map((_, index) => (
+                    <tr key={`empty-${index}`}>
+                        <td className={`border border-gray-300 p-2 ${index === 0 ? 'z-line-cell' : ''}`}>
+                            {index === 0 && emptyRowsCount > 0 && <div className="z-line" style={{ height: `calc(${emptyRowsCount} * 38px + ${emptyRowsCount - 1} * 1px)` }}></div>}
+                            &nbsp;
+                        </td>
+                        <td className="border border-gray-300 p-2">&nbsp;</td>
+                        <td className="border border-gray-300 p-2">&nbsp;</td>
                     </tr>
                 ))}
                 </tbody>

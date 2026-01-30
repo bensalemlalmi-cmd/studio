@@ -178,6 +178,7 @@
     "type": "Type/Marque",
     "deleteTitle": "Supprimer le véhicule ?",
     "deleteDesc": "Êtes-vous sûr de vouloir supprimer le véhicule",
-    "noVehicles": "Aucun véhicule trouvé."
+    "noVehicles": "Aucun véhicule trouvé.",
+    "searchPlaceholder": "Rechercher par immatriculation ou type..."
   }
 }

@@ -10,7 +10,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { PlusCircle, Trash2 } from 'lucide-react';
+import { PlusCircle, Trash2, Search } from 'lucide-react';
 
 interface VehicleManagementDialogProps {
     vehicles: Vehicle[];
@@ -22,8 +22,15 @@ export function VehicleManagementDialog({ vehicles, warehouseId, children }: Veh
     const { t } = useLanguage();
     const { toast } = useToast();
     const [open, setOpen] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
     const [addState, addAction] = useActionState(addVehicleAction, { success: false, message: '', errors: {} });
     const addFormRef = useRef<HTMLFormElement>(null);
+
+    useEffect(() => {
+        if (open) {
+          setSearchTerm(''); // Reset search on open
+        }
+    }, [open]);
 
     useEffect(() => {
         if (addState?.success) {
@@ -43,6 +50,11 @@ export function VehicleManagementDialog({ vehicles, warehouseId, children }: Veh
         }
     };
 
+    const filteredVehicles = vehicles.filter(v =>
+        v.registrationNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        v.type.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>{children}</DialogTrigger>
@@ -52,21 +64,22 @@ export function VehicleManagementDialog({ vehicles, warehouseId, children }: Veh
                     <DialogDescription>{t('vehicleManagement.description')}</DialogDescription>
                 </DialogHeader>
                 <div className="flex flex-col gap-4">
-                    <form action={addAction} ref={addFormRef} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        <Input name="registrationNumber" placeholder={t('vehicleManagement.registrationNumber')} required className="sm:col-span-2" />
-                        <Input name="type" placeholder={t('vehicleManagement.type')} required />
-                        <input type="hidden" name="warehouseId" value={warehouseId} />
-                        <Button type="submit" className="sm:col-span-3"><PlusCircle className="mr-2 h-4 w-4" />{t('vehicleManagement.addVehicle')}</Button>
-                    </form>
-                    {addState?.errors?.registrationNumber && <p className="text-sm text-destructive -mt-2">{addState.errors.registrationNumber[0]}</p>}
-                    {addState?.errors?.type && <p className="text-sm text-destructive -mt-2">{addState.errors.type[0]}</p>}
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                            placeholder={t('vehicleManagement.searchPlaceholder')}
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="pl-10"
+                        />
+                    </div>
 
                     <ScrollArea className="h-64 border rounded-md p-2">
-                         {vehicles.length === 0 ? (
-                            <p className="text-sm text-muted-foreground text-center py-4">{t('vehicleManagement.noVehicles')}</p>
+                         {filteredVehicles.length === 0 ? (
+                            <p className="text-sm text-muted-foreground text-center py-4">{searchTerm ? t('deliveryNote.noResults') : t('vehicleManagement.noVehicles')}</p>
                         ) : (
                             <div className="space-y-2">
-                                {vehicles.map((v) => (
+                                {filteredVehicles.map((v) => (
                                     <div key={v.id} className="flex items-center justify-between p-2 rounded-md hover:bg-muted">
                                         <div>
                                             <span className="font-mono text-sm">{v.registrationNumber}</span>
@@ -94,6 +107,21 @@ export function VehicleManagementDialog({ vehicles, warehouseId, children }: Veh
                             </div>
                         )}
                     </ScrollArea>
+                    
+                     <div className="border-t pt-4">
+                        <form action={addAction} ref={addFormRef} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <Input name="registrationNumber" placeholder={t('vehicleManagement.registrationNumber')} required className="sm:col-span-2" />
+                            <Input name="type" placeholder={t('vehicleManagement.type')} required />
+                            <input type="hidden" name="warehouseId" value={warehouseId} />
+                            <Button type="submit" className="sm:col-span-3"><PlusCircle className="mr-2 h-4 w-4" />{t('vehicleManagement.addVehicle')}</Button>
+                        </form>
+                        {(addState?.errors?.registrationNumber || addState?.errors?.type) && (
+                            <div className="mt-2">
+                                {addState?.errors?.registrationNumber && <p className="text-sm text-destructive">{addState.errors.registrationNumber[0]}</p>}
+                                {addState?.errors?.type && <p className="text-sm text-destructive">{addState.errors.type[0]}</p>}
+                            </div>
+                        )}
+                    </div>
                 </div>
             </DialogContent>
         </Dialog>

@@ -31,31 +31,21 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
             font-size: 14px; 
             direction: ltr;
         }
-        .header, .sub-header, .title-section {
+        .header-container {
             text-align: center;
+            line-height: 1.4;
         }
         .recipient {
-            margin-top: 30px;
-            margin-bottom: 30px;
-            text-align: right;
-        }
-        .header {
-            font-weight: bold;
-            font-size: 16px;
-        }
-        .sub-header {
-            font-size: 14px;
-            line-height: 1.2;
-        }
-        .header-ref {
-            text-align: left;
             margin-top: 20px;
+            margin-bottom: 20px;
         }
         .title-section {
+            text-align: center;
             font-weight: bold;
             font-size: 18px;
             text-decoration: underline;
-            margin-bottom: 5px;
+            margin-top: 30px;
+            margin-bottom: 20px;
         }
         .title-section span {
              font-weight: normal;
@@ -78,15 +68,15 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
             text-align: center;
         }
         .footer { 
-            margin-top: 40px;
+            margin-top: 50px;
             display: flex;
-            justify-content: flex-start;
+            justify-content: flex-end;
         }
         .footer-content {
-            text-align: left;
+            text-align: center;
         }
         .signature { 
-            margin-top: 40px;
+            margin-top: 60px;
         }
         @media print {
             body { -webkit-print-color-adjust: exact; }
@@ -99,7 +89,6 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
     printWindow.document.write('</body></html>');
     printWindow.document.close();
     
-    // Create a new print task for the second copy
     const printWindow2 = window.open('', '', 'height=800,width=800');
     if (!printWindow2) {
         printWindow.focus();
@@ -113,7 +102,6 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
     printWindow2.document.write(printWindow.document.documentElement.outerHTML);
     printWindow2.document.close();
 
-    // Print both windows
     setTimeout(() => {
         printWindow.focus();
         printWindow.print();
@@ -131,24 +119,19 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
   return (
     <div className="p-6">
         <div id="print-area-po" className="bg-white text-black text-sm p-8 rounded shadow-lg max-h-[70vh] overflow-y-auto">
-            <div className="header">
+            <div className="header-container">
                 <p>REPUBLIQUE ALGERIENNE DEMOCRATIQUE ET POPULAIRE</p>
-            </div>
-            <div className="sub-header">
                 <p>MINISTERE DES TRAVAUX PUBLICS</p>
                 <p>DIRECTION DES TRAVAUX PUBLICS</p>
                 <p>DE LA WILAYA DE LAGHOUAT</p>
                 <p>SUBDIVISION PARC A MATERIEL</p>
-            </div>
-            <div className="header-ref">
                 <p>N°: __________ /S.F.P.M/D.T.P/{format(note.date, 'yy')}</p>
-            </div>
-
-            <div className="recipient">
-                <p>LE SUBDIVISIONNAIRE</p>
-                <p>A</p>
-                <p>MONSIEUR: LE DIRECTEUR DES TRAVAUX PUBLICS</p>
-                <p>DE LA WILAYA DE LAGHOUAT</p>
+                <div className="recipient">
+                    <p>LE SUBDIVISIONNAIRE</p>
+                    <p>A</p>
+                    <p>MONSIEUR: LE DIRECTEUR DES TRAVAUX PUBLICS</p>
+                    <p>DE LA WILAYA DE LAGHOUAT</p>
+                </div>
             </div>
 
             <div className="title-section">

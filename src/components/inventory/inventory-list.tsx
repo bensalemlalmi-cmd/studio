@@ -57,7 +57,7 @@ export function InventoryList({ items, warehouseName, userRole, units }: Invento
     <ScrollArea className="h-full">
       <div className="pr-4">
         {isClient ? (
-            <Accordion type="multiple" defaultValue={categories} className="w-full space-y-2">
+            <Accordion type="single" collapsible defaultValue={categories[0]} className="w-full space-y-2">
                 <AnimatePresence>
                 {categories.map(category => (
                     <motion.div

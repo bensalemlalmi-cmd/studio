@@ -37,7 +37,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
         .recipient {
             margin-top: 30px;
             margin-bottom: 30px;
-            text-align: right;
+            text-align: left;
         }
         .header {
             font-weight: bold;
@@ -80,10 +80,10 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
         .footer { 
             margin-top: 20px;
             display: flex;
-            justify-content: flex-start;
+            justify-content: flex-end;
         }
-        .footer-left {
-            text-align: left;
+        .footer-content {
+            text-align: right;
         }
         .signature { 
             margin-top: 40px;
@@ -179,7 +179,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
             </table>
 
             <div className="footer">
-                <div className="footer-left">
+                <div className="footer-content">
                     <p>LAGHOUAT : {format(note.date, 'dd/MM/yyyy')}</p>
                     <div className="signature">
                         <p>LE SUBDIVISIONNAIRE</p>

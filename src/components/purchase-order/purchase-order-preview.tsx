@@ -31,7 +31,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
             font-size: 14px; 
             direction: ltr;
         }
-        .header, .sub-header, .recipient, .title-section, .footer {
+        .header, .sub-header, .recipient, .title-section {
             text-align: center;
         }
         .header {
@@ -79,19 +79,15 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
             text-align: center;
         }
         .footer { 
-            margin-top: 50px; 
+            margin-top: 30px; 
             display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-        }
-        .footer-left {
-            text-align: left;
+            justify-content: flex-end;
         }
         .footer-right {
             text-align: center;
         }
         .signature { 
-            margin-top: 80px;
+            margin-top: 60px;
         }
         @media print {
             body { -webkit-print-color-adjust: exact; }
@@ -164,16 +160,16 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
                 <thead>
                 <tr>
                     <th>Désignation des matériels</th>
-                    <th style={{width: '80px'}}>U</th>
+                    <th style={{width: '80px'}}>Unité</th>
                     <th style={{width: '100px'}}>Quantité</th>
-                    <th style={{width: '150px'}}>Observation</th>
+                    <th style={{width: '200px'}}>Immatriculation du véhicule</th>
                 </tr>
                 </thead>
                 <tbody>
                 {note.items.map((item, index) => (
                     <tr key={index}>
                         <td>{item.itemName}</td>
-                        <td style={{textAlign: 'center'}}>{item.unit.substring(0,1).toUpperCase()}</td>
+                        <td style={{textAlign: 'center'}}>{item.unit}</td>
                         <td style={{textAlign: 'center'}}>{item.quantity}</td>
                         <td>{item.vehicleRegistration}</td>
                     </tr>
@@ -185,8 +181,6 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
             </table>
 
             <div className="footer">
-                <div className="footer-left">
-                </div>
                 <div className="footer-right">
                     <p>LAGHOUAT : {format(note.date, 'yyyy/MM/dd')}</p>
                     <p className="signature">LE SUBDIVISIONNAIRE</p>

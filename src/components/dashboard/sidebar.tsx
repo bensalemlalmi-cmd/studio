@@ -7,6 +7,7 @@ import { Building, Package, BarChart, History, FileText, ArrowLeft, PlusCircle, 
 import { Button } from '../ui/button';
 import { ItemFormDialog } from '../inventory/item-form';
 import { useLanguage } from '@/context/language-provider';
+import React, { useState, useEffect } from 'react';
 
 interface DashboardSidebarProps {
   warehouseName: string;
@@ -16,6 +17,12 @@ interface DashboardSidebarProps {
 export function DashboardSidebar({ warehouseName, userRole }: DashboardSidebarProps) {
   const { t } = useLanguage();
   const pathname = usePathname();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
   const warehouseUrl = `/warehouse/${warehouseName.toLowerCase().replace(/ /g, '-')}`;
   const deliveryNoteUrl = `${warehouseUrl}/delivery-note`;
 
@@ -33,60 +40,62 @@ export function DashboardSidebar({ warehouseName, userRole }: DashboardSidebarPr
   
   return (
     <aside className="hidden border-r bg-background sm:flex sm:flex-col">
-       <TooltipProvider>
-      <nav className="flex flex-col items-center gap-4 px-2 py-4">
-        <Link
-          href="/"
-          className="group flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:h-8 md:w-8 md:text-base"
-        >
-          <Building className="h-4 w-4 transition-all group-hover:scale-110" />
-          <span className="sr-only">DTP Inventory</span>
-        </Link>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <ItemFormDialog warehouseName={warehouseName}>
-              <Button variant="outline" size="icon" className="h-9 w-9 bg-accent text-accent-foreground hover:bg-accent/90 hover:text-accent-foreground">
-                <PlusCircle className="h-5 w-5" />
-                <span className="sr-only">{t('sidebar.addItem')}</span>
-              </Button>
-            </ItemFormDialog>
-          </TooltipTrigger>
-          <TooltipContent side="right">{t('sidebar.addItem')}</TooltipContent>
-        </Tooltip>
-        {visibleNavLinks.map((link) => (
-            <Tooltip key={link.label}>
-                <TooltipTrigger asChild>
-                    <Link
-                        href={link.href}
-                        className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:text-foreground md:h-8 md:w-8 ${
-                            link.current ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'
-                        }`}
-                    >
-                        <link.icon className="h-5 w-5" />
-                        <span className="sr-only">{link.label}</span>
-                    </Link>
-                </TooltipTrigger>
-                <TooltipContent side="right">{link.label}</TooltipContent>
+       {isClient ? (
+        <TooltipProvider>
+          <nav className="flex flex-col items-center gap-4 px-2 py-4">
+            <Link
+              href="/"
+              className="group flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:h-8 md:w-8 md:text-base"
+            >
+              <Building className="h-4 w-4 transition-all group-hover:scale-110" />
+              <span className="sr-only">DTP Inventory</span>
+            </Link>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <ItemFormDialog warehouseName={warehouseName} userRole={userRole}>
+                  <Button variant="outline" size="icon" className="h-9 w-9 bg-accent text-accent-foreground hover:bg-accent/90 hover:text-accent-foreground">
+                    <PlusCircle className="h-5 w-5" />
+                    <span className="sr-only">{t('sidebar.addItem')}</span>
+                  </Button>
+                </ItemFormDialog>
+              </TooltipTrigger>
+              <TooltipContent side="right">{t('sidebar.addItem')}</TooltipContent>
             </Tooltip>
-        ))}
-      </nav>
-      {userRole === 'Admin' && (
-        <nav className="mt-auto flex flex-col items-center gap-4 px-2 py-4">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Link
-                href="/"
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8"
-              >
-                <ArrowLeft className="h-5 w-5" />
-                <span className="sr-only">{t('warehouse.backToAdmin')}</span>
-              </Link>
-            </TooltipTrigger>
-            <TooltipContent side="right">{t('warehouse.backToAdmin')}</TooltipContent>
-          </Tooltip>
-        </nav>
-      )}
-       </TooltipProvider>
+            {visibleNavLinks.map((link) => (
+                <Tooltip key={link.label}>
+                    <TooltipTrigger asChild>
+                        <Link
+                            href={link.href}
+                            className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:text-foreground md:h-8 md:w-8 ${
+                                link.current ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'
+                            }`}
+                        >
+                            <link.icon className="h-5 w-5" />
+                            <span className="sr-only">{link.label}</span>
+                        </Link>
+                    </TooltipTrigger>
+                    <TooltipContent side="right">{link.label}</TooltipContent>
+                </Tooltip>
+            ))}
+          </nav>
+          {userRole === 'Admin' && (
+            <nav className="mt-auto flex flex-col items-center gap-4 px-2 py-4">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Link
+                    href="/"
+                    className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8"
+                  >
+                    <ArrowLeft className="h-5 w-5" />
+                    <span className="sr-only">{t('warehouse.backToAdmin')}</span>
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent side="right">{t('warehouse.backToAdmin')}</TooltipContent>
+              </Tooltip>
+            </nav>
+          )}
+        </TooltipProvider>
+      ) : null}
     </aside>
   );
 }

@@ -1,5 +1,5 @@
 
-import { getStoreByName, getStockAnalysis, getUnits, getVehicles } from "@/lib/data";
+import { getStoreByName, getStockAnalysis, getUnits, getVehicles, getPendingPurchaseOrders } from "@/lib/data";
 import { notFound } from "next/navigation";
 import { StatisticsClient } from "@/components/statistics/statistics-client";
 
@@ -13,6 +13,7 @@ export default async function StatisticsPage({ params }: { params: { warehouseId
   const analysis = await getStockAnalysis(params.warehouseId);
   const units = await getUnits();
   const vehicles = await getVehicles();
+  const pendingPOs = await getPendingPurchaseOrders(params.warehouseId);
 
   return (
     <StatisticsClient 
@@ -20,6 +21,7 @@ export default async function StatisticsPage({ params }: { params: { warehouseId
         units={units}
         vehicles={vehicles}
         warehouseId={params.warehouseId}
+        pendingPOs={pendingPOs}
     />
   );
 }

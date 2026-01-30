@@ -85,6 +85,8 @@ export type PurchaseOrder = {
   id: string;
   date: Date;
   items: PurchaseOrderItem[];
+  warehouseId: string;
+  status: 'pending' | 'completed';
 };
 
 export type ConsumptionReportItem = {

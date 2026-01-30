@@ -281,7 +281,7 @@
     "generatePO": "Générer un Bon de Commande",
     "generatePO_desc": "Sélectionnez les articles en stock faible ou en rupture pour les ajouter à un nouveau bon de commande.",
     "mostConsumed": "Articles les plus Consommés",
-    "mostConsumed_desc": "Top 5 des articles sortis du stock.",
+    "mostConsumed_desc": "Articles les plus sortis du stock.",
     "selectAll": "Tout sélectionner",
     "generateButton": "Générer le Bon",
     "outOfStock": "En Rupture de Stock",
@@ -293,6 +293,9 @@
     "noItemSelected_title": "Aucun article sélectionné",
     "noItemSelected_desc": "Veuillez sélectionner au moins un article pour créer un bon de commande.",
     "poGeneration_title": "Bon de Commande en cours de création",
-    "poGeneration_desc": "articles ont été ajoutés. Vous allez être redirigé..."
+    "poGeneration_desc": "articles ont été ajoutés. Vous allez être redirigé...",
+    "pendingOrders": "Commandes en Attente",
+    "pendingOrders_desc": "Articles commandés non encore reçus.",
+    "noPendingOrders": "Aucune commande en attente."
   }
 }

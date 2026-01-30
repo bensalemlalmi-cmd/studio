@@ -242,6 +242,11 @@ export async function getDeliveryNotes(): Promise<DeliveryNote[]> {
     return deliveryNotes;
 }
 
+export async function getPendingPurchaseOrders(warehouseId: string): Promise<PurchaseOrder[]> {
+    const normalizedId = warehouseId.toLowerCase().replace(/ /g, '-');
+    return purchaseOrders.filter(po => po.warehouseId === normalizedId && po.status === 'pending');
+}
+
 export async function getStockAnalysis(warehouseName: string): Promise<{
     mostConsumed: (InventoryItem & { consumption: number })[];
     lowStock: InventoryItem[];
@@ -269,8 +274,7 @@ export async function getStockAnalysis(warehouseName: string): Promise<{
     // Most consumed
     const mostConsumed = [...inventoryWithConsumption]
         .filter(item => item.consumption > 0)
-        .sort((a, b) => b.consumption - a.consumption)
-        .slice(0, 5); // Top 5
+        .sort((a, b) => b.consumption - a.consumption);
 
     // Low stock
     const lowStock = warehouseInventory.filter(item => item.qty > 0 && item.qty <= item.min_stock);
@@ -472,15 +476,24 @@ export async function saveDeliveryNote(noteData: DeliveryNote): Promise<Delivery
     return noteData;
 }
 
-export async function savePurchaseOrder(orderData: PurchaseOrder): Promise<PurchaseOrder> {
-    if (purchaseOrders.find(order => order.id === orderData.id)) {
-        throw new Error('A purchase order with this ID already exists.');
+export async function savePurchaseOrder(orderData: Omit<PurchaseOrder, 'status'>): Promise<PurchaseOrder> {
+    const orderWithStatus: PurchaseOrder = {
+        ...orderData,
+        status: 'pending'
+    };
+    
+    const existingOrderIndex = purchaseOrders.findIndex(order => order.id === orderData.id);
+
+    if (existingOrderIndex > -1) {
+        // This case might happen if user saves a pre-filled form again.
+        // We'll just update it.
+        purchaseOrders[existingOrderIndex] = orderWithStatus;
+    } else {
+        purchaseOrders.push(orderWithStatus);
+        nextPurchaseOrderId++;
     }
-    purchaseOrders.push(orderData);
-    nextPurchaseOrderId++;
-    // This is an internal order for out-of-stock items, not for external suppliers.
-    // No inventory is updated at this stage.
-    return orderData;
+    
+    return orderWithStatus;
 }
 
 export async function getConsumptionReport(options: {

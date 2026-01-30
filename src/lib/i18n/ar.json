@@ -281,7 +281,7 @@
     "generatePO": "إنشاء طلب شراء",
     "generatePO_desc": "حدد الأصناف ذات المخزون المنخفض أو المنفد لإضافتها إلى طلب شراء جديد.",
     "mostConsumed": "الأصناف الأكثر استهلاكًا",
-    "mostConsumed_desc": "أفضل 5 أصناف خرجت من المخزون.",
+    "mostConsumed_desc": "أكثر الأصناف خروجًا من المخزون.",
     "selectAll": "تحديد الكل",
     "generateButton": "إنشاء الطلب",
     "outOfStock": "نفاد المخزون",
@@ -293,6 +293,9 @@
     "noItemSelected_title": "لم يتم تحديد أي أصناف",
     "noItemSelected_desc": "يرجى تحديد صنف واحد على الأقل لإنشاء طلب شراء.",
     "poGeneration_title": "طلب الشراء قيد الإنشاء",
-    "poGeneration_desc": "تمت إضافة الأصناف. سيتم إعادة توجيهك..."
+    "poGeneration_desc": "تمت إضافة الأصناف. سيتم إعادة توجيهك...",
+    "pendingOrders": "الطلبات المعلقة",
+    "pendingOrders_desc": "أصناف تم طلبها ولم يتم استلامها بعد.",
+    "noPendingOrders": "لا توجد طلبات معلقة."
   }
 }

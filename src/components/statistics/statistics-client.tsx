@@ -2,15 +2,16 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { InventoryItem, Unit, Vehicle, PurchaseOrderItem } from '@/lib/types';
+import type { InventoryItem, Unit, Vehicle, PurchaseOrderItem, PurchaseOrder } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { TrendingUp, ShoppingCart, AlertTriangle, Box, PackageX } from 'lucide-react';
+import { TrendingUp, ShoppingCart, AlertTriangle, Box, PackageX, FileClock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { format } from 'date-fns';
 
 interface StockAnalysis {
     mostConsumed: (InventoryItem & { consumption: number })[];
@@ -23,6 +24,7 @@ interface StatisticsClientProps {
     units: Unit[];
     vehicles: Vehicle[];
     warehouseId: string;
+    pendingPOs: PurchaseOrder[];
 }
 
 // Sub-component for individual items in the list
@@ -52,7 +54,7 @@ function AnalysisItem({ item, children }: { item: InventoryItem; children?: Reac
     )
 }
 
-export function StatisticsClient({ analysis, units, vehicles, warehouseId }: StatisticsClientProps) {
+export function StatisticsClient({ analysis, units, vehicles, warehouseId, pendingPOs }: StatisticsClientProps) {
     const { t } = useLanguage();
     const router = useRouter();
     const { toast } = useToast();
@@ -190,8 +192,8 @@ export function StatisticsClient({ analysis, units, vehicles, warehouseId }: Sta
                     </CardContent>
                 </Card>
             </div>
-            {/* Right Column for Most Consumed */}
-            <div className="lg:col-span-1">
+            {/* Right Column for analysis */}
+            <div className="lg:col-span-1 space-y-6">
                  <Card>
                     <CardHeader>
                         <div className="flex items-center gap-3">
@@ -206,23 +208,66 @@ export function StatisticsClient({ analysis, units, vehicles, warehouseId }: Sta
                     </CardHeader>
                     <CardContent>
                         {analysis.mostConsumed.length > 0 ? (
-                             <div className="space-y-2">
-                                {analysis.mostConsumed.map(item => (
-                                    <div key={item.id} className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50">
-                                        <div>
-                                            <p className="font-semibold text-sm">{item.item_name}</p>
-                                            <p className="text-xs text-muted-foreground">{item.category}</p>
+                            <ScrollArea className="h-[250px]">
+                                <div className="space-y-2 pr-4">
+                                    {analysis.mostConsumed.map(item => (
+                                        <div key={item.id} className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50">
+                                            <div>
+                                                <p className="font-semibold text-sm">{item.item_name}</p>
+                                                <p className="text-xs text-muted-foreground">{item.category}</p>
+                                            </div>
+                                            <div className="text-right">
+                                                <p className="font-bold text-base">{item.consumption}</p>
+                                                <p className="text-xs text-muted-foreground">{t('statistics.consumed')}</p>
+                                            </div>
                                         </div>
-                                        <div className="text-right">
-                                            <p className="font-bold text-base">{item.consumption}</p>
-                                            <p className="text-xs text-muted-foreground">{t('statistics.consumed')}</p>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
+                                    ))}
+                                </div>
+                            </ScrollArea>
                         ) : (
                             <div className="h-[100px] flex items-center justify-center text-sm text-muted-foreground">
                                 {t('statistics.noConsumption')}
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+
+                 <Card>
+                    <CardHeader>
+                        <div className="flex items-center gap-3">
+                            <div className="p-2 bg-blue-500/10 rounded-md">
+                                <FileClock className="h-6 w-6 text-blue-600"/>
+                            </div>
+                            <div>
+                                <CardTitle>{t('statistics.pendingOrders')}</CardTitle>
+                                <CardDescription>{t('statistics.pendingOrders_desc')}</CardDescription>
+                            </div>
+                        </div>
+                    </CardHeader>
+                    <CardContent>
+                        {pendingPOs.length > 0 ? (
+                             <ScrollArea className="h-[250px]">
+                                <div className="space-y-4 pr-4">
+                                    {pendingPOs.map(po => (
+                                        <div key={po.id}>
+                                            <h4 className="text-sm font-semibold mb-2">
+                                                {t('purchaseOrder.noteNumber')} {po.id} - <span className="text-muted-foreground">{format(po.date, 'P')}</span>
+                                            </h4>
+                                            <div className="space-y-1 pl-4 border-l-2">
+                                                {po.items.map(item => (
+                                                     <div key={item.id} className="flex items-center justify-between text-sm">
+                                                        <p>{item.itemName}</p>
+                                                        <p className="font-medium">{item.quantity} {item.unit}</p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                             </ScrollArea>
+                        ) : (
+                             <div className="h-[100px] flex items-center justify-center text-sm text-muted-foreground">
+                                {t('statistics.noPendingOrders')}
                             </div>
                         )}
                     </CardContent>

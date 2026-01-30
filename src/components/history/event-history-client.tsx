@@ -1,10 +1,12 @@
 'use client';
 
+import { useState } from 'react';
 import { useLanguage } from '@/context/language-provider';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { ArrowDownCircle, ArrowUpCircle } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { ArrowDownCircle, ArrowUpCircle, Search } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import type { WarehouseEvent } from '@/lib/types';
@@ -16,6 +18,13 @@ interface EventHistoryClientProps {
 
 export function EventHistoryClient({ events }: EventHistoryClientProps) {
     const { t, language } = useLanguage();
+    const [searchTerm, setSearchTerm] = useState('');
+
+    const filteredEvents = events.filter(event => 
+        event.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        event.details.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        event.type.toLowerCase().includes(searchTerm.toLowerCase())
+    );
 
     return (
         <Card>
@@ -23,18 +32,28 @@ export function EventHistoryClient({ events }: EventHistoryClientProps) {
                 <CardTitle>{t('history.title')}</CardTitle>
                 <CardDescription>{t('history.description')}</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
+                 <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        type="search"
+                        placeholder={t('history.searchPlaceholder')}
+                        className="w-full pl-10"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
                 <ScrollArea className="h-[60vh] pr-4">
-                    {events.length === 0 ? (
+                    {filteredEvents.length === 0 ? (
                          <div className="flex h-[50vh] items-center justify-center">
-                            <p className="text-muted-foreground">{t('history.noEvents')}</p>
+                            <p className="text-muted-foreground">{searchTerm ? t('deliveryNote.noResults') : t('history.noEvents')}</p>
                         </div>
                     ) : (
                         <div className="relative pl-6">
                             {/* Timeline line */}
                             <div className="absolute left-[35px] top-0 h-full w-0.5 bg-border -translate-x-1/2"></div>
                             
-                            {events.map((event, index) => (
+                            {filteredEvents.map((event, index) => (
                                 <div key={index} className="relative mb-8 flex items-start gap-6">
                                     <div className="absolute left-[35px] top-2.5 z-10 flex h-4 w-4 -translate-x-1/2 items-center justify-center rounded-full bg-background">
                                         {event.type === 'Entrée' ? (

@@ -269,6 +269,7 @@
     "description": "Un journal de toutes les entrées et sorties de stock dans cet entrepôt.",
     "noEvents": "Aucun mouvement de stock n'a encore été enregistré.",
     "entry": "Entrée",
-    "exit": "Sortie"
+    "exit": "Sortie",
+    "searchPlaceholder": "Rechercher par description, détails, type..."
   }
 }

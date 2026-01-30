@@ -79,7 +79,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
             text-align: center;
         }
         .footer { 
-            margin-top: 20px; 
+            margin-top: 15px; /* Reduced margin */
             display: flex;
             justify-content: flex-end;
         }
@@ -87,7 +87,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
             text-align: center;
         }
         .signature { 
-            margin-top: 20px;
+            margin-top: 50px; /* Increased margin for signature space */
         }
         @media print {
             body { -webkit-print-color-adjust: exact; }

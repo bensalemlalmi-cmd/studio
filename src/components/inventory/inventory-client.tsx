@@ -58,7 +58,7 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
                     {t('warehouse.manageVehicles')}
                 </Button>
             </VehicleManagementDialog>
-            <ItemFormDialog warehouseName={warehouseName} userRole={userRole} units={units}>
+            <ItemFormDialog warehouseName={warehouseName} userRole={userRole} units={units} allItems={initialItems}>
                 <Button className="items-center gap-2 bg-accent hover:bg-accent/90">
                     <PlusCircle className="h-4 w-4" />
                     {t('warehouse.addItem')}
@@ -68,7 +68,7 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
       </div>
       
       <div className="flex-1 min-h-0">
-        <InventoryList items={filteredItems} warehouseName={warehouseName} userRole={userRole} units={units} />
+        <InventoryList items={filteredItems} warehouseName={warehouseName} userRole={userRole} units={units} allItems={initialItems} />
       </div>
     </div>
   );

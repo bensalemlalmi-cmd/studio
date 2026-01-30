@@ -35,9 +35,10 @@ interface ItemCardProps {
   warehouseName: string;
   userRole: 'Admin' | 'Employé';
   units: Unit[];
+  allItems: InventoryItem[];
 }
 
-export function ItemCard({ item, warehouseName, userRole, units }: ItemCardProps) {
+export function ItemCard({ item, warehouseName, userRole, units, allItems }: ItemCardProps) {
   const { t } = useLanguage();
   const isLowStock = item.qty <= item.min_stock;
   const { toast } = useToast();
@@ -123,7 +124,7 @@ export function ItemCard({ item, warehouseName, userRole, units }: ItemCardProps
                 </DialogContent>
               </Dialog>
 
-              <ItemFormDialog item={item} warehouseName={warehouseName} userRole={userRole} units={units}>
+              <ItemFormDialog item={item} warehouseName={warehouseName} userRole={userRole} units={units} allItems={allItems}>
                 <Button variant="outline" size="icon">
                   <Edit className="h-4 w-4" />
                   <span className="sr-only">{t('warehouse.editItem')}</span>

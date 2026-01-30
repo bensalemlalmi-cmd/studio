@@ -295,10 +295,30 @@ export async function addInventoryItem(item: Omit<InventoryItem, 'id' | 'entry_d
     return newItem;
 }
 
-export async function updateInventoryItem(id: number, data: Partial<InventoryItem>): Promise<InventoryItem | null> {
+export async function updateInventoryItem(id: number, data: Partial<InventoryItem> & { new_stock_price?: number }): Promise<InventoryItem | null> {
     const itemIndex = inventory.findIndex(i => i.id === id);
     if (itemIndex > -1) {
-        inventory[itemIndex] = { ...inventory[itemIndex], ...data };
+        const oldItem = inventory[itemIndex];
+        const { new_stock_price, ...restOfData } = data;
+
+        // Case 1: Stock Addition (quantity increases)
+        if (restOfData.qty !== undefined && new_stock_price !== undefined && new_stock_price > 0 && restOfData.qty > oldItem.qty) {
+            const oldQty = oldItem.qty;
+            const oldPmp = oldItem.pmp;
+            const newQtyAdded = restOfData.qty - oldQty;
+            const newTotalQty = restOfData.qty;
+
+            const newPmp = newTotalQty > 0 
+                ? (oldQty * oldPmp + newQtyAdded * new_stock_price) / newTotalQty
+                : new_stock_price;
+            
+            inventory[itemIndex] = { ...oldItem, ...restOfData, pmp: newPmp, entry_date: new Date().toISOString() };
+        } 
+        // Case 2: Regular Edit (no stock addition or no new price provided)
+        else {
+             inventory[itemIndex] = { ...oldItem, ...restOfData };
+        }
+
         return inventory[itemIndex];
     }
     return null;

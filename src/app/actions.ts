@@ -6,7 +6,7 @@ import { getUser, addStore, deleteStore, addUser, deleteUser, addInventoryItem, 
 import { z } from 'zod';
 import { generateItemDescription } from '@/ai/flows/generate-item-description';
 import { revalidatePath } from 'next/cache';
-import type { DeliveryNoteItem, PurchaseOrderItem, Report } from '@/lib/types';
+import type { DeliveryNoteItem, PurchaseOrderItem, Report, InventoryItem } from '@/lib/types';
 
 const loginSchema = z.object({
   username: z.string().min(1, 'Username is required'),
@@ -76,7 +76,7 @@ export async function addItemAction(data: any) {
     }
 }
 
-export async function editItemAction(id: number, data: any) {
+export async function editItemAction(id: number, data: Partial<InventoryItem> & { new_stock_price?: number }) {
     try {
         await updateInventoryItem(id, data);
         revalidatePath(`/warehouse/${data.warehouse.toLowerCase().replace(/ /g, '-')}`);

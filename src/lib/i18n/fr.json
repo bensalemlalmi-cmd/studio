@@ -94,7 +94,11 @@
     "error": "Erreur",
     "generateError": "Impossible de générer la description.",
     "imageLabel": "Image",
-    "uploadImage": "Télécharger une image"
+    "uploadImage": "Télécharger une image",
+    "priceForNewStock": "Prix des nouvelles unités (DA)",
+    "newTotalQuantity": "Nouvelle quantité totale",
+    "currentPMP": "Prix moyen actuel (DA)",
+    "itemExistsNote": "Cet article existe déjà. Le formulaire est passé en mode 'Ajout de stock'."
   },
   "barcodeScanner": {
     "title": "Scanner le code-barres",
@@ -247,10 +251,7 @@
     "and": "et le",
     "noConsumption": "Aucune consommation trouvée pour les critères sélectionnés.",
     "totalConsumption": "Consommation Totale",
-    "printPreview": "Aperçu avant impression du rapport",
-    "filterItem": "Article",
-    "filterVehicle": "Véhicule",
-    "filterWarehouse": "Entrepôt"
+    "printPreview": "Aperçu avant impression du rapport"
   },
   "unitManagement": {
     "title": "Gérer les unités",

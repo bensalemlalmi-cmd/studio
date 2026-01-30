@@ -94,7 +94,11 @@
     "error": "خطأ",
     "generateError": "تعذر إنشاء الوصف.",
     "imageLabel": "الصورة",
-    "uploadImage": "تحميل صورة"
+    "uploadImage": "تحميل صورة",
+    "priceForNewStock": "سعر الوحدات الجديدة (دج)",
+    "newTotalQuantity": "الكمية الإجمالية الجديدة",
+    "currentPMP": "متوسط السعر الحالي (دج)",
+    "itemExistsNote": "هذا المقال موجود بالفعل. تم تحويل النموذج إلى وضع 'إضافة مخزون'."
   },
   "barcodeScanner": {
     "title": "مسح الباركود",
@@ -247,10 +251,7 @@
     "and": "و",
     "noConsumption": "لم يتم العثور على أي استهلاك للمعايير المحددة.",
     "totalConsumption": "إجمالي الاستهلاك",
-    "printPreview": "معاينة طباعة التقرير",
-    "filterItem": "المادة",
-    "filterVehicle": "المركبة",
-    "filterWarehouse": "المستودع"
+    "printPreview": "معاينة طباعة التقرير"
   },
   "unitManagement": {
     "title": "إدارة الوحدات",

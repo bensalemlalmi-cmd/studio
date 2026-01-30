@@ -7,13 +7,13 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { addItemAction, editItemAction, generateDescriptionAction } from '@/app/actions';
 import type { InventoryItem, Unit } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { Sparkles, Camera } from 'lucide-react';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useLanguage } from '@/context/language-provider';
 import {
@@ -26,22 +26,34 @@ import {
   } from '@/components/ui/dialog';
 import { BarcodeScanner } from './barcode-scanner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Command, CommandInput, CommandItem, CommandList, CommandEmpty } from '../ui/command';
 
-const itemSchema = z.object({
+const createItemSchema = (oldQty: number = 0) => z.object({
   item_name: z.string().min(1, 'Item name is required'),
   category: z.string().min(1, 'Category is required'),
   ref: z.string().optional(),
   barcode: z.string().min(1, 'Barcode is required'),
   qty: z.coerce.number().min(0, 'Quantity must be non-negative'),
   pmp: z.coerce.number().min(0, 'Price must be non-negative'),
+  new_stock_price: z.coerce.number().optional(),
   supplier: z.string().optional(),
   min_stock: z.coerce.number().min(0, 'Min. stock must be non-negative'),
   unit: z.string().min(1, 'Unit is required'),
   notes: z.string().optional(),
   image_path: z.string().optional(),
+}).refine(data => {
+    if (data.qty > oldQty && (data.new_stock_price === undefined || data.new_stock_price <= 0)) {
+        return false;
+    }
+    return true;
+}, {
+    message: "Price for new units is required when increasing quantity.",
+    path: ['new_stock_price'],
 });
 
-type ItemFormValues = z.infer<typeof itemSchema>;
+
+type ItemFormValues = z.infer<ReturnType<typeof createItemSchema>>;
 
 interface ItemFormProps {
   item?: InventoryItem;
@@ -49,6 +61,7 @@ interface ItemFormProps {
   onFormSubmit: () => void;
   userRole: 'Admin' | 'Employé';
   units: Unit[];
+  allItems: InventoryItem[];
 }
 
 function SubmitButton({ isEdit }: { isEdit: boolean }) {
@@ -61,8 +74,18 @@ function SubmitButton({ isEdit }: { isEdit: boolean }) {
   );
 }
 
-export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units }: ItemFormProps) {
+export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, allItems }: ItemFormProps) {
   const { t } = useLanguage();
+  const [activeItem, setActiveItem] = useState<InventoryItem | null>(item || null);
+  const [isStockAdditionMode, setIsStockAdditionMode] = useState(!!item);
+  const [itemNameSearch, setItemNameSearch] = useState(item?.item_name || '');
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+
+  const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const itemSchema = useMemo(() => createItemSchema(activeItem?.qty), [activeItem]);
+
   const form = useForm<ItemFormValues>({
     resolver: zodResolver(itemSchema),
     defaultValues: {
@@ -72,24 +95,54 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units }:
       barcode: item?.barcode || '',
       qty: item?.qty || 0,
       pmp: item?.pmp || 0,
+      new_stock_price: 0,
       supplier: item?.supplier || '',
-      min_stock: item?.min_stock || 0,
+      min_stock: item?.min_stock || 10,
       unit: item?.unit || 'Pièce',
       notes: item?.notes || '',
       image_path: item?.image_path || '',
     },
   });
-  const { toast } = useToast();
-  const [isAiLoading, setIsAiLoading] = useState(false);
+  
   const [imagePreview, setImagePreview] = useState<string | null>(item?.image_path || null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isAiLoading, setIsAiLoading] = useState(false);
 
   useEffect(() => {
     // This effect runs only on the client, preventing hydration mismatch
-    if (!item && !form.getValues('barcode')) {
+    if (!activeItem && !form.getValues('barcode')) {
       form.setValue('barcode', `BC${Date.now()}`);
     }
-  }, [item, form]);
+  }, [activeItem, form]);
+
+  const searchResults = useMemo(() => {
+    if (!itemNameSearch || isStockAdditionMode) return [];
+    return allItems.filter(i => i.item_name.toLowerCase().includes(itemNameSearch.toLowerCase()));
+  }, [itemNameSearch, allItems, isStockAdditionMode]);
+
+  const handleSelectExistingItem = (selected: InventoryItem) => {
+    setActiveItem(selected);
+    setIsStockAdditionMode(true);
+    form.reset({
+        item_name: selected.item_name,
+        category: selected.category,
+        ref: selected.ref || '',
+        barcode: selected.barcode,
+        qty: selected.qty,
+        pmp: selected.pmp,
+        new_stock_price: 0,
+        supplier: selected.supplier || '',
+        min_stock: selected.min_stock,
+        unit: selected.unit,
+        notes: selected.notes || '',
+        image_path: selected.image_path || '',
+    });
+    setImagePreview(selected.image_path || null);
+    setItemNameSearch(selected.item_name);
+    setIsSearchOpen(false);
+    toast({
+        title: t('itemForm.itemExistsNote'),
+    });
+  };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -134,15 +187,19 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units }:
   };
 
   const onSubmit = async (values: ItemFormValues) => {
-    const action = item ? editItemAction : addItemAction;
-    const result = item ? await action(item.id, { ...values, warehouse: warehouseName }) : await action({ ...values, warehouse: warehouseName });
+    const action = activeItem ? editItemAction : addItemAction;
+    const dataToSend = { ...values, warehouse: warehouseName };
+    
+    const result = activeItem 
+        ? await editItemAction(activeItem.id, dataToSend) 
+        : await addItemAction(dataToSend);
     
     if (result.success) {
       toast({
         title: 'Success',
         description: result.message,
       });
-      onFormSubmit(); // Close dialog
+      onFormSubmit();
     } else {
       toast({
         variant: 'destructive',
@@ -184,19 +241,48 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units }:
                     />
                 </div>
             </FormItem>
+
             <FormField
               control={form.control}
               name="item_name"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>{t('itemForm.itemNameLabel')}</FormLabel>
-                  <FormControl>
-                    <Input placeholder={t('itemForm.itemNamePlaceholder')} {...field} />
-                  </FormControl>
+                  <Popover open={isSearchOpen} onOpenChange={setIsSearchOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Input 
+                            placeholder={t('itemForm.itemNamePlaceholder')} 
+                            {...field}
+                            readOnly={isStockAdditionMode}
+                            onChange={(e) => {
+                                field.onChange(e);
+                                setItemNameSearch(e.target.value);
+                            }}
+                            autoComplete="off"
+                        />
+                      </FormControl>
+                    </PopoverTrigger>
+                    {searchResults.length > 0 && (
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                        <Command>
+                            <CommandList>
+                                <CommandEmpty>{t('deliveryNote.noResults')}</CommandEmpty>
+                                {searchResults.map((res) => (
+                                    <CommandItem key={res.id} onSelect={() => handleSelectExistingItem(res)} value={res.item_name}>
+                                        {res.item_name}
+                                    </CommandItem>
+                                ))}
+                            </CommandList>
+                        </Command>
+                    </PopoverContent>
+                    )}
+                  </Popover>
                   <FormMessage />
                 </FormItem>
               )}
             />
+            
             <FormField
               control={form.control}
               name="category"
@@ -204,7 +290,7 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units }:
                 <FormItem>
                   <FormLabel>{t('itemForm.categoryLabel')}</FormLabel>
                   <FormControl>
-                    <Input placeholder={t('itemForm.categoryPlaceholder')} {...field} />
+                    <Input placeholder={t('itemForm.categoryPlaceholder')} {...field} readOnly={isStockAdditionMode} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -216,11 +302,11 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units }:
                 name="qty"
                 render={({ field }) => (
                     <FormItem>
-                    <FormLabel>{t('itemForm.quantityLabel')}</FormLabel>
-                    <FormControl>
-                        <Input type="number" {...field} readOnly={!isAdmin} />
-                    </FormControl>
-                    <FormMessage />
+                        <FormLabel>{isStockAdditionMode ? t('itemForm.newTotalQuantity') : t('itemForm.quantityLabel')}</FormLabel>
+                        <FormControl>
+                            <Input type="number" {...field} min={activeItem?.qty || 0} />
+                        </FormControl>
+                        <FormMessage />
                     </FormItem>
                 )}
                 />
@@ -230,7 +316,7 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units }:
                   render={({ field }) => (
                     <FormItem>
                         <FormLabel>{t('itemForm.unitLabel')}</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isStockAdditionMode}>
                             <FormControl>
                                 <SelectTrigger>
                                     <SelectValue placeholder={t('itemForm.selectUnit')} />
@@ -248,19 +334,50 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units }:
                 />
             </div>
              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                    control={form.control}
-                    name="pmp"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>{t('itemForm.priceLabel')}</FormLabel>
-                        <FormControl>
-                            <Input type="number" step="0.01" {...field} readOnly={!isAdmin} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                />
+                 {isStockAdditionMode ? (
+                    <>
+                    <FormField
+                        control={form.control}
+                        name="pmp"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>{t('itemForm.currentPMP')}</FormLabel>
+                            <FormControl>
+                                <Input type="number" {...field} readOnly />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name="new_stock_price"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>{t('itemForm.priceForNewStock')}</FormLabel>
+                            <FormControl>
+                                <Input type="number" step="0.01" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    </>
+                 ) : (
+                    <FormField
+                        control={form.control}
+                        name="pmp"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>{t('itemForm.priceLabel')}</FormLabel>
+                            <FormControl>
+                                <Input type="number" step="0.01" {...field} readOnly={!isAdmin} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                 )}
                  <FormField
                     control={form.control}
                     name="min_stock"
@@ -284,10 +401,10 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units }:
                     <FormLabel>{t('itemForm.barcodeLabel')}</FormLabel>
                     <div className="flex gap-2 items-center">
                         <FormControl>
-                            <Input {...field} />
+                            <Input {...field} readOnly={isStockAdditionMode} />
                         </FormControl>
                         <BarcodeScanner onScan={(scannedValue) => form.setValue('barcode', scannedValue)}>
-                            <Button type="button" variant="outline" size="icon">
+                            <Button type="button" variant="outline" size="icon" disabled={isStockAdditionMode}>
                                 <Camera className="h-4 w-4" />
                                 <span className="sr-only">Scan Barcode</span>
                             </Button>
@@ -304,7 +421,7 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units }:
                     <FormItem>
                     <FormLabel>{t('itemForm.referenceLabel')}</FormLabel>
                     <FormControl>
-                        <Input placeholder={t('itemForm.referencePlaceholder')} {...field} />
+                        <Input placeholder={t('itemForm.referencePlaceholder')} {...field} readOnly={isStockAdditionMode} />
                     </FormControl>
                     <FormMessage />
                     </FormItem>
@@ -357,7 +474,7 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units }:
           </div>
         </ScrollArea>
         <div className="flex justify-end p-4 border-t">
-          <SubmitButton isEdit={!!item} />
+          <SubmitButton isEdit={!!activeItem} />
         </div>
       </form>
     </Form>
@@ -370,9 +487,10 @@ interface ItemFormDialogProps {
     warehouseName: string;
     userRole: 'Admin' | 'Employé';
     units: Unit[];
+    allItems: InventoryItem[];
 }
 
-export function ItemFormDialog({ children, item, warehouseName, userRole, units }: ItemFormDialogProps) {
+export function ItemFormDialog({ children, item, warehouseName, userRole, units, allItems }: ItemFormDialogProps) {
     const [open, setOpen] = useState(false);
     const { t } = useLanguage();
     return (
@@ -385,7 +503,7 @@ export function ItemFormDialog({ children, item, warehouseName, userRole, units 
                         {item ? t('itemForm.editDescription') : t('itemForm.addDescription')}
                     </DialogDescription>
                 </DialogHeader>
-                <ItemForm item={item} warehouseName={warehouseName} onFormSubmit={() => setOpen(false)} userRole={userRole} units={units} />
+                <ItemForm item={item} warehouseName={warehouseName} onFormSubmit={() => setOpen(false)} userRole={userRole} units={units} allItems={allItems} />
             </DialogContent>
         </Dialog>
     )

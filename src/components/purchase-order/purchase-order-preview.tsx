@@ -37,7 +37,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
         .recipient {
             margin-top: 30px;
             margin-bottom: 30px;
-            text-align: left;
+            text-align: right;
         }
         .header {
             font-weight: bold;
@@ -80,10 +80,10 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
         .footer { 
             margin-top: 20px;
             display: flex;
-            justify-content: flex-start;
+            justify-content: flex-end;
         }
         .footer-content {
-            text-align: left;
+            text-align: right;
         }
         .signature { 
             margin-top: 40px;

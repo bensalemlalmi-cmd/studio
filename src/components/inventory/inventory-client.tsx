@@ -45,13 +45,13 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
         </div>
         <div className="flex gap-2">
             <VehicleManagementDialog vehicles={vehicles} warehouseId={warehouseId}>
-                <Button variant="outline" className="hidden sm:flex items-center gap-2">
+                <Button variant="outline" className="items-center gap-2">
                     <Truck className="h-4 w-4" />
                     {t('warehouse.manageVehicles')}
                 </Button>
             </VehicleManagementDialog>
             <ItemFormDialog warehouseName={warehouseName} userRole={userRole}>
-                <Button className="hidden sm:flex items-center gap-2 bg-accent hover:bg-accent/90">
+                <Button className="items-center gap-2 bg-accent hover:bg-accent/90">
                     <PlusCircle className="h-4 w-4" />
                     {t('warehouse.addItem')}
                 </Button>

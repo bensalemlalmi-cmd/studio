@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import type { PurchaseOrder, PurchaseOrderItem, Unit, Vehicle } from '@/lib/types';
+import type { PurchaseOrder, PurchaseOrderItem, Unit } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -21,14 +21,13 @@ import { PurchaseOrderPreview } from './purchase-order-preview';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface PurchaseOrderFormProps {
-  vehicles: Vehicle[];
   units: Unit[];
   warehouseName: string;
   warehouseId: string;
   noteNumber: string;
 }
 
-export function PurchaseOrderForm({ vehicles, units, warehouseName, warehouseId, noteNumber }: PurchaseOrderFormProps) {
+export function PurchaseOrderForm({ units, warehouseName, warehouseId, noteNumber }: PurchaseOrderFormProps) {
   const { t, language } = useLanguage();
   const { toast } = useToast();
   
@@ -41,6 +40,23 @@ export function PurchaseOrderForm({ vehicles, units, warehouseName, warehouseId,
   useEffect(() => {
     setDate(new Date());
     setIsClient(true);
+    
+    // Client-side only effect to pre-fill from localStorage
+    const prefillData = localStorage.getItem('po_prefill_items');
+    if (prefillData) {
+        try {
+            const prefillItems: Omit<PurchaseOrderItem, 'id'>[] = JSON.parse(prefillData);
+            const newItems = prefillItems.map((item, index) => ({
+                ...item,
+                id: Date.now() + index, // Ensure unique ID for the form state
+            }));
+            setItems(currentItems => [...currentItems, ...newItems]);
+            localStorage.removeItem('po_prefill_items');
+        } catch (e) {
+            console.error("Failed to parse pre-fill data for PO:", e);
+            localStorage.removeItem('po_prefill_items'); // Clear invalid data
+        }
+    }
   }, []);
 
   const handleSaveItem = (item: PurchaseOrderItem) => {
@@ -158,7 +174,7 @@ export function PurchaseOrderForm({ vehicles, units, warehouseName, warehouseId,
             <CardTitle>{t('purchaseOrder.addedItems')}</CardTitle>
             <CardDescription>{t('purchaseOrder.emptyNote')}</CardDescription>
           </div>
-          <POItemForm onSave={handleSaveItem} vehicles={vehicles} units={units}>
+          <POItemForm onSave={handleSaveItem} units={units}>
             <Button>
               <PlusCircle className="mr-2 h-4 w-4" />
               {t('purchaseOrder.addItem')}
@@ -174,7 +190,6 @@ export function PurchaseOrderForm({ vehicles, units, warehouseName, warehouseId,
                 <TableRow>
                   <TableHead>{t('purchaseOrder.designation')}</TableHead>
                   <TableHead className="text-center">{t('purchaseOrder.quantity')}</TableHead>
-                  <TableHead className="text-left">{t('deliveryNote.vehicleRegistration')}</TableHead>
                   <TableHead className="w-[80px] text-right"></TableHead>
                 </TableRow>
               </TableHeader>
@@ -186,10 +201,9 @@ export function PurchaseOrderForm({ vehicles, units, warehouseName, warehouseId,
                         <p className="text-xs text-muted-foreground">{item.category} / {item.reference}</p>
                     </TableCell>
                     <TableCell className="text-center">{item.quantity} {item.unit}</TableCell>
-                    <TableCell className="text-left">{item.vehicleRegistration}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex gap-1 justify-end">
-                        <POItemForm item={item} onSave={handleSaveItem} vehicles={vehicles} units={units}>
+                        <POItemForm item={item} onSave={handleSaveItem} units={units}>
                           <Button variant="ghost" size="icon"><Edit className="h-4 w-4" /></Button>
                         </POItemForm>
                         <Button variant="ghost" size="icon" className="text-destructive" onClick={() => handleRemoveItem(item.id)}>

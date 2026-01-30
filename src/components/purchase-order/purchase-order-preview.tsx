@@ -145,7 +145,6 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
                     <th className="border border-black p-2 font-bold text-center bg-gray-200">Désignation des matériels</th>
                     <th className="border border-black p-2 font-bold text-center bg-gray-200" style={{width: '80px'}}>Unité</th>
                     <th className="border border-black p-2 font-bold text-center bg-gray-200" style={{width: '100px'}}>Quantité</th>
-                    <th className="border border-black p-2 font-bold text-center bg-gray-200" style={{width: '200px'}}>Immatriculation du véhicule</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -155,7 +154,6 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
                         <td className="border border-black p-2">{item.itemName} - {item.category}</td>
                         <td className="border border-black p-2" style={{textAlign: 'center'}}>{item.unit}</td>
                         <td className="border border-black p-2" style={{textAlign: 'center'}}>{item.quantity}</td>
-                        <td className="border border-black p-2">{item.vehicleRegistration}</td>
                     </tr>
                 ))}
                 </tbody>

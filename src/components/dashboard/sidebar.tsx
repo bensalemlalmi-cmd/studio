@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Building, History, FilePieChart, FileText, ArrowLeft, PlusCircle, ShoppingCart, FileSearch } from 'lucide-react';
+import { Building, History, FilePieChart, FileText, ArrowLeft, PlusCircle, ShoppingCart, FileSearch, BarChart3 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { ItemFormDialog } from '../inventory/item-form';
 import { useLanguage } from '@/context/language-provider';
@@ -27,12 +27,14 @@ export function DashboardSidebar({ warehouseName, userRole, units, allItems }: D
   }, []);
 
   const warehouseUrl = `/warehouse/${warehouseName.toLowerCase().replace(/ /g, '-')}`;
+  const statisticsUrl = `${warehouseUrl}/statistics`;
   const reportsUrl = `${warehouseUrl}/reports`;
   const historyUrl = `${warehouseUrl}/history`;
   const deliveryNoteUrl = `${warehouseUrl}/delivery-note`;
   const purchaseOrderUrl = `${warehouseUrl}/purchase-order`;
 
   const navLinks = [
+    { href: statisticsUrl, icon: BarChart3, label: t('sidebar.statistics'), current: pathname === statisticsUrl, adminOnly: true },
     { href: reportsUrl, icon: FilePieChart, label: t('sidebar.reports'), current: pathname === reportsUrl, adminOnly: false },
     { href: historyUrl, icon: History, label: t('sidebar.history'), current: pathname === historyUrl, adminOnly: false },
     { href: deliveryNoteUrl, icon: FileText, label: t('sidebar.addDeliveryNote'), current: pathname === deliveryNoteUrl, adminOnly: false },

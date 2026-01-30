@@ -242,6 +242,45 @@ export async function getDeliveryNotes(): Promise<DeliveryNote[]> {
     return deliveryNotes;
 }
 
+export async function getStockAnalysis(warehouseName: string): Promise<{
+    mostConsumed: (InventoryItem & { consumption: number })[];
+    lowStock: InventoryItem[];
+    outOfStock: InventoryItem[];
+}> {
+    const warehouseSlug = warehouseName.toLowerCase().replace(/ /g, '-');
+    const warehouseInventory = inventory.filter(item => item.warehouse.toLowerCase().replace(/ /g, '-') === warehouseSlug);
+
+    // Calculate consumption
+    const consumptionMap = new Map<number, number>();
+    deliveryNotes.forEach(note => {
+        note.items.forEach(item => {
+            if (item.inventoryItem.warehouse.toLowerCase().replace(/ /g, '-') === warehouseSlug) {
+                const currentConsumption = consumptionMap.get(item.inventoryItem.id) || 0;
+                consumptionMap.set(item.inventoryItem.id, currentConsumption + item.quantity);
+            }
+        });
+    });
+
+    const inventoryWithConsumption = warehouseInventory.map(item => ({
+        ...item,
+        consumption: consumptionMap.get(item.id) || 0,
+    }));
+
+    // Most consumed
+    const mostConsumed = [...inventoryWithConsumption]
+        .filter(item => item.consumption > 0)
+        .sort((a, b) => b.consumption - a.consumption)
+        .slice(0, 5); // Top 5
+
+    // Low stock
+    const lowStock = warehouseInventory.filter(item => item.qty > 0 && item.qty <= item.min_stock);
+
+    // Out of stock
+    const outOfStock = warehouseInventory.filter(item => item.qty === 0);
+
+    return { mostConsumed, lowStock, outOfStock };
+}
+
 
 // Data mutation functions (mock implementation)
 export async function addUser(data: Omit<User, 'id'>): Promise<User> {

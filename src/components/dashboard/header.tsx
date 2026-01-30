@@ -4,7 +4,7 @@ import type { User } from '@/lib/types';
 import { UserNav } from '@/components/dashboard/user-nav';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
-import { PanelLeft, Building, FileText, ArrowLeft, ShoppingCart, FileSearch, History, FilePieChart } from 'lucide-react';
+import { PanelLeft, Building, FileText, ArrowLeft, ShoppingCart, FileSearch, History, FilePieChart, BarChart3 } from 'lucide-react';
 import Link from 'next/link';
 import { LanguageSwitcher } from '../language-switcher';
 import { useLanguage } from '@/context/language-provider';
@@ -22,12 +22,14 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
   }, []);
 
   const warehouseUrl = `/warehouse/${storeName.toLowerCase().replace(/ /g, '-')}`;
+  const statisticsUrl = `${warehouseUrl}/statistics`;
   const reportsUrl = `${warehouseUrl}/reports`;
   const historyUrl = `${warehouseUrl}/history`;
   const deliveryNoteUrl = `${warehouseUrl}/delivery-note`;
   const purchaseOrderUrl = `${warehouseUrl}/purchase-order`;
 
   const navLinks = [
+    { href: statisticsUrl, icon: BarChart3, label: t('sidebar.statistics'), current: pathname === statisticsUrl, adminOnly: true },
     { href: reportsUrl, icon: FilePieChart, label: t('sidebar.reports'), current: pathname === reportsUrl, adminOnly: false },
     { href: historyUrl, icon: History, label: t('sidebar.history'), current: pathname === historyUrl, adminOnly: false },
     { href: deliveryNoteUrl, icon: FileText, label: t('sidebar.addDeliveryNote'), current: pathname === deliveryNoteUrl, adminOnly: false },

@@ -274,5 +274,25 @@
     "entry": "Entrée",
     "exit": "Sortie",
     "searchPlaceholder": "Rechercher par description, détails, type..."
+  },
+  "statistics": {
+    "title": "Statistiques & Analyse",
+    "description": "Un aperçu de l'état de votre inventaire.",
+    "generatePO": "Générer un Bon de Commande",
+    "generatePO_desc": "Sélectionnez les articles en stock faible ou en rupture pour les ajouter à un nouveau bon de commande.",
+    "mostConsumed": "Articles les plus Consommés",
+    "mostConsumed_desc": "Top 5 des articles sortis du stock.",
+    "selectAll": "Tout sélectionner",
+    "generateButton": "Générer le Bon",
+    "outOfStock": "En Rupture de Stock",
+    "lowStock": "Stock Faible",
+    "healthyInventory": "Inventaire sain !",
+    "healthyInventory_desc": "Aucun article n'est en stock faible ou en rupture.",
+    "consumed": "consommés",
+    "noConsumption": "Aucune donnée de consommation.",
+    "noItemSelected_title": "Aucun article sélectionné",
+    "noItemSelected_desc": "Veuillez sélectionner au moins un article pour créer un bon de commande.",
+    "poGeneration_title": "Bon de Commande en cours de création",
+    "poGeneration_desc": "articles ont été ajoutés. Vous allez être redirigé..."
   }
 }

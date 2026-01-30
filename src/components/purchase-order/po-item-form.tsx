@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { PurchaseOrderItem, Unit, Vehicle } from '@/lib/types';
+import type { PurchaseOrderItem, Unit } from '@/lib/types';
 import React, { useEffect } from 'react';
 import { useLanguage } from '@/context/language-provider';
 import {
@@ -27,20 +27,18 @@ const itemSchema = z.object({
   reference: z.string().optional(),
   quantity: z.coerce.number().min(1, 'Quantity must be positive'),
   unit: z.string().min(1, 'Unit is required'),
-  vehicleRegistration: z.string().min(1, "Vehicle registration is required"),
 });
 
 type ItemFormValues = z.infer<typeof itemSchema>;
 
 interface POItemFormProps {
   item?: PurchaseOrderItem;
-  vehicles: Vehicle[];
   units: Unit[];
   onSave: (item: PurchaseOrderItem) => void;
   children: React.ReactNode;
 }
 
-export function POItemForm({ item, vehicles, units, onSave, children }: POItemFormProps) {
+export function POItemForm({ item, units, onSave, children }: POItemFormProps) {
   const { t } = useLanguage();
   const [open, setOpen] = React.useState(false);
   
@@ -52,7 +50,6 @@ export function POItemForm({ item, vehicles, units, onSave, children }: POItemFo
       reference: item?.reference || '',
       quantity: item?.quantity || 1,
       unit: item?.unit || 'Pièce',
-      vehicleRegistration: item?.vehicleRegistration || '',
     },
   });
 
@@ -64,14 +61,12 @@ export function POItemForm({ item, vehicles, units, onSave, children }: POItemFo
         reference: item.reference,
         quantity: item.quantity,
         unit: item.unit,
-        vehicleRegistration: item.vehicleRegistration,
       } : {
         itemName: '',
         category: '',
         reference: '',
         quantity: 1,
         unit: 'Pièce',
-        vehicleRegistration: '',
       });
     }
   }, [open, form, item]);
@@ -172,31 +167,7 @@ export function POItemForm({ item, vehicles, units, onSave, children }: POItemFo
                       )}
                     />
                 </div>
-                <FormField
-                    control={form.control}
-                    name="vehicleRegistration"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>{t('deliveryNote.vehicleRegistration')}</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder={t('deliveryNote.selectVehicle')} />
-                                    </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    {vehicles.map((v) => (
-                                        <SelectItem key={v.id} value={`${v.registrationNumber} - ${v.type}`}>
-                                            {v.registrationNumber} ({v.type})
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
-
+                
                  <DialogFooter>
                     <DialogClose asChild>
                         <Button type="button" variant="secondary">{t('warehouse.cancel')}</Button>

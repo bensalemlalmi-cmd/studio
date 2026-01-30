@@ -1,0 +1,233 @@
+'use client';
+
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import type { InventoryItem, Unit, Vehicle, PurchaseOrderItem } from '@/lib/types';
+import { useLanguage } from '@/context/language-provider';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Badge } from '@/components/ui/badge';
+import { TrendingUp, ShoppingCart, AlertTriangle, Box, PackageX } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+
+interface StockAnalysis {
+    mostConsumed: (InventoryItem & { consumption: number })[];
+    lowStock: InventoryItem[];
+    outOfStock: InventoryItem[];
+}
+
+interface StatisticsClientProps {
+    analysis: StockAnalysis;
+    units: Unit[];
+    vehicles: Vehicle[];
+    warehouseId: string;
+}
+
+// Sub-component for individual items in the list
+function AnalysisItem({ item, children }: { item: InventoryItem; children?: React.ReactNode }) {
+    const { t } = useLanguage();
+    const isLow = item.qty > 0 && item.qty <= item.min_stock;
+    const isOut = item.qty === 0;
+
+    return (
+        <div className="flex items-center justify-between p-3 rounded-md hover:bg-muted/50">
+            <div className="flex items-center gap-3">
+                {children}
+                <div>
+                    <p className="font-semibold">{item.item_name}</p>
+                    <p className="text-xs text-muted-foreground">{item.category}</p>
+                </div>
+            </div>
+            <div className="text-right">
+                 {isOut ? (
+                    <Badge variant="destructive">{t('statistics.outOfStock')}</Badge>
+                ) : isLow ? (
+                    <Badge variant="destructive" className="bg-yellow-500/10 text-yellow-600 border-yellow-500/20 hover:bg-yellow-500/20">{t('statistics.lowStock')}</Badge>
+                ) : null}
+                <p className="text-sm font-bold">{item.qty} <span className="text-xs text-muted-foreground">{t(`units.${item.unit.toLowerCase()}`)}</span></p>
+            </div>
+        </div>
+    )
+}
+
+export function StatisticsClient({ analysis, units, vehicles, warehouseId }: StatisticsClientProps) {
+    const { t } = useLanguage();
+    const router = useRouter();
+    const { toast } = useToast();
+    const [selectedItems, setSelectedItems] = useState<number[]>([]);
+    
+    const itemsToOrder = [...analysis.outOfStock, ...analysis.lowStock];
+
+    const handleToggleItem = (itemId: number) => {
+        setSelectedItems(prev => 
+            prev.includes(itemId) ? prev.filter(id => id !== itemId) : [...prev, itemId]
+        );
+    };
+
+    const handleSelectAll = () => {
+        if (selectedItems.length === itemsToOrder.length) {
+            setSelectedItems([]);
+        } else {
+            setSelectedItems(itemsToOrder.map(item => item.id));
+        }
+    };
+
+    const handleGeneratePO = () => {
+        if (selectedItems.length === 0) {
+            toast({
+                variant: 'destructive',
+                title: t('statistics.noItemSelected_title'),
+                description: t('statistics.noItemSelected_desc'),
+            });
+            return;
+        }
+
+        const itemsForPO: Omit<PurchaseOrderItem, 'id'>[] = selectedItems.map(id => {
+            const item = itemsToOrder.find(i => i.id === id);
+            if (!item) return null;
+
+            const quantityToOrder = Math.max(1, (item.min_stock || 10) * 1.5 - (item.qty || 0));
+            return {
+                itemName: item.item_name,
+                category: item.category,
+                reference: item.ref || '',
+                quantity: Math.ceil(quantityToOrder),
+                unit: item.unit,
+            };
+        }).filter((item): item is Omit<PurchaseOrderItem, 'id'> => item !== null);
+        
+        localStorage.setItem('po_prefill_items', JSON.stringify(itemsForPO));
+        
+        toast({
+            title: t('statistics.poGeneration_title'),
+            description: `${selectedItems.length} ${t('statistics.poGeneration_desc')}`,
+        });
+
+        router.push(`/warehouse/${warehouseId}/purchase-order`);
+    };
+
+    return (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Left Column for Order Generation */}
+            <div className="lg:col-span-2 space-y-6">
+                <Card>
+                    <CardHeader>
+                        <div className="flex items-center gap-3">
+                            <div className="p-2 bg-primary/10 rounded-md">
+                                <ShoppingCart className="h-6 w-6 text-primary"/>
+                            </div>
+                            <div>
+                                <CardTitle>{t('statistics.generatePO')}</CardTitle>
+                                <CardDescription>{t('statistics.generatePO_desc')}</CardDescription>
+                            </div>
+                        </div>
+                    </CardHeader>
+                    <CardContent>
+                        {itemsToOrder.length > 0 ? (
+                             <>
+                                <div className="flex items-center justify-between border-b pb-3 mb-3">
+                                    <div className="flex items-center gap-3">
+                                        <Checkbox
+                                            id="select-all"
+                                            checked={selectedItems.length > 0 && selectedItems.length === itemsToOrder.length}
+                                            onCheckedChange={handleSelectAll}
+                                        />
+                                        <label htmlFor="select-all" className="text-sm font-medium">
+                                            {t('statistics.selectAll')} ({selectedItems.length} / {itemsToOrder.length})
+                                        </label>
+                                    </div>
+                                    <Button onClick={handleGeneratePO} disabled={selectedItems.length === 0}>
+                                        <ShoppingCart className="mr-2 h-4 w-4"/>
+                                        {t('statistics.generateButton')}
+                                    </Button>
+                                </div>
+                                <ScrollArea className="h-[450px]">
+                                    <div className="space-y-1 pr-4">
+                                        {analysis.outOfStock.length > 0 && (
+                                            <div className="mb-4">
+                                                <h4 className="flex items-center gap-2 text-sm font-semibold text-destructive mb-2 px-3">
+                                                    <PackageX className="h-4 w-4"/>
+                                                    {t('statistics.outOfStock')}
+                                                </h4>
+                                                {analysis.outOfStock.map(item => (
+                                                    <AnalysisItem item={item} key={item.id}>
+                                                        <Checkbox
+                                                            checked={selectedItems.includes(item.id)}
+                                                            onCheckedChange={() => handleToggleItem(item.id)}
+                                                        />
+                                                    </AnalysisItem>
+                                                ))}
+                                            </div>
+                                        )}
+                                        {analysis.lowStock.length > 0 && (
+                                            <div>
+                                                <h4 className="flex items-center gap-2 text-sm font-semibold text-yellow-600 mb-2 px-3">
+                                                     <AlertTriangle className="h-4 w-4"/>
+                                                     {t('statistics.lowStock')}
+                                                </h4>
+                                                {analysis.lowStock.map(item => (
+                                                    <AnalysisItem item={item} key={item.id}>
+                                                         <Checkbox
+                                                            checked={selectedItems.includes(item.id)}
+                                                            onCheckedChange={() => handleToggleItem(item.id)}
+                                                        />
+                                                    </AnalysisItem>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                </ScrollArea>
+                             </>
+                        ) : (
+                            <div className="h-[200px] flex flex-col items-center justify-center text-center bg-muted/50 rounded-md">
+                                <Box className="h-10 w-10 text-muted-foreground mb-2"/>
+                                <h4 className="font-semibold">{t('statistics.healthyInventory')}</h4>
+                                <p className="text-sm text-muted-foreground">{t('statistics.healthyInventory_desc')}</p>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+            </div>
+            {/* Right Column for Most Consumed */}
+            <div className="lg:col-span-1">
+                 <Card>
+                    <CardHeader>
+                        <div className="flex items-center gap-3">
+                            <div className="p-2 bg-green-500/10 rounded-md">
+                                <TrendingUp className="h-6 w-6 text-green-600"/>
+                            </div>
+                            <div>
+                                <CardTitle>{t('statistics.mostConsumed')}</CardTitle>
+                                <CardDescription>{t('statistics.mostConsumed_desc')}</CardDescription>
+                            </div>
+                        </div>
+                    </CardHeader>
+                    <CardContent>
+                        {analysis.mostConsumed.length > 0 ? (
+                             <div className="space-y-2">
+                                {analysis.mostConsumed.map(item => (
+                                    <div key={item.id} className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50">
+                                        <div>
+                                            <p className="font-semibold text-sm">{item.item_name}</p>
+                                            <p className="text-xs text-muted-foreground">{item.category}</p>
+                                        </div>
+                                        <div className="text-right">
+                                            <p className="font-bold text-base">{item.consumption}</p>
+                                            <p className="text-xs text-muted-foreground">{t('statistics.consumed')}</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="h-[100px] flex items-center justify-center text-sm text-muted-foreground">
+                                {t('statistics.noConsumption')}
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+            </div>
+        </div>
+    )
+}

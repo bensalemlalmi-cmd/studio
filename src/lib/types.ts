@@ -79,7 +79,6 @@ export type PurchaseOrderItem = {
   reference: string;
   quantity: number;
   unit: string;
-  vehicleRegistration: string;
 };
 
 export type PurchaseOrder = {

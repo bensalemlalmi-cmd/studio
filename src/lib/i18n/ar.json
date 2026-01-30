@@ -274,5 +274,25 @@
     "entry": "إدخال",
     "exit": "إخراج",
     "searchPlaceholder": "البحث بالوصف، التفاصيل، النوع..."
+  },
+  "statistics": {
+    "title": "الإحصائيات والتحليل",
+    "description": "نظرة عامة على حالة مخزونك.",
+    "generatePO": "إنشاء طلب شراء",
+    "generatePO_desc": "حدد الأصناف ذات المخزون المنخفض أو المنفد لإضافتها إلى طلب شراء جديد.",
+    "mostConsumed": "الأصناف الأكثر استهلاكًا",
+    "mostConsumed_desc": "أفضل 5 أصناف خرجت من المخزون.",
+    "selectAll": "تحديد الكل",
+    "generateButton": "إنشاء الطلب",
+    "outOfStock": "نفاد المخزون",
+    "lowStock": "مخزون منخفض",
+    "healthyInventory": "المخزون في حالة جيدة!",
+    "healthyInventory_desc": "لا توجد أصناف ذات مخزون منخفض أو نافدة.",
+    "consumed": "مستهلك",
+    "noConsumption": "لا توجد بيانات استهلاك.",
+    "noItemSelected_title": "لم يتم تحديد أي أصناف",
+    "noItemSelected_desc": "يرجى تحديد صنف واحد على الأقل لإنشاء طلب شراء.",
+    "poGeneration_title": "طلب الشراء قيد الإنشاء",
+    "poGeneration_desc": "تمت إضافة الأصناف. سيتم إعادة توجيهك..."
   }
 }

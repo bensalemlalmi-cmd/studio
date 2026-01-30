@@ -1,5 +1,5 @@
 import { getInventoryByWarehouse, getStoreByName, getVehicles } from "@/lib/data";
-import { InventoryClient } from "@/components/inventory/inventory-client";
+import { HistoryClient } from "@/components/history/history-client";
 import { notFound } from "next/navigation";
 
 export default async function ReportsPage({ params }: { params: { warehouseId: string } }) {
@@ -13,7 +13,7 @@ export default async function ReportsPage({ params }: { params: { warehouseId: s
   const vehicles = await getVehicles();
 
   return (
-    <InventoryClient 
+    <HistoryClient 
         inventoryItems={inventoryItems} 
         vehicles={vehicles} 
         warehouseName={store.store_name} 

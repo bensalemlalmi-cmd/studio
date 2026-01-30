@@ -1,5 +1,5 @@
 import { getInventoryByWarehouse, getStoreByName, getVehicles, getUnits } from "@/lib/data";
-import { HistoryClient } from "@/components/history/history-client";
+import { InventoryClient } from "@/components/inventory/inventory-client";
 import { notFound } from "next/navigation";
 import type { User } from "@/lib/types";
 
@@ -18,7 +18,7 @@ export default async function WarehouseInventoryPage({ params }: { params: { war
   const vehicles = await getVehicles();
   const units = await getUnits();
 
-  return <HistoryClient 
+  return <InventoryClient 
     initialItems={inventoryItems} 
     warehouseName={store.store_name} 
     userRole={userRole} 

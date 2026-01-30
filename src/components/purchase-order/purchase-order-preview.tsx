@@ -79,7 +79,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
             text-align: center;
         }
         .footer { 
-            margin-top: 15px; /* Reduced margin */
+            margin-top: 15px;
             display: flex;
             justify-content: flex-end;
         }
@@ -87,7 +87,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
             text-align: center;
         }
         .signature { 
-            margin-top: 50px; /* Increased margin for signature space */
+            margin-top: 50px;
         }
         @media print {
             body { -webkit-print-color-adjust: exact; }
@@ -156,26 +156,31 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
                 <p>BON DE COMMANDE N: <span>{note.id}</span></p>
             </div>
 
-            <table>
+            <table className="w-full border-collapse">
                 <thead>
                 <tr>
-                    <th>Désignation des matériels</th>
-                    <th style={{width: '80px'}}>Unité</th>
-                    <th style={{width: '100px'}}>Quantité</th>
-                    <th style={{width: '200px'}}>Immatriculation du véhicule</th>
+                    <th className="border border-black p-2 font-bold text-center bg-gray-200">Désignation des matériels</th>
+                    <th className="border border-black p-2 font-bold text-center bg-gray-200" style={{width: '80px'}}>Unité</th>
+                    <th className="border border-black p-2 font-bold text-center bg-gray-200" style={{width: '100px'}}>Quantité</th>
+                    <th className="border border-black p-2 font-bold text-center bg-gray-200" style={{width: '200px'}}>Immatriculation du véhicule</th>
                 </tr>
                 </thead>
                 <tbody>
                 {note.items.map((item, index) => (
                     <tr key={index}>
-                        <td>{item.itemName} - {item.category}</td>
-                        <td style={{textAlign: 'center'}}>{item.unit}</td>
-                        <td style={{textAlign: 'center'}}>{item.quantity}</td>
-                        <td>{item.vehicleRegistration}</td>
+                        <td className="border border-black p-2">{item.itemName} - {item.category}</td>
+                        <td className="border border-black p-2" style={{textAlign: 'center'}}>{item.unit}</td>
+                        <td className="border border-black p-2" style={{textAlign: 'center'}}>{item.quantity}</td>
+                        <td className="border border-black p-2">{item.vehicleRegistration}</td>
                     </tr>
                 ))}
                 {Array.from({ length: Math.max(0, 15 - note.items.length) }).map((_, index) => (
-                    <tr key={`empty-${index}`}><td style={{height: '2rem'}}>&nbsp;</td><td></td><td></td><td></td></tr>
+                    <tr key={`empty-${index}`}>
+                        <td className="border border-black p-2" style={{height: '2rem'}}>&nbsp;</td>
+                        <td className="border border-black p-2"></td>
+                        <td className="border border-black p-2"></td>
+                        <td className="border border-black p-2"></td>
+                    </tr>
                 ))}
                 </tbody>
             </table>

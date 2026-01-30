@@ -35,7 +35,11 @@
     "deleteWarehouseTitle": "هل أنت متأكد من الحذف؟",
     "deleteWarehouseDesc": "سيؤدي هذا إلى حذف المستودع بشكل دائم",
     "deleteUserTitle": "هل أنت متأكد من الحذف؟",
-    "deleteUserDesc": "هل أنت متأكد من رغبتك في حذف المستخدم"
+    "deleteUserDesc": "هل أنت متأكد من رغبتك في حذف المستخدم",
+    "editUserTitle": "تعديل المستخدم",
+    "editUserDesc": "قم بتعديل معلومات المستخدم. اترك حقل كلمة المرور فارغًا لعدم تغييرها.",
+    "passwordOptional": "اختياري",
+    "passwordPlaceholder": "اتركه فارغًا للحفاظ على الحالي"
   },
   "warehouse": {
     "headerTitle": "مستودع",

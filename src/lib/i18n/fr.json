@@ -35,7 +35,11 @@
     "deleteWarehouseTitle": "Êtes-vous sûr de vouloir supprimer ?",
     "deleteWarehouseDesc": "Cela supprimera définitivement l'entrepôt",
     "deleteUserTitle": "Êtes-vous sûr de vouloir supprimer ?",
-    "deleteUserDesc": "Êtes-vous sûr de vouloir supprimer l'utilisateur"
+    "deleteUserDesc": "Êtes-vous sûr de vouloir supprimer l'utilisateur",
+    "editUserTitle": "Modifier l'utilisateur",
+    "editUserDesc": "Modifiez les informations de l'utilisateur. Laissez le mot de passe vide pour ne pas le changer.",
+    "passwordOptional": "Optionnel",
+    "passwordPlaceholder": "Laissez vide pour garder l'actuel"
   },
   "warehouse": {
     "headerTitle": "Entrepôt",

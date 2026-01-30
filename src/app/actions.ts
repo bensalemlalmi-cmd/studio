@@ -2,11 +2,11 @@
 
 import { redirect } from 'next/navigation';
 import { createSession, deleteSession } from '@/lib/auth';
-import { getUser, addStore, deleteStore, addUser, deleteUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate, addSupplier, deleteSupplier, savePurchaseOrder, getConsumptionReport, getStoreByName, addUnit, deleteUnit } from '@/lib/data';
+import { getUser, addStore, deleteStore, addUser, deleteUser, editUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate, addSupplier, deleteSupplier, savePurchaseOrder, getConsumptionReport, getStoreByName, addUnit, deleteUnit } from '@/lib/data';
 import { z } from 'zod';
 import { generateItemDescription } from '@/ai/flows/generate-item-description';
 import { revalidatePath } from 'next/cache';
-import type { DeliveryNoteItem, PurchaseOrderItem, Report, InventoryItem } from '@/lib/types';
+import type { DeliveryNoteItem, PurchaseOrderItem, Report, InventoryItem, User } from '@/lib/types';
 
 const loginSchema = z.object({
   username: z.string().min(1, 'Username is required'),
@@ -243,6 +243,49 @@ export async function addUserAction(prevState: any, formData: FormData) {
     return { success: false, message: 'Failed to add user.' };
   }
 }
+
+const editUserSchema = z.object({
+  userId: z.coerce.number(),
+  username: z.string().min(1, 'Username is required'),
+  password: z.string().optional(),
+  role: z.enum(['Admin', 'Employé']),
+  warehouse: z.string().optional(),
+});
+
+export async function editUserAction(prevState: any, formData: FormData) {
+  const validatedFields = editUserSchema.safeParse(
+    Object.fromEntries(formData.entries())
+  );
+
+  if (!validatedFields.success) {
+    return {
+      errors: validatedFields.error.flatten().fieldErrors,
+      message: 'Invalid data.',
+    };
+  }
+
+  const { userId, ...userData } = validatedFields.data;
+
+  if (userData.role === 'Employé' && !userData.warehouse) {
+      return {
+          errors: { warehouse: ['Warehouse is required for employees.'] },
+          message: 'Warehouse is required for employees.',
+      }
+  }
+  
+  try {
+    const dataToUpdate: Partial<Omit<User, 'id'>> = { ...userData };
+    if (!userData.password) {
+      delete dataToUpdate.password;
+    }
+    await editUser(userId, dataToUpdate);
+    revalidatePath('/');
+    return { success: true, message: 'User updated successfully!' };
+  } catch (error) {
+    return { success: false, message: 'Failed to update user.' };
+  }
+}
+
 
 export async function deleteUserAction(userId: number) {
      try {

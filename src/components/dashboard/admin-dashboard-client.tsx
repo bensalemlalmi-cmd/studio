@@ -12,6 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogFooter,
+  DialogDescription,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -37,7 +38,7 @@ import { useLanguage } from '@/context/language-provider';
 import { LanguageSwitcher } from '../language-switcher';
 import React, { useState, useEffect, useActionState } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { addStoreAction, deleteStoreAction, addUserAction, deleteUserAction } from '@/app/actions';
+import { addStoreAction, deleteStoreAction, addUserAction, deleteUserAction, editUserAction } from '@/app/actions';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -136,6 +137,71 @@ function AddUserForm({ stores, setOpen }: { stores: Store[], setOpen: (open: boo
   )
 }
 
+function EditUserForm({ user, stores, setOpen }: { user: User, stores: Store[], setOpen: (open: boolean) => void }) {
+  const { t } = useLanguage();
+  const [state, formAction] = useActionState(editUserAction, undefined);
+  const { toast } = useToast();
+  const [role, setRole] = useState<'Admin' | 'Employé' | ''>(user.role);
+
+  useEffect(() => {
+    if(state?.success) {
+      toast({ title: t('adminDashboard.success'), description: state.message });
+      setOpen(false);
+    } else if (state?.message && !state.errors) {
+      toast({ variant: 'destructive', title: t('adminDashboard.error'), description: state.message });
+    }
+  }, [state, setOpen, toast, t]);
+
+  return (
+     <form action={formAction} className="space-y-4 py-4">
+      <input type="hidden" name="userId" value={user.id} />
+      <div>
+        <Label htmlFor="username">{t('login.usernameLabel')}</Label>
+        <Input id="username" name="username" defaultValue={user.username} required />
+        {state?.errors?.username && <p className="text-sm text-destructive mt-1">{state.errors.username[0]}</p>}
+      </div>
+      <div>
+        <Label htmlFor="password">{t('login.passwordLabel')} <span className="text-xs text-muted-foreground">({t('adminDashboard.passwordOptional')})</span></Label>
+        <Input id="password" name="password" type="password" placeholder={t('adminDashboard.passwordPlaceholder')} />
+        {state?.errors?.password && <p className="text-sm text-destructive mt-1">{state.errors.password[0]}</p>}
+      </div>
+      <div>
+        <Label htmlFor="role">{t('adminDashboard.role')}</Label>
+        <Select name="role" required defaultValue={user.role} onValueChange={(value) => setRole(value as 'Admin' | 'Employé')}>
+            <SelectTrigger>
+                <SelectValue placeholder={t('adminDashboard.selectRole')} />
+            </SelectTrigger>
+            <SelectContent>
+                <SelectItem value="Admin">{t('adminDashboard.admin')}</SelectItem>
+                <SelectItem value="Employé">{t('adminDashboard.employee')}</SelectItem>
+            </SelectContent>
+        </Select>
+        {state?.errors?.role && <p className="text-sm text-destructive mt-1">{state.errors.role[0]}</p>}
+      </div>
+      {role === 'Employé' && (
+        <div>
+          <Label htmlFor="warehouse">{t('adminDashboard.assignWarehouse')}</Label>
+          <Select name="warehouse" defaultValue={user.warehouse}>
+              <SelectTrigger>
+                  <SelectValue placeholder={t('adminDashboard.selectWarehouse')} />
+              </SelectTrigger>
+              <SelectContent>
+                  {stores.map(store => (
+                    <SelectItem key={store.id} value={store.store_name}>{store.store_name}</SelectItem>
+                  ))}
+              </SelectContent>
+          </Select>
+          {state?.errors?.warehouse && <p className="text-sm text-destructive mt-1">{state.errors.warehouse[0]}</p>}
+        </div>
+      )}
+      <DialogFooter>
+        <Button type="submit">{t('itemForm.saveChanges')}</Button>
+      </DialogFooter>
+    </form>
+  )
+}
+
+
 interface AdminDashboardClientProps {
     sessionUser: Omit<User, 'password'>;
     stores: Store[];
@@ -147,6 +213,7 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
     const { toast } = useToast();
     const [isAddWarehouseOpen, setIsAddWarehouseOpen] = useState(false);
     const [isAddUserOpen, setIsAddUserOpen] = useState(false);
+    const [editingUser, setEditingUser] = useState<User | null>(null);
     const [isClient, setIsClient] = useState(false);
 
     useEffect(() => {
@@ -314,7 +381,7 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                             <DropdownMenuLabel>{t('adminDashboard.actions')}</DropdownMenuLabel>
-                            <DropdownMenuItem disabled>{t('adminDashboard.editUser')}</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => setEditingUser(user)}>{t('adminDashboard.editUser')}</DropdownMenuItem>
                             <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                     <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive focus:text-destructive-foreground focus:bg-destructive">{t('adminDashboard.deleteUser')}</DropdownMenuItem>
@@ -354,6 +421,15 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
             </Card>
             </div>
         </main>
+        <Dialog open={!!editingUser} onOpenChange={(isOpen) => !isOpen && setEditingUser(null)}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>{t('adminDashboard.editUserTitle')}</DialogTitle>
+                    <DialogDescription>{t('adminDashboard.editUserDesc')}</DialogDescription>
+                </DialogHeader>
+                {editingUser && <EditUserForm user={editingUser} stores={stores} setOpen={(isOpen) => { if (!isOpen) setEditingUser(null) }} />}
+            </DialogContent>
+        </Dialog>
         </div>
     )
 }

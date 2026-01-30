@@ -300,6 +300,16 @@ export async function addUser(data: Omit<User, 'id'>): Promise<User> {
     return newUser;
 }
 
+export async function editUser(userId: number, data: Partial<Omit<User, 'id'>>): Promise<User | null> {
+    const userIndex = users.findIndex(u => u.id === userId);
+    if (userIndex > -1) {
+        const oldUser = users[userIndex];
+        users[userIndex] = { ...oldUser, ...data };
+        return users[userIndex];
+    }
+    return null;
+}
+
 export async function deleteUser(userId: number): Promise<{ success: boolean }> {
     const initialLength = users.length;
     users = users.filter(u => u.id !== userId);

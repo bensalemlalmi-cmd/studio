@@ -18,6 +18,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { savePurchaseOrderAction } from '@/app/actions';
 import { POItemForm } from './po-item-form';
 import { PurchaseOrderPreview } from './purchase-order-preview';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface PurchaseOrderFormProps {
   vehicles: Vehicle[];
@@ -34,9 +35,11 @@ export function PurchaseOrderForm({ vehicles, warehouseName, warehouseId, noteNu
   const [items, setItems] = useState<PurchaseOrderItem[]>([]);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [savedNote, setSavedNote] = useState<PurchaseOrder | null>(null);
+  const [isClient, setIsClient] = useState(false);
   
   useEffect(() => {
     setDate(new Date());
+    setIsClient(true);
   }, []);
 
   const handleSaveItem = (item: PurchaseOrderItem) => {
@@ -73,6 +76,48 @@ export function PurchaseOrderForm({ vehicles, warehouseName, warehouseId, noteNu
         toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message || t('purchaseOrder.saveError') });
     }
   };
+
+  if (!isClient) {
+    return (
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-8 w-1/2" />
+            <Skeleton className="h-4 w-3/4 mt-2" />
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Skeleton className="h-5 w-24" />
+                <Skeleton className="h-10 w-full" />
+              </div>
+              <div className="space-y-2">
+                <Skeleton className="h-5 w-16" />
+                <Skeleton className="h-10 w-full" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div className="space-y-1.5">
+              <Skeleton className="h-7 w-48" />
+              <Skeleton className="h-4 w-64" />
+            </div>
+            <Skeleton className="h-10 w-32" />
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-center h-24 text-muted-foreground text-center border-2 border-dashed rounded-md">
+              <p>{t('purchaseOrder.emptyNote')}</p>
+            </div>
+          </CardContent>
+        </Card>
+        <div className="flex justify-end">
+          <Skeleton className="h-10 w-48" />
+        </div>
+      </div>
+    );
+  }
 
 
   return (

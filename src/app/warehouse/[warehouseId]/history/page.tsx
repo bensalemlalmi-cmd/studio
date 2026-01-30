@@ -1,0 +1,23 @@
+import { getInventoryByWarehouse, getStoreByName, getVehicles } from "@/lib/data";
+import { HistoryClient } from "@/components/history/history-client";
+import { notFound } from "next/navigation";
+
+export default async function HistoryPage({ params }: { params: { warehouseId: string } }) {
+  const store = await getStoreByName(params.warehouseId);
+
+  if (!store) {
+    notFound();
+  }
+
+  const inventoryItems = await getInventoryByWarehouse(params.warehouseId);
+  const vehicles = await getVehicles();
+
+  return (
+    <HistoryClient 
+        inventoryItems={inventoryItems} 
+        vehicles={vehicles} 
+        warehouseName={store.store_name} 
+        warehouseId={params.warehouseId}
+    />
+  );
+}

@@ -2,11 +2,11 @@
 
 import { redirect } from 'next/navigation';
 import { createSession, deleteSession } from '@/lib/auth';
-import { getUser, addStore, deleteStore, addUser, deleteUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate, addSupplier, deleteSupplier, savePurchaseOrder } from '@/lib/data';
+import { getUser, addStore, deleteStore, addUser, deleteUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate, addSupplier, deleteSupplier, savePurchaseOrder, getConsumptionReport, getStoreByName } from '@/lib/data';
 import { z } from 'zod';
 import { generateItemDescription } from '@/ai/flows/generate-item-description';
 import { revalidatePath } from 'next/cache';
-import type { DeliveryNoteItem, PurchaseOrderItem } from '@/lib/types';
+import type { DeliveryNoteItem, PurchaseOrderItem, Report } from '@/lib/types';
 
 const loginSchema = z.object({
   username: z.string().min(1, 'Username is required'),
@@ -117,6 +117,7 @@ export async function addBeneficiaryAction(prevState: any, formData: FormData) {
   try {
     await addBeneficiary(validatedFields.data.name);
     revalidatePath(`/warehouse/${validatedFields.data.warehouseId}/delivery-note`, 'page');
+    revalidatePath(`/warehouse/${validatedFields.data.warehouseId}/history`, 'page');
     return { success: true, message: 'Beneficiary added successfully!' };
   } catch (error) {
     return { success: false, message: 'Failed to add beneficiary.' };
@@ -127,6 +128,7 @@ export async function deleteBeneficiaryAction(beneficiaryId: number, warehouseId
     try {
         await deleteBeneficiary(beneficiaryId);
         revalidatePath(`/warehouse/${warehouseId}/delivery-note`, 'page');
+        revalidatePath(`/warehouse/${warehouseId}/history`, 'page');
         return { success: true, message: 'Beneficiary deleted successfully!' };
     } catch (e) {
         return { success: false, message: 'Failed to delete beneficiary.' };
@@ -276,6 +278,7 @@ export async function addVehicleAction(prevState: any, formData: FormData) {
     await addVehicle({ registrationNumber: validatedFields.data.registrationNumber, type: validatedFields.data.type });
     revalidatePath(`/warehouse/${validatedFields.data.warehouseId}`, 'page');
     revalidatePath(`/warehouse/${validatedFields.data.warehouseId}/delivery-note`, 'page');
+    revalidatePath(`/warehouse/${validatedFields.data.warehouseId}/history`, 'page');
     return { success: true, message: 'Vehicle added successfully!' };
   } catch (error) {
     return { success: false, message: 'Failed to add vehicle.' };
@@ -288,6 +291,7 @@ export async function deleteVehicleAction(vehicleId: number, warehouseId: string
         if (result.success) {
             revalidatePath(`/warehouse/${warehouseId}`, 'page');
             revalidatePath(`/warehouse/${warehouseId}/delivery-note`, 'page');
+            revalidatePath(`/warehouse/${warehouseId}/history`, 'page');
         }
         return result;
     } catch (e) {
@@ -307,6 +311,7 @@ export async function saveDeliveryNoteAction(data: { noteNumber: string, date: D
         });
         revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}`);
         revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/delivery-note`, 'page');
+        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/history`, 'page');
         return { success: true };
     } catch (e: any) {
         return { success: false, message: e.message || 'Failed to save delivery note.' };
@@ -334,5 +339,55 @@ export async function checkLastConsumptionAction(itemId: number, vehicleRegistra
         return { success: true, lastDate };
     } catch (e) {
         return { success: false, message: 'Failed to check consumption history.' };
+    }
+}
+
+// Report Actions
+const reportSchema = z.object({
+    startDate: z.coerce.date(),
+    endDate: z.coerce.date(),
+    warehouseId: z.string(),
+    filterType: z.enum(['warehouse', 'vehicle', 'item']),
+    filterValue: z.string().optional(),
+});
+
+export async function generateConsumptionReportAction(prevState: any, formData: FormData) {
+    const validatedFields = reportSchema.safeParse(
+        Object.fromEntries(formData.entries())
+    );
+
+    if (!validatedFields.success) {
+        return {
+            errors: validatedFields.error.flatten().fieldErrors,
+            message: 'Données invalides.',
+        };
+    }
+    
+    if (validatedFields.data.endDate < validatedFields.data.startDate) {
+        return {
+            message: 'La date de fin ne peut pas être antérieure à la date de début.',
+        };
+    }
+
+    try {
+        const reportData = await getConsumptionReport({
+            startDate: validatedFields.data.startDate,
+            endDate: validatedFields.data.endDate,
+            warehouseName: validatedFields.data.warehouseId,
+            filterType: validatedFields.data.filterType,
+            filterValue: validatedFields.data.filterValue,
+        });
+
+        const warehouseData = await getStoreByName(validatedFields.data.warehouseId);
+
+        const fullReport: Report = {
+            ...reportData,
+            warehouseName: warehouseData?.store_name || validatedFields.data.warehouseId,
+        };
+
+        return { success: true, report: fullReport };
+    } catch (error) {
+        console.error("Report generation failed:", error);
+        return { success: false, message: 'La génération du rapport a échoué.' };
     }
 }

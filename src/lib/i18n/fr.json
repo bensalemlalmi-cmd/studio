@@ -227,5 +227,25 @@
     "noVehicles": "Aucun véhicule trouvé.",
     "searchPlaceholder": "Rechercher par immatriculation ou type...",
     "deleteErrorUsed": "Ce véhicule ne peut pas être supprimé car il est lié à au moins un bon de sortie."
+  },
+    "history": {
+    "title": "Rapports de Consommation",
+    "description": "Générez des rapports de consommation pour les articles, véhicules ou pour l'entrepôt entier.",
+    "dateRange": "Plage de dates",
+    "pickDate": "Choisissez une date",
+    "filterBy": "Filtrer par",
+    "selectFilter": "Sélectionner un filtre",
+    "filterWarehouse": "Entrepôt complet",
+    "filterVehicle": "Véhicule",
+    "filterItem": "Article",
+    "selectItem": "Sélectionner un article",
+    "generateReport": "Générer le rapport",
+    "reportTitle": "Rapport de Consommation",
+    "reportFor": "Rapport pour",
+    "reportBetween": "entre le",
+    "and": "et le",
+    "noConsumption": "Aucune consommation trouvée pour les critères sélectionnés.",
+    "totalConsumption": "Consommation Totale",
+    "printPreview": "Aperçu avant impression du rapport"
   }
 }

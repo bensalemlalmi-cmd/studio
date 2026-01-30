@@ -227,5 +227,25 @@
     "noVehicles": "لم يتم العثور على مركبات.",
     "searchPlaceholder": "ابحث بالرقم أو النوع...",
     "deleteErrorUsed": "لا يمكن حذف هذه المركبة لأنها مرتبطة بإذن خروج واحد أو أكثر."
+  },
+    "history": {
+    "title": "تقارير الاستهلاك",
+    "description": "إنشاء تقارير استهلاك للمواد أو المركبات أو للمستودع بأكمله.",
+    "dateRange": "الفترة الزمنية",
+    "pickDate": "اختر تاريخًا",
+    "filterBy": "تصفية حسب",
+    "selectFilter": "اختر عامل تصفية",
+    "filterWarehouse": "المستودع بالكامل",
+    "filterVehicle": "مركبة",
+    "filterItem": "مادة",
+    "selectItem": "اختر مادة",
+    "generateReport": "إنشاء التقرير",
+    "reportTitle": "تقرير الاستهلاك",
+    "reportFor": "تقرير لـ",
+    "reportBetween": "بين",
+    "and": "و",
+    "noConsumption": "لم يتم العثور على أي استهلاك للمعايير المحددة.",
+    "totalConsumption": "إجمالي الاستهلاك",
+    "printPreview": "معاينة طباعة التقرير"
   }
 }

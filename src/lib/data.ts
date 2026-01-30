@@ -1,4 +1,4 @@
-import type { User, Store, InventoryItem, Beneficiary, Vehicle, DeliveryNote, DeliveryNoteItem, Supplier, PurchaseOrder } from '@/lib/types';
+import type { User, Store, InventoryItem, Beneficiary, Vehicle, DeliveryNote, DeliveryNoteItem, Supplier, PurchaseOrder, Report, ConsumptionReportItem } from '@/lib/types';
 import { PlaceHolderImages } from './placeholder-images';
 
 let users: User[] = [
@@ -262,12 +262,11 @@ export async function deleteStore(storeId: number): Promise<{ success: boolean }
     return { success: true };
 }
 
-export async function addInventoryItem(item: Omit<InventoryItem, 'id' | 'entry_date' | 'barcode'>): Promise<InventoryItem> {
+export async function addInventoryItem(item: Omit<InventoryItem, 'id' | 'entry_date'>): Promise<InventoryItem> {
     const newItem: InventoryItem = {
         id: inventory.length > 0 ? Math.max(...inventory.map(i => i.id)) + 1 : 1,
         ...item,
         entry_date: new Date().toISOString(),
-        barcode: `BC${Date.now()}`
     };
     inventory.push(newItem);
     return newItem;
@@ -375,4 +374,88 @@ export async function savePurchaseOrder(orderData: PurchaseOrder): Promise<Purch
     // This is an internal order for out-of-stock items, not for external suppliers.
     // No inventory is updated at this stage.
     return orderData;
+}
+
+export async function getConsumptionReport(options: {
+  startDate: Date;
+  endDate: Date;
+  warehouseName: string;
+  filterType: 'vehicle' | 'item' | 'warehouse';
+  filterValue?: string;
+}): Promise<Omit<Report, 'warehouseName'>> {
+  const { startDate, endDate, warehouseName, filterType, filterValue } = options;
+
+  const reportItems: ConsumptionReportItem[] = [];
+
+  // Set time to start and end of day for accurate date range filtering
+  const startOfDay = new Date(startDate);
+  startOfDay.setHours(0, 0, 0, 0);
+
+  const endOfDay = new Date(endDate);
+  endOfDay.setHours(23, 59, 59, 999);
+
+  const notesInDateRange = deliveryNotes.filter(note => {
+    const noteDate = new Date(note.date);
+    return noteDate >= startOfDay && noteDate <= endOfDay;
+  });
+  
+  for (const note of notesInDateRange) {
+    for (const consumedItem of note.items) {
+      // Check if item belongs to the requested warehouse
+      if (consumedItem.inventoryItem.warehouse.toLowerCase().replace(/ /g, '-') !== warehouseName.toLowerCase().replace(/ /g, '-')) {
+        continue;
+      }
+      
+      let match = false;
+      switch (filterType) {
+        case 'warehouse':
+          match = true;
+          break;
+        case 'vehicle':
+          // The vehicle registration is stored as "REG - TYPE"
+          match = consumedItem.vehicleRegistration.startsWith(filterValue || '');
+          break;
+        case 'item':
+          match = consumedItem.inventoryItem.id === Number(filterValue);
+          break;
+      }
+      
+      if (match) {
+        reportItems.push({
+          itemName: consumedItem.inventoryItem.item_name,
+          category: consumedItem.inventoryItem.category,
+          quantity: consumedItem.quantity,
+          price: consumedItem.inventoryItem.pmp,
+          totalPrice: consumedItem.quantity * consumedItem.inventoryItem.pmp,
+          unit: consumedItem.inventoryItem.unit,
+          deliveryNoteId: note.id,
+          deliveryNoteDate: note.date,
+          vehicleRegistration: consumedItem.vehicleRegistration,
+          beneficiary: note.beneficiary,
+        });
+      }
+    }
+  }
+
+  const totalConsumptionValue = reportItems.reduce((sum, item) => sum + item.totalPrice, 0);
+
+  let filterDisplayValue = '';
+  if (filterType === 'item' && filterValue) {
+      const item = inventory.find(i => i.id === Number(filterValue));
+      filterDisplayValue = item?.item_name || `ID: ${filterValue}`;
+  } else {
+      filterDisplayValue = filterValue || warehouseName.replace(/-/g, ' ').toUpperCase();
+  }
+
+
+  return {
+    startDate,
+    endDate,
+    filter: {
+        type: filterType,
+        value: filterDisplayValue,
+    },
+    items: reportItems,
+    totalConsumptionValue,
+  };
 }

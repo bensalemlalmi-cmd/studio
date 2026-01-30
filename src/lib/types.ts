@@ -82,3 +82,28 @@ export type PurchaseOrder = {
   date: Date;
   items: PurchaseOrderItem[];
 };
+
+export type ConsumptionReportItem = {
+  itemName: string;
+  category: string;
+  quantity: number;
+  price: number; // pmp at time of consumption
+  totalPrice: number;
+  unit: string;
+  deliveryNoteId: string;
+  deliveryNoteDate: Date;
+  vehicleRegistration?: string;
+  beneficiary: string;
+};
+
+export type Report = {
+  startDate: Date;
+  endDate: Date;
+  warehouseName: string;
+  filter: {
+    type: 'vehicle' | 'item' | 'warehouse';
+    value: string;
+  };
+  items: ConsumptionReportItem[];
+  totalConsumptionValue: number;
+};

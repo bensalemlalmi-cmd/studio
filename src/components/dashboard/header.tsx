@@ -16,12 +16,13 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
   const warehouseUrl = `/warehouse/${storeName.toLowerCase().replace(/ /g, '-')}`;
   const deliveryNoteUrl = `${warehouseUrl}/delivery-note`;
   const purchaseOrderUrl = `${warehouseUrl}/purchase-order`;
+  const historyUrl = `${warehouseUrl}/history`;
 
   const navLinks = [
     { href: warehouseUrl, icon: Package, label: t('sidebar.inventory'), current: pathname === warehouseUrl, adminOnly: false },
     { href: deliveryNoteUrl, icon: FileText, label: t('sidebar.addDeliveryNote'), current: pathname === deliveryNoteUrl, adminOnly: false },
     { href: purchaseOrderUrl, icon: ShoppingCart, label: t('sidebar.addPurchaseOrder'), current: pathname === purchaseOrderUrl, adminOnly: false },
-    { href: '#', icon: History, label: t('sidebar.history'), adminOnly: false },
+    { href: historyUrl, icon: History, label: t('sidebar.history'), current: pathname === historyUrl, adminOnly: false },
     { href: '#', icon: BarChart, label: t('sidebar.statistics'), adminOnly: false },
     { href: '#', icon: FileSearch, label: t('sidebar.searchDeliveryNote'), adminOnly: true },
     { href: '#', icon: FileSearch, label: t('sidebar.searchPurchaseOrder'), adminOnly: true },

@@ -12,6 +12,9 @@ import { Label } from '@/components/ui/label';
 import { Search, ZoomIn, CheckCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { checkLastConsumptionAction } from '@/app/actions';
+import { format } from 'date-fns';
+import { fr } from 'date-fns/locale';
 
 interface ItemSearchProps {
   inventoryItems: InventoryItem[];
@@ -20,7 +23,7 @@ interface ItemSearchProps {
 }
 
 export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
@@ -44,6 +47,9 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
   const handleSelect = (item: InventoryItem) => {
     setSelectedItem(item);
     setSearchTerm('');
+    // Reset state for the new dialog instance
+    setQuantity(1);
+    setVehicleRegistration('');
     setIsDialogOpen(true);
   };
   
@@ -78,6 +84,24 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
     setQuantity(1);
     setVehicleRegistration('');
   }
+
+  const handleVehicleChange = async (newVehicleRegistration: string) => {
+    setVehicleRegistration(newVehicleRegistration);
+
+    if (!selectedItem) return;
+
+    const result = await checkLastConsumptionAction(selectedItem.id, newVehicleRegistration);
+
+    if (result.success && result.lastDate) {
+        const formattedDate = format(new Date(result.lastDate), 'PPP', { locale: language === 'fr' ? fr : undefined });
+        toast({
+            variant: "default",
+            title: t('deliveryNote.consumptionAlertTitle'),
+            description: `${t('deliveryNote.consumptionAlertDesc')} ${formattedDate}.`,
+            duration: 8000,
+        });
+    }
+  };
 
   return (
     <>
@@ -157,7 +181,7 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
                 </div>
                  <div className="space-y-2">
                   <Label htmlFor="vehicle-reg">{t('deliveryNote.vehicleRegistration')}</Label>
-                  <Select onValueChange={setVehicleRegistration} value={vehicleRegistration}>
+                  <Select onValueChange={handleVehicleChange} value={vehicleRegistration}>
                     <SelectTrigger id="vehicle-reg">
                         <SelectValue placeholder={t('deliveryNote.selectVehicle')} />
                     </SelectTrigger>

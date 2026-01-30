@@ -129,6 +129,21 @@ let deliveryNotes: DeliveryNote[] = [];
 let nextDeliveryNoteId = 1;
 
 
+export async function getLastConsumptionDate(itemId: number, vehicleRegistration: string): Promise<Date | null> {
+    // Sort notes by date descending to find the most recent one first
+    const sortedNotes = [...deliveryNotes].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+    for (const note of sortedNotes) {
+        for (const item of note.items) {
+            if (item.inventoryItem.id === itemId && item.vehicleRegistration === vehicleRegistration) {
+                return note.date; // Found the last consumption, return the date
+            }
+        }
+    }
+
+    return null; // No consumption record found
+}
+
 // Data access functions
 export async function getUsers(): Promise<User[]> {
   return users;

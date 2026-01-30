@@ -174,7 +174,9 @@
     "saveError": "فشل حفظ إذن الخروج.",
     "confirmSaveTitle": "تأكيد وحفظ؟",
     "confirmSaveDesc": "سيؤدي هذا الإجراء إلى حفظ إذن الخروج وتحديث مستويات المخزون. لن تتمكن من تعديل هذا الإذن بعد ذلك. هل تريد المتابعة؟",
-    "confirm": "تأكيد"
+    "confirm": "تأكيد",
+    "consumptionAlertTitle": "تنبيه استهلاك",
+    "consumptionAlertDesc": "هذه المركبة استهلكت هذا الصنف آخر مرة بتاريخ"
   },
   "vehicleManagement": {
     "title": "إدارة المركبات",

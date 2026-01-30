@@ -174,7 +174,9 @@
     "saveError": "Échec de l'enregistrement du bon de sortie.",
     "confirmSaveTitle": "Confirmer et Enregistrer ?",
     "confirmSaveDesc": "Cette action enregistrera le bon de sortie et mettra à jour les niveaux de stock. Vous ne pourrez plus modifier ce bon. Continuer ?",
-    "confirm": "Confirmer"
+    "confirm": "Confirmer",
+    "consumptionAlertTitle": "Alerte de Consommation",
+    "consumptionAlertDesc": "Ce véhicule a consommé cet article pour la dernière fois le"
   },
   "vehicleManagement": {
     "title": "Gestion des véhicules",

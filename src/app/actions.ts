@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { createSession, deleteSession } from '@/lib/auth';
-import { getUser, addStore, deleteStore, addUser, deleteUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote } from '@/lib/data';
+import { getUser, addStore, deleteStore, addUser, deleteUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate } from '@/lib/data';
 import { z } from 'zod';
 import { generateItemDescription } from '@/ai/flows/generate-item-description';
 import { revalidatePath } from 'next/cache';
@@ -273,5 +273,14 @@ export async function saveDeliveryNoteAction(data: { noteNumber: string, date: D
         return { success: true };
     } catch (e: any) {
         return { success: false, message: e.message || 'Failed to save delivery note.' };
+    }
+}
+
+export async function checkLastConsumptionAction(itemId: number, vehicleRegistration: string) {
+    try {
+        const lastDate = await getLastConsumptionDate(itemId, vehicleRegistration);
+        return { success: true, lastDate };
+    } catch (e) {
+        return { success: false, message: 'Failed to check consumption history.' };
     }
 }

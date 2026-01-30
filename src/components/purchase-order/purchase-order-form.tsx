@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import type { PurchaseOrder, PurchaseOrderItem, Vehicle } from '@/lib/types';
+import type { PurchaseOrder, PurchaseOrderItem, Unit, Vehicle } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -22,12 +22,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 interface PurchaseOrderFormProps {
   vehicles: Vehicle[];
+  units: Unit[];
   warehouseName: string;
   warehouseId: string;
   noteNumber: string;
 }
 
-export function PurchaseOrderForm({ vehicles, warehouseName, warehouseId, noteNumber }: PurchaseOrderFormProps) {
+export function PurchaseOrderForm({ vehicles, units, warehouseName, warehouseId, noteNumber }: PurchaseOrderFormProps) {
   const { t, language } = useLanguage();
   const { toast } = useToast();
   
@@ -157,7 +158,7 @@ export function PurchaseOrderForm({ vehicles, warehouseName, warehouseId, noteNu
             <CardTitle>{t('purchaseOrder.addedItems')}</CardTitle>
             <CardDescription>{t('purchaseOrder.emptyNote')}</CardDescription>
           </div>
-          <POItemForm onSave={handleSaveItem} vehicles={vehicles}>
+          <POItemForm onSave={handleSaveItem} vehicles={vehicles} units={units}>
             <Button>
               <PlusCircle className="mr-2 h-4 w-4" />
               {t('purchaseOrder.addItem')}
@@ -184,11 +185,11 @@ export function PurchaseOrderForm({ vehicles, warehouseName, warehouseId, noteNu
                         {item.itemName}
                         <p className="text-xs text-muted-foreground">{item.category} / {item.reference}</p>
                     </TableCell>
-                    <TableCell className="text-center">{item.quantity} {t(`units.${item.unit.toLowerCase()}`)}</TableCell>
+                    <TableCell className="text-center">{item.quantity} {item.unit}</TableCell>
                     <TableCell className="text-left">{item.vehicleRegistration}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex gap-1 justify-end">
-                        <POItemForm item={item} onSave={handleSaveItem} vehicles={vehicles}>
+                        <POItemForm item={item} onSave={handleSaveItem} vehicles={vehicles} units={units}>
                           <Button variant="ghost" size="icon"><Edit className="h-4 w-4" /></Button>
                         </POItemForm>
                         <Button variant="ghost" size="icon" className="text-destructive" onClick={() => handleRemoveItem(item.id)}>

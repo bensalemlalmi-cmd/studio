@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { addItemAction, editItemAction, generateDescriptionAction } from '@/app/actions';
-import type { InventoryItem } from '@/lib/types';
+import type { InventoryItem, Unit } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { Sparkles, Camera } from 'lucide-react';
 import React, { useState, useEffect, useRef, useFormStatus } from 'react';
@@ -24,6 +24,7 @@ import {
     DialogTrigger,
   } from '@/components/ui/dialog';
 import { BarcodeScanner } from './barcode-scanner';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 const itemSchema = z.object({
   item_name: z.string().min(1, 'Item name is required'),
@@ -46,6 +47,7 @@ interface ItemFormProps {
   warehouseName: string;
   onFormSubmit: () => void;
   userRole: 'Admin' | 'Employé';
+  units: Unit[];
 }
 
 function SubmitButton({ isEdit }: { isEdit: boolean }) {
@@ -58,7 +60,7 @@ function SubmitButton({ isEdit }: { isEdit: boolean }) {
   );
 }
 
-export function ItemForm({ item, warehouseName, onFormSubmit, userRole }: ItemFormProps) {
+export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units }: ItemFormProps) {
   const { t } = useLanguage();
   const form = useForm<ItemFormValues>({
     resolver: zodResolver(itemSchema),
@@ -226,11 +228,20 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole }: ItemFo
                   name="unit"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{t('itemForm.unitLabel')}</FormLabel>
-                      <FormControl>
-                        <Input placeholder={t('itemForm.unitPlaceholder')} {...field} />
-                      </FormControl>
-                      <FormMessage />
+                        <FormLabel>{t('itemForm.unitLabel')}</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue placeholder={t('itemForm.selectUnit')} />
+                                </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                                {units.map(unit => (
+                                    <SelectItem key={unit.id} value={unit.name}>{unit.name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
                     </FormItem>
                   )}
                 />
@@ -357,9 +368,10 @@ interface ItemFormDialogProps {
     item?: InventoryItem;
     warehouseName: string;
     userRole: 'Admin' | 'Employé';
+    units: Unit[];
 }
 
-export function ItemFormDialog({ children, item, warehouseName, userRole }: ItemFormDialogProps) {
+export function ItemFormDialog({ children, item, warehouseName, userRole, units }: ItemFormDialogProps) {
     const [open, setOpen] = useState(false);
     const { t } = useLanguage();
     return (
@@ -372,7 +384,7 @@ export function ItemFormDialog({ children, item, warehouseName, userRole }: Item
                         {item ? t('itemForm.editDescription') : t('itemForm.addDescription')}
                     </DialogDescription>
                 </DialogHeader>
-                <ItemForm item={item} warehouseName={warehouseName} onFormSubmit={() => setOpen(false)} userRole={userRole} />
+                <ItemForm item={item} warehouseName={warehouseName} onFormSubmit={() => setOpen(false)} userRole={userRole} units={units} />
             </DialogContent>
         </Dialog>
     )

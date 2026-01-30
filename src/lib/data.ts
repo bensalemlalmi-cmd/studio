@@ -1,4 +1,4 @@
-import type { User, Store, InventoryItem, Beneficiary, Vehicle, DeliveryNote, DeliveryNoteItem, Supplier, PurchaseOrder, Report, ConsumptionReportItem } from '@/lib/types';
+import type { User, Store, InventoryItem, Beneficiary, Vehicle, DeliveryNote, DeliveryNoteItem, Supplier, PurchaseOrder, Report, ConsumptionReportItem, Unit } from '@/lib/types';
 import { PlaceHolderImages } from './placeholder-images';
 
 let users: User[] = [
@@ -28,6 +28,14 @@ let suppliers: Supplier[] = [
     { id: 2, name: 'Fournisseur B' },
     { id: 3, name: 'Fournisseur C' },
     { id: 4, name: 'Fournisseur D' },
+];
+
+let units: Unit[] = [
+    { id: 1, name: 'Pièce' },
+    { id: 2, name: 'Kg' },
+    { id: 3, name: 'Litre' },
+    { id: 4, name: 'Mètre' },
+    { id: 5, name: 'Jeu' },
 ];
 
 let inventory: InventoryItem[] = [
@@ -191,6 +199,10 @@ export async function getSuppliers(): Promise<Supplier[]> {
     return suppliers;
 }
 
+export async function getUnits(): Promise<Unit[]> {
+    return units;
+}
+
 export async function getNextDeliveryNoteNumber(): Promise<string> {
     const year = new Date().getFullYear().toString().slice(-2);
     // In a real app, this would be a transaction-safe sequence.
@@ -217,6 +229,13 @@ export async function isVehicleUsed(vehicleId: number): Promise<boolean> {
         }
     }
     return false;
+}
+
+export async function isUnitUsed(unitId: number): Promise<boolean> {
+    const unit = units.find(u => u.id === unitId);
+    if (!unit) return false;
+
+    return inventory.some(item => item.unit === unit.name);
 }
 
 
@@ -342,6 +361,31 @@ export async function deleteSupplier(id: number): Promise<{ success: boolean }> 
     const initialLength = suppliers.length;
     suppliers = suppliers.filter(s => s.id !== id);
     return { success: suppliers.length < initialLength };
+}
+
+export async function addUnit(name: string): Promise<Unit> {
+    const newUnit: Unit = {
+        id: units.length > 0 ? Math.max(...units.map(u => u.id)) + 1 : 1,
+        name,
+    };
+    units.push(newUnit);
+    return newUnit;
+}
+
+export async function deleteUnit(id: number): Promise<{ success: boolean; message?: string }> {
+    const used = await isUnitUsed(id);
+    if (used) {
+        return { success: false, message: 'Cannot delete a unit that is in use by an inventory item.' };
+    }
+
+    const initialLength = units.length;
+    units = units.filter(u => u.id !== id);
+    const success = units.length < initialLength;
+
+    if (!success) {
+        return { success: false, message: 'Unit not found.' };
+    }
+    return { success: true, message: 'Unit deleted successfully!' };
 }
 
 export async function saveDeliveryNote(noteData: DeliveryNote): Promise<DeliveryNote> {

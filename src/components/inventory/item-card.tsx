@@ -1,6 +1,6 @@
 'use client';
 
-import type { InventoryItem } from '@/lib/types';
+import type { InventoryItem, Unit } from '@/lib/types';
 import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -34,9 +34,10 @@ interface ItemCardProps {
   item: InventoryItem;
   warehouseName: string;
   userRole: 'Admin' | 'Employé';
+  units: Unit[];
 }
 
-export function ItemCard({ item, warehouseName, userRole }: ItemCardProps) {
+export function ItemCard({ item, warehouseName, userRole, units }: ItemCardProps) {
   const { t } = useLanguage();
   const isLowStock = item.qty <= item.min_stock;
   const { toast } = useToast();
@@ -94,7 +95,7 @@ export function ItemCard({ item, warehouseName, userRole }: ItemCardProps) {
             <div className="flex items-baseline gap-4">
                 <div>
                     <p className="text-xs text-muted-foreground">{t('warehouse.quantity')}</p>
-                    <p className={`text-lg font-bold ${isLowStock ? 'text-destructive' : 'text-primary'}`}>{item.qty} <span className="text-sm font-normal">{t(`units.${item.unit.toLowerCase()}`)}</span></p>
+                    <p className={`text-lg font-bold ${isLowStock ? 'text-destructive' : 'text-primary'}`}>{item.qty} <span className="text-sm font-normal">{t(`units.${item.unit.toLowerCase()}`, item.unit)}</span></p>
                 </div>
                  <div>
                     <p className="text-xs text-muted-foreground">{t('warehouse.minStock')}</p>
@@ -122,7 +123,7 @@ export function ItemCard({ item, warehouseName, userRole }: ItemCardProps) {
                 </DialogContent>
               </Dialog>
 
-              <ItemFormDialog item={item} warehouseName={warehouseName} userRole={userRole}>
+              <ItemFormDialog item={item} warehouseName={warehouseName} userRole={userRole} units={units}>
                 <Button variant="outline" size="icon">
                   <Edit className="h-4 w-4" />
                   <span className="sr-only">{t('warehouse.editItem')}</span>

@@ -1,6 +1,6 @@
 'use client';
 
-import type { InventoryItem } from '@/lib/types';
+import type { InventoryItem, Unit } from '@/lib/types';
 import { ItemCard } from '@/components/inventory/item-card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -18,9 +18,10 @@ interface InventoryListProps {
   items: InventoryItem[];
   warehouseName: string;
   userRole: 'Admin' | 'Employé';
+  units: Unit[];
 }
 
-export function InventoryList({ items, warehouseName, userRole }: InventoryListProps) {
+export function InventoryList({ items, warehouseName, userRole, units }: InventoryListProps) {
   const { t } = useLanguage();
   const [isClient, setIsClient] = useState(false);
 
@@ -77,7 +78,7 @@ export function InventoryList({ items, warehouseName, userRole }: InventoryListP
                             <AccordionContent>
                                 <div className="grid grid-cols-1 gap-4 px-4 pb-4 pt-2 border-t">
                                     {groupedItems[category].map(item => (
-                                        <ItemCard key={item.id} item={item} warehouseName={warehouseName} userRole={userRole} />
+                                        <ItemCard key={item.id} item={item} warehouseName={warehouseName} userRole={userRole} units={units} />
                                     ))}
                                 </div>
                             </AccordionContent>

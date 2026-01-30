@@ -19,6 +19,11 @@ export type Store = {
   phone?: string;
 };
 
+export type Unit = {
+  id: number;
+  name: string;
+};
+
 export type InventoryItem = {
   id: number;
   item_name: string;

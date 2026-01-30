@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { createSession, deleteSession } from '@/lib/auth';
-import { getUser, addStore, deleteStore, addUser, deleteUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate, addSupplier, deleteSupplier, savePurchaseOrder, getConsumptionReport, getStoreByName } from '@/lib/data';
+import { getUser, addStore, deleteStore, addUser, deleteUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate, addSupplier, deleteSupplier, savePurchaseOrder, getConsumptionReport, getStoreByName, addUnit, deleteUnit } from '@/lib/data';
 import { z } from 'zod';
 import { generateItemDescription } from '@/ai/flows/generate-item-description';
 import { revalidatePath } from 'next/cache';
@@ -296,6 +296,47 @@ export async function deleteVehicleAction(vehicleId: number, warehouseId: string
         return result;
     } catch (e) {
         return { success: false, message: 'Failed to delete vehicle.' };
+    }
+}
+
+// Unit Actions
+const addUnitSchema = z.object({
+  name: z.string().min(1, 'Unit name is required'),
+  warehouseId: z.string().min(1, 'Warehouse ID is required')
+});
+
+export async function addUnitAction(prevState: any, formData: FormData) {
+  const validatedFields = addUnitSchema.safeParse(
+    Object.fromEntries(formData.entries())
+  );
+
+  if (!validatedFields.success) {
+    return {
+      errors: validatedFields.error.flatten().fieldErrors,
+      message: 'Invalid data.',
+    };
+  }
+  
+  try {
+    await addUnit(validatedFields.data.name);
+    revalidatePath(`/warehouse/${validatedFields.data.warehouseId}`, 'page');
+    revalidatePath(`/warehouse/${validatedFields.data.warehouseId}/purchase-order`, 'page');
+    return { success: true, message: 'Unit added successfully!' };
+  } catch (error) {
+    return { success: false, message: 'Failed to add unit.' };
+  }
+}
+
+export async function deleteUnitAction(unitId: number, warehouseId: string) {
+    try {
+        const result = await deleteUnit(unitId);
+         if (result.success) {
+            revalidatePath(`/warehouse/${warehouseId}`, 'page');
+            revalidatePath(`/warehouse/${warehouseId}/purchase-order`, 'page');
+        }
+        return result;
+    } catch (e) {
+        return { success: false, message: 'Failed to delete unit.' };
     }
 }
 

@@ -247,5 +247,17 @@
     "noConsumption": "Aucune consommation trouvée pour les critères sélectionnés.",
     "totalConsumption": "Consommation Totale",
     "printPreview": "Aperçu avant impression du rapport"
+  },
+  "unitManagement": {
+    "title": "Gérer les unités",
+    "description": "Ajouter, modifier ou supprimer les unités de mesure.",
+    "addUnit": "Ajouter une unité",
+    "name": "Nom de l'unité",
+    "namePlaceholder": "ex: Boîte",
+    "deleteTitle": "Supprimer l'unité ?",
+    "deleteDesc": "Êtes-vous sûr de vouloir supprimer l'unité",
+    "noUnits": "Aucune unité trouvée.",
+    "searchPlaceholder": "Rechercher par nom...",
+    "deleteErrorUsed": "Cette unité ne peut pas être supprimée car elle est utilisée par au moins un article."
   }
 }

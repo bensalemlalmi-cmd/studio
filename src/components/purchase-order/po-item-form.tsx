@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { PurchaseOrderItem, Vehicle } from '@/lib/types';
+import type { PurchaseOrderItem, Unit, Vehicle } from '@/lib/types';
 import React, { useEffect } from 'react';
 import { useLanguage } from '@/context/language-provider';
 import {
@@ -35,11 +35,12 @@ type ItemFormValues = z.infer<typeof itemSchema>;
 interface POItemFormProps {
   item?: PurchaseOrderItem;
   vehicles: Vehicle[];
+  units: Unit[];
   onSave: (item: PurchaseOrderItem) => void;
   children: React.ReactNode;
 }
 
-export function POItemForm({ item, vehicles, onSave, children }: POItemFormProps) {
+export function POItemForm({ item, vehicles, units, onSave, children }: POItemFormProps) {
   const { t } = useLanguage();
   const [open, setOpen] = React.useState(false);
   
@@ -153,11 +154,20 @@ export function POItemForm({ item, vehicles, onSave, children }: POItemFormProps
                       name="unit"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>{t('itemForm.unitLabel')}</FormLabel>
-                          <FormControl>
-                            <Input placeholder={t('itemForm.selectUnit')} {...field} />
-                          </FormControl>
-                          <FormMessage />
+                            <FormLabel>{t('itemForm.unitLabel')}</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder={t('itemForm.selectUnit')} />
+                                    </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    {units.map(unit => (
+                                        <SelectItem key={unit.id} value={unit.name}>{unit.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
                         </FormItem>
                       )}
                     />

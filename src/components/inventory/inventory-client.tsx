@@ -1,24 +1,26 @@
 'use client';
 
 import { useState } from 'react';
-import type { InventoryItem, Vehicle } from '@/lib/types';
+import type { InventoryItem, Vehicle, Unit } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { InventoryList } from '@/components/inventory/inventory-list';
 import { ItemFormDialog } from '@/components/inventory/item-form';
 import { Button } from '@/components/ui/button';
-import { Search, PlusCircle, Truck } from 'lucide-react';
+import { Search, PlusCircle, Truck, Ruler } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
 import { VehicleManagementDialog } from '@/components/vehicle/vehicle-management-dialog';
+import { UnitManagementDialog } from './unit-management-dialog';
 
 interface InventoryClientProps {
   initialItems: InventoryItem[];
   warehouseName: string;
   userRole: 'Admin' | 'Employé';
   vehicles: Vehicle[];
+  units: Unit[];
   warehouseId: string;
 }
 
-export function InventoryClient({ initialItems, warehouseName, userRole, vehicles, warehouseId }: InventoryClientProps) {
+export function InventoryClient({ initialItems, warehouseName, userRole, vehicles, units, warehouseId }: InventoryClientProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const { t } = useLanguage();
 
@@ -44,13 +46,19 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
           />
         </div>
         <div className="flex gap-2">
+            <UnitManagementDialog units={units} warehouseId={warehouseId}>
+                <Button variant="outline" className="items-center gap-2">
+                    <Ruler className="h-4 w-4" />
+                    {t('unitManagement.title')}
+                </Button>
+            </UnitManagementDialog>
             <VehicleManagementDialog vehicles={vehicles} warehouseId={warehouseId}>
                 <Button variant="outline" className="items-center gap-2">
                     <Truck className="h-4 w-4" />
                     {t('warehouse.manageVehicles')}
                 </Button>
             </VehicleManagementDialog>
-            <ItemFormDialog warehouseName={warehouseName} userRole={userRole}>
+            <ItemFormDialog warehouseName={warehouseName} userRole={userRole} units={units}>
                 <Button className="items-center gap-2 bg-accent hover:bg-accent/90">
                     <PlusCircle className="h-4 w-4" />
                     {t('warehouse.addItem')}
@@ -60,7 +68,7 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
       </div>
       
       <div className="flex-1 min-h-0">
-        <InventoryList items={filteredItems} warehouseName={warehouseName} userRole={userRole} />
+        <InventoryList items={filteredItems} warehouseName={warehouseName} userRole={userRole} units={units} />
       </div>
     </div>
   );

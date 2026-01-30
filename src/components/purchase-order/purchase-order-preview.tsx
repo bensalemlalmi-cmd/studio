@@ -67,6 +67,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
             border-collapse: collapse; 
             margin-top: 20px; 
             font-size: 14px;
+            border: 1px solid black;
         }
         th, td { 
             border: 1px solid black; 
@@ -142,7 +143,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
                 <p>SUBDIVISION PARC A MATERIEL</p>
             </div>
             <div className="header-ref">
-                <p>N°: __________ /S.T.P/D.K.E.H/{format(note.date, 'yyyy')}</p>
+                <p>N°: __________ /S.F.P.M/D.T.P/{format(note.date, 'yy')}</p>
             </div>
 
             <div className="recipient">

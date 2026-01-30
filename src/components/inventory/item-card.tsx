@@ -29,6 +29,7 @@ import { deleteItemAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useLanguage } from '@/context/language-provider';
 import { ItemDetails } from './item-details';
+import { cn } from '@/lib/utils';
 
 interface ItemCardProps {
   item: InventoryItem;
@@ -60,7 +61,12 @@ export function ItemCard({ item, warehouseName, userRole, units, allItems }: Ite
   };
 
   return (
-    <Card className="overflow-hidden transition-all hover:shadow-md hover:border-primary/50">
+    <Card className={cn(
+      "overflow-hidden transition-all hover:shadow-md",
+      isLowStock
+        ? "border-destructive/40 bg-destructive/5 hover:border-destructive/60"
+        : "hover:border-primary/50"
+    )}>
       <CardContent className="flex gap-4 p-4">
         <div className="relative h-28 w-28 flex-shrink-0">
           <Image

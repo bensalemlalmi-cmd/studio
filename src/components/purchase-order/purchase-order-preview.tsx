@@ -143,7 +143,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
                 <p>MINISTERE DES TRAVAUX PUBLICS</p>
                 <p>DIRECTION DES TRAVAUX PUBLICS</p>
                 <p>DE LA WILAYA DE LAGHOUAT</p>
-                <p>SUBDIVISION DE KSAR EL HIRANE</p>
+                <p>SUBDIVISION PARC A MATERIEL</p>
             </div>
             <div className="header-ref">
                 <p>N°: __________ /S.T.P/D.K.E.H/{format(note.date, 'yyyy')}</p>
@@ -152,8 +152,8 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
             <div className="recipient">
                 <p>LE SUBDIVISIONNAIRE</p>
                 <p>A</p>
-                <p>MONSIEUR: LE CHEF DES LA SUBDIVISION</p>
-                <p>FONCTIONNELLE LAGHOUAT</p>
+                <p>MONSIEUR: LE DIRECTEUR DES TRAVAUX PUBLICS</p>
+                <p>DE LA WILAYA DE LAGHOUAT</p>
             </div>
 
             <div className="title-section">
@@ -188,7 +188,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
                 <div className="footer-left">
                 </div>
                 <div className="footer-right">
-                    <p>KSAR EL HIRANE : {format(note.date, 'yyyy/MM/dd')}</p>
+                    <p>LAGHOUAT : {format(note.date, 'yyyy/MM/dd')}</p>
                     <p className="signature">LE SUBDIVISIONNAIRE</p>
                 </div>
             </div>

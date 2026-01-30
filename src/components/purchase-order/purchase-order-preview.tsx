@@ -87,7 +87,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
             text-align: center;
         }
         .signature { 
-            margin-top: 50px;
+            margin-top: 20px;
         }
         @media print {
             body { -webkit-print-color-adjust: exact; }
@@ -156,9 +156,10 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
                 <p>BON DE COMMANDE N: <span>{note.id}</span></p>
             </div>
 
-            <table className="w-full border-collapse">
+            <table className="w-full border-collapse border border-black">
                 <thead>
                 <tr>
+                    <th className="border border-black p-2 font-bold text-center bg-gray-200" style={{width: '50px'}}>N°</th>
                     <th className="border border-black p-2 font-bold text-center bg-gray-200">Désignation des matériels</th>
                     <th className="border border-black p-2 font-bold text-center bg-gray-200" style={{width: '80px'}}>Unité</th>
                     <th className="border border-black p-2 font-bold text-center bg-gray-200" style={{width: '100px'}}>Quantité</th>
@@ -168,18 +169,11 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
                 <tbody>
                 {note.items.map((item, index) => (
                     <tr key={index}>
+                        <td className="border border-black p-2 text-center">{(index + 1).toString().padStart(2, '0')}</td>
                         <td className="border border-black p-2">{item.itemName} - {item.category}</td>
                         <td className="border border-black p-2" style={{textAlign: 'center'}}>{item.unit}</td>
                         <td className="border border-black p-2" style={{textAlign: 'center'}}>{item.quantity}</td>
                         <td className="border border-black p-2">{item.vehicleRegistration}</td>
-                    </tr>
-                ))}
-                {Array.from({ length: Math.max(0, 15 - note.items.length) }).map((_, index) => (
-                    <tr key={`empty-${index}`}>
-                        <td className="border border-black p-2" style={{height: '2rem'}}>&nbsp;</td>
-                        <td className="border border-black p-2"></td>
-                        <td className="border border-black p-2"></td>
-                        <td className="border border-black p-2"></td>
                     </tr>
                 ))}
                 </tbody>
@@ -187,8 +181,10 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
 
             <div className="footer">
                 <div className="footer-right">
-                    <p>LAGHOUAT : {format(note.date, 'yyyy/MM/dd')}</p>
-                    <p className="signature">LE SUBDIVISIONNAIRE</p>
+                    <p>LAGHOUAT : {format(note.date, 'dd/MM/yyyy')}</p>
+                    <div className="signature">
+                        <p>LE SUBDIVISIONNAIRE</p>
+                    </div>
                 </div>
             </div>
         </div>

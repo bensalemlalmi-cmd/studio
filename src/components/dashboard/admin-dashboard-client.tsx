@@ -41,6 +41,7 @@ import { addStoreAction, deleteStoreAction, addUserAction, deleteUserAction } fr
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
 
 // Add Warehouse Form Component
 function AddWarehouseForm({ setOpen }: { setOpen: (open: boolean) => void }) {
@@ -146,6 +147,11 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
     const { toast } = useToast();
     const [isAddWarehouseOpen, setIsAddWarehouseOpen] = useState(false);
     const [isAddUserOpen, setIsAddUserOpen] = useState(false);
+    const [isClient, setIsClient] = useState(false);
+
+    useEffect(() => {
+      setIsClient(true);
+    }, []);
 
     const handleDeleteStore = async (id: number) => {
         const result = await deleteStoreAction(id);
@@ -164,6 +170,52 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
             toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
         }
     };
+
+    if (!isClient) {
+      return (
+        <div className="flex min-h-screen w-full flex-col bg-muted/40">
+          <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+            <div className="flex items-center gap-2">
+              <Building className="h-6 w-6 text-primary" />
+              <h1 className="text-xl font-bold">DTP Inventory Manager</h1>
+            </div>
+            <div className="ml-auto flex items-center gap-4">
+              <Skeleton className="h-8 w-20" />
+              <Skeleton className="h-10 w-10 rounded-full" />
+            </div>
+          </header>
+          <main className="flex-1 p-4 sm:px-6 sm:py-0">
+            <div className="mb-8">
+              <Skeleton className="h-8 w-1/3" />
+              <Skeleton className="h-4 w-2/3 mt-2" />
+            </div>
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <Card>
+                <CardHeader>
+                  <Skeleton className="h-6 w-3/4" />
+                </CardHeader>
+                <CardContent className="flex flex-col gap-2">
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full mt-2" />
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <Skeleton className="h-6 w-3/4" />
+                  <Skeleton className="h-4 w-1/2 mt-1" />
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3">
+                  <Skeleton className="h-16 w-full" />
+                  <Skeleton className="h-16 w-full" />
+                  <Skeleton className="h-10 w-full mt-2" />
+                </CardContent>
+              </Card>
+            </div>
+          </main>
+        </div>
+      );
+    }
     
     return (
         <div className="flex min-h-screen w-full flex-col bg-muted/40">

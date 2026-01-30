@@ -32,6 +32,8 @@ export function DashboardSidebar({ warehouseName, userRole, units, allItems }: D
   const historyUrl = `${warehouseUrl}/history`;
   const deliveryNoteUrl = `${warehouseUrl}/delivery-note`;
   const purchaseOrderUrl = `${warehouseUrl}/purchase-order`;
+  const searchDeliveryNoteUrl = `${warehouseUrl}/search-delivery-notes`;
+  const searchPurchaseOrderUrl = `${warehouseUrl}/search-purchase-orders`;
 
   const navLinks = [
     { href: statisticsUrl, icon: BarChart3, label: t('sidebar.statistics'), current: pathname === statisticsUrl, adminOnly: true },
@@ -39,8 +41,8 @@ export function DashboardSidebar({ warehouseName, userRole, units, allItems }: D
     { href: historyUrl, icon: History, label: t('sidebar.history'), current: pathname === historyUrl, adminOnly: false },
     { href: deliveryNoteUrl, icon: FileText, label: t('sidebar.addDeliveryNote'), current: pathname === deliveryNoteUrl, adminOnly: false },
     { href: purchaseOrderUrl, icon: ShoppingCart, label: t('sidebar.addPurchaseOrder'), current: pathname === purchaseOrderUrl, adminOnly: false },
-    { href: '#', icon: FileSearch, label: t('sidebar.searchDeliveryNote'), adminOnly: true },
-    { href: '#', icon: FileSearch, label: t('sidebar.searchPurchaseOrder'), adminOnly: true },
+    { href: searchDeliveryNoteUrl, icon: FileSearch, label: t('sidebar.searchDeliveryNote'), current: pathname === searchDeliveryNoteUrl, adminOnly: true },
+    { href: searchPurchaseOrderUrl, icon: FileSearch, label: t('sidebar.searchPurchaseOrder'), current: pathname === searchPurchaseOrderUrl, adminOnly: true },
   ];
 
   const visibleNavLinks = navLinks.filter(link => !link.adminOnly || userRole === 'Admin');

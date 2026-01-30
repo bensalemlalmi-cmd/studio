@@ -65,6 +65,7 @@ export type DeliveryNote = {
   beneficiary: string;
   date: Date;
   items: DeliveryNoteItem[];
+  warehouseId: string;
 };
 
 export type Supplier = {

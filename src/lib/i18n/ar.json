@@ -152,7 +152,7 @@
     "selectBeneficiary": "اختر مستفيدًا",
     "itemSearch": "ابحث عن صنف",
     "itemSearchPlaceholder": "ابحث بالاسم، الفئة، الباركود...",
-    "noResults": "لم يتم العثور على أصناف.",
+    "noResults": "لم يتم العثور على نتائج.",
     "selectAnItem": "اختر صنفًا من القائمة.",
     "addItemToNote": "أضف إلى الإذن",
     "quantity": "الكمية",
@@ -297,5 +297,25 @@
     "pendingOrders": "الطلبات المعلقة",
     "pendingOrders_desc": "أصناف تم طلبها ولم يتم استلامها بعد.",
     "noPendingOrders": "لا توجد طلبات معلقة."
+  },
+  "search": {
+    "deliveryNoteTitle": "بحث في بونات الخروج",
+    "deliveryNoteDesc": "ابحث عن بونات الخروج السابقة لعرضها أو إعادة طباعتها.",
+    "purchaseOrderTitle": "بحث في بونات الطلب",
+    "purchaseOrderDesc": "ابحث عن بونات الطلب السابقة لعرضها أو تعديلها أو إعادة طباعتها.",
+    "searchPlaceholderDN": "ابحث بالرقم، المستفيد، أو المادة...",
+    "searchPlaceholderPO": "ابحث بالرقم أو المادة...",
+    "allBeneficiaries": "جميع المستفيدين",
+    "view": "عرض",
+    "edit": "تعديل",
+    "status": "الحالة",
+    "allStatuses": "جميع الحالات",
+    "statusPending": "معلق",
+    "statusCompleted": "مكتمل",
+    "editPO": "تعديل بون الطلب",
+    "editPODesc": "قم بتغيير المواد أو الكميات في بون الطلب المعلق هذا.",
+    "confirmEditTitle": "تأكيد التعديلات؟",
+    "confirmEditDesc": "هل أنت متأكد من أنك تريد حفظ التغييرات على بون الطلب هذا؟",
+    "editSuccess": "تم تعديل بون الطلب بنجاح!"
   }
 }

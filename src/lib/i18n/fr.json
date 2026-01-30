@@ -152,7 +152,7 @@
     "selectBeneficiary": "Sélectionner un bénéficiaire",
     "itemSearch": "Rechercher un article",
     "itemSearchPlaceholder": "Rechercher par nom, catégorie, code-barres...",
-    "noResults": "Aucun article trouvé.",
+    "noResults": "Aucun résultat trouvé.",
     "selectAnItem": "Sélectionnez un article dans la liste.",
     "addItemToNote": "Ajouter au Bon",
     "quantity": "Quantité",
@@ -297,5 +297,25 @@
     "pendingOrders": "Commandes en Attente",
     "pendingOrders_desc": "Articles commandés non encore reçus.",
     "noPendingOrders": "Aucune commande en attente."
+  },
+  "search": {
+    "deliveryNoteTitle": "Rechercher un Bon de Sortie",
+    "deliveryNoteDesc": "Trouvez d'anciens bons de sortie pour les consulter ou les réimprimer.",
+    "purchaseOrderTitle": "Rechercher un Bon de Commande",
+    "purchaseOrderDesc": "Trouvez d'anciens bons de commande pour les consulter, les modifier ou les réimprimer.",
+    "searchPlaceholderDN": "Rechercher par N°, bénéficiaire, ou article...",
+    "searchPlaceholderPO": "Rechercher par N° ou article...",
+    "allBeneficiaries": "Tous les bénéficiaires",
+    "view": "Consulter",
+    "edit": "Modifier",
+    "status": "Statut",
+    "allStatuses": "Tous les statuts",
+    "statusPending": "En attente",
+    "statusCompleted": "Terminé",
+    "editPO": "Modifier le Bon de Commande",
+    "editPODesc": "Changez les articles ou les quantités sur ce bon de commande en attente.",
+    "confirmEditTitle": "Confirmer les modifications ?",
+    "confirmEditDesc": "Êtes-vous sûr de vouloir enregistrer les modifications apportées à ce bon de commande ?",
+    "editSuccess": "Bon de commande modifié avec succès !"
   }
 }

@@ -25,9 +25,10 @@ interface PurchaseOrderFormProps {
   warehouseName: string;
   warehouseId: string;
   noteNumber: string;
+  existingOrder?: PurchaseOrder | null;
 }
 
-export function PurchaseOrderForm({ units, warehouseName, warehouseId, noteNumber }: PurchaseOrderFormProps) {
+export function PurchaseOrderForm({ units, warehouseName, warehouseId, noteNumber, existingOrder }: PurchaseOrderFormProps) {
   const { t, language } = useLanguage();
   const { toast } = useToast();
   
@@ -38,26 +39,31 @@ export function PurchaseOrderForm({ units, warehouseName, warehouseId, noteNumbe
   const [isClient, setIsClient] = useState(false);
   
   useEffect(() => {
-    setDate(new Date());
     setIsClient(true);
     
-    // Client-side only effect to pre-fill from localStorage
-    const prefillData = localStorage.getItem('po_prefill_items');
-    if (prefillData) {
-        try {
-            const prefillItems: Omit<PurchaseOrderItem, 'id'>[] = JSON.parse(prefillData);
-            const newItems = prefillItems.map((item, index) => ({
-                ...item,
-                id: Date.now() + index, // Ensure unique ID for the form state
-            }));
-            setItems(currentItems => [...currentItems, ...newItems]);
-            localStorage.removeItem('po_prefill_items');
-        } catch (e) {
-            console.error("Failed to parse pre-fill data for PO:", e);
-            localStorage.removeItem('po_prefill_items'); // Clear invalid data
+    if (existingOrder) {
+        setDate(new Date(existingOrder.date));
+        setItems(existingOrder.items);
+    } else {
+        setDate(new Date());
+        // Client-side only effect to pre-fill from localStorage
+        const prefillData = localStorage.getItem('po_prefill_items');
+        if (prefillData) {
+            try {
+                const prefillItems: Omit<PurchaseOrderItem, 'id'>[] = JSON.parse(prefillData);
+                const newItems = prefillItems.map((item, index) => ({
+                    ...item,
+                    id: Date.now() + index, // Ensure unique ID for the form state
+                }));
+                setItems(currentItems => [...currentItems, ...newItems]);
+                localStorage.removeItem('po_prefill_items');
+            } catch (e) {
+                console.error("Failed to parse pre-fill data for PO:", e);
+                localStorage.removeItem('po_prefill_items'); // Clear invalid data
+            }
         }
     }
-  }, []);
+  }, [existingOrder]);
 
   const handleSaveItem = (item: PurchaseOrderItem) => {
     setItems((prevItems) => {
@@ -86,7 +92,7 @@ export function PurchaseOrderForm({ units, warehouseName, warehouseId, noteNumbe
     });
 
     if (result.success) {
-        toast({ title: t('adminDashboard.success'), description: t('purchaseOrder.saveSuccess') });
+        toast({ title: t('adminDashboard.success'), description: existingOrder ? t('search.editSuccess') : t('purchaseOrder.saveSuccess') });
         setSavedNote({ id: noteNumber, date, items });
         setIsPreviewOpen(true);
     } else {
@@ -141,8 +147,8 @@ export function PurchaseOrderForm({ units, warehouseName, warehouseId, noteNumbe
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>{t('purchaseOrder.title')}</CardTitle>
-          <CardDescription>{t('purchaseOrder.description')}</CardDescription>
+          <CardTitle>{existingOrder ? t('search.editPO') : t('purchaseOrder.title')}</CardTitle>
+          <CardDescription>{existingOrder ? t('search.editPODesc') : t('purchaseOrder.description')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -224,13 +230,13 @@ export function PurchaseOrderForm({ units, warehouseName, warehouseId, noteNumbe
             <AlertDialogTrigger asChild>
                 <Button disabled={items.length === 0 || !date}>
                   <Save className="mr-2 h-4 w-4" />
-                  {t('purchaseOrder.saveAndPreview')}
+                  {existingOrder ? t('itemForm.saveChanges') : t('purchaseOrder.saveAndPreview')}
                 </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>{t('purchaseOrder.confirmSaveTitle')}</AlertDialogTitle>
-                    <AlertDialogDescription>{t('purchaseOrder.confirmSaveDesc')}</AlertDialogDescription>
+                    <AlertDialogTitle>{existingOrder ? t('search.confirmEditTitle') : t('purchaseOrder.confirmSaveTitle')}</AlertDialogTitle>
+                    <AlertDialogDescription>{existingOrder ? t('search.confirmEditDesc') : t('purchaseOrder.confirmSaveDesc')}</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>

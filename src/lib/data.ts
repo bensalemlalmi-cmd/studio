@@ -242,6 +242,10 @@ export async function getDeliveryNotes(): Promise<DeliveryNote[]> {
     return deliveryNotes;
 }
 
+export async function getPurchaseOrders(): Promise<PurchaseOrder[]> {
+    return purchaseOrders;
+}
+
 export async function getPendingPurchaseOrders(warehouseId: string): Promise<PurchaseOrder[]> {
     const normalizedId = warehouseId.toLowerCase().replace(/ /g, '-');
     return purchaseOrders.filter(po => po.warehouseId === normalizedId && po.status === 'pending');
@@ -487,13 +491,16 @@ export async function savePurchaseOrder(orderData: Omit<PurchaseOrder, 'status'>
     if (existingOrderIndex > -1) {
         // This case might happen if user saves a pre-filled form again.
         // We'll just update it.
-        purchaseOrders[existingOrderIndex] = orderWithStatus;
+        purchaseOrders[existingOrderIndex] = {
+            ...purchaseOrders[existingOrderIndex],
+            ...orderWithStatus,
+        };
+        return purchaseOrders[existingOrderIndex];
     } else {
         purchaseOrders.push(orderWithStatus);
         nextPurchaseOrderId++;
+        return orderWithStatus;
     }
-    
-    return orderWithStatus;
 }
 
 export async function getConsumptionReport(options: {
@@ -520,12 +527,12 @@ export async function getConsumptionReport(options: {
   });
   
   for (const note of notesInDateRange) {
-    for (const consumedItem of note.items) {
-      // Check if item belongs to the requested warehouse
-      if (consumedItem.inventoryItem.warehouse.toLowerCase().replace(/ /g, '-') !== warehouseName.toLowerCase().replace(/ /g, '-')) {
+    // Check if the note itself belongs to the correct warehouse
+    if (note.warehouseId !== warehouseName) {
         continue;
-      }
+    }
       
+    for (const consumedItem of note.items) {
       let match = false;
       switch (filterType) {
         case 'warehouse':

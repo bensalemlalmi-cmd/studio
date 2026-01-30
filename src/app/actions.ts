@@ -349,11 +349,13 @@ export async function saveDeliveryNoteAction(data: { noteNumber: string, date: D
             date: data.date,
             beneficiary: data.beneficiary,
             items: data.items,
+            warehouseId: data.warehouseId,
         });
         revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}`);
         revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/delivery-note`, 'page');
         revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/history`, 'page');
         revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/statistics`, 'page');
+        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/search-delivery-notes`, 'page');
         return { success: true };
     } catch (e: any) {
         return { success: false, message: e.message || 'Failed to save delivery note.' };
@@ -371,6 +373,7 @@ export async function savePurchaseOrderAction(data: { noteNumber: string, date: 
         });
         revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/purchase-order`, 'page');
         revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/statistics`, 'page');
+        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/search-purchase-orders`, 'page');
         return { success: true };
     } catch (e: any) {
         return { success: false, message: e.message || 'Failed to save purchase order.' };

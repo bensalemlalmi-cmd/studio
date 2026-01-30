@@ -26,8 +26,6 @@ import {
   } from '@/components/ui/dialog';
 import { BarcodeScanner } from './barcode-scanner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
-import { Command, CommandInput, CommandItem, CommandList, CommandEmpty } from '../ui/command';
 
 const createItemSchema = (oldQty: number = 0) => z.object({
   item_name: z.string().min(1, 'Item name is required'),
@@ -248,36 +246,50 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>{t('itemForm.itemNameLabel')}</FormLabel>
-                  <Popover open={isSearchOpen} onOpenChange={setIsSearchOpen}>
-                    <PopoverTrigger asChild>
+                   <div className="relative">
                       <FormControl>
                         <Input 
                             placeholder={t('itemForm.itemNamePlaceholder')} 
                             {...field}
                             readOnly={isStockAdditionMode}
                             onChange={(e) => {
+                                const value = e.target.value;
                                 field.onChange(e);
-                                setItemNameSearch(e.target.value);
+                                setItemNameSearch(value);
+                                if (value && !isStockAdditionMode) {
+                                    setIsSearchOpen(true);
+                                } else {
+                                    setIsSearchOpen(false);
+                                }
+                            }}
+                            onBlur={() => {
+                                setTimeout(() => setIsSearchOpen(false), 150);
+                            }}
+                            onFocus={(e) => {
+                                const value = e.target.value;
+                                if (value && !isStockAdditionMode) {
+                                    setIsSearchOpen(true);
+                                }
                             }}
                             autoComplete="off"
                         />
                       </FormControl>
-                    </PopoverTrigger>
-                    {searchResults.length > 0 && (
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                        <Command>
-                            <CommandList>
-                                <CommandEmpty>{t('deliveryNote.noResults')}</CommandEmpty>
-                                {searchResults.map((res) => (
-                                    <CommandItem key={res.id} onSelect={() => handleSelectExistingItem(res)} value={res.item_name}>
-                                        {res.item_name}
-                                    </CommandItem>
-                                ))}
-                            </CommandList>
-                        </Command>
-                    </PopoverContent>
-                    )}
-                  </Popover>
+                      {isSearchOpen && searchResults.length > 0 && (
+                        <div className="absolute top-full z-10 mt-1 w-full rounded-md border bg-popover text-popover-foreground shadow-lg">
+                            <ul className="max-h-60 overflow-y-auto py-1">
+                            {searchResults.map((res) => (
+                                <li
+                                  key={res.id}
+                                  className="cursor-pointer px-3 py-2 text-sm hover:bg-accent"
+                                  onMouseDown={() => handleSelectExistingItem(res)}
+                                >
+                                {res.item_name}
+                                </li>
+                            ))}
+                            </ul>
+                        </div>
+                      )}
+                    </div>
                   <FormMessage />
                 </FormItem>
               )}
@@ -450,7 +462,7 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
                         <FormLabel>{t('itemForm.notesLabel')}</FormLabel>
                         <Button type="button" size="sm" variant="outline" onClick={handleGenerateDescription} disabled={isAiLoading}>
                             <Sparkles className={`mr-2 h-4 w-4 ${isAiLoading ? 'animate-spin' : ''}`} />
-                            {isAiLoading ? t('itemForm.generating') : t('itemForm.generateWithAI')}
+                            {isAiLoading ? t('itemForm.generating') : t('itemForm.generating')}
                         </Button>
                     </div>
                   <FormControl>
@@ -508,3 +520,5 @@ export function ItemFormDialog({ children, item, warehouseName, userRole, units,
         </Dialog>
     )
 }
+
+    

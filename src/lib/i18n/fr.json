@@ -117,12 +117,13 @@
   },
   "sidebar": {
     "addItem": "Ajouter un article",
-    "inventory": "Inventaire",
+    "inventoryList": "Inventaire",
+    "reports": "Rapports",
+    "history": "Historique",
     "addDeliveryNote": "Ajouter Bon de Sortie",
     "addPurchaseOrder": "Ajouter Bon de Commande",
     "searchDeliveryNote": "Rechercher Bon de Sortie",
     "searchPurchaseOrder": "Rechercher Bon de Commande",
-    "history": "Historique",
     "statistics": "Statistiques"
   },
   "units": {
@@ -246,7 +247,10 @@
     "and": "et le",
     "noConsumption": "Aucune consommation trouvée pour les critères sélectionnés.",
     "totalConsumption": "Consommation Totale",
-    "printPreview": "Aperçu avant impression du rapport"
+    "printPreview": "Aperçu avant impression du rapport",
+    "filterItem": "Article",
+    "filterVehicle": "Véhicule",
+    "filterWarehouse": "Entrepôt"
   },
   "unitManagement": {
     "title": "Gérer les unités",
@@ -259,5 +263,12 @@
     "noUnits": "Aucune unité trouvée.",
     "searchPlaceholder": "Rechercher par nom...",
     "deleteErrorUsed": "Cette unité ne peut pas être supprimée car elle est utilisée par au moins un article."
+  },
+  "history": {
+    "title": "Historique des Mouvements",
+    "description": "Un journal de toutes les entrées et sorties de stock dans cet entrepôt.",
+    "noEvents": "Aucun mouvement de stock n'a encore été enregistré.",
+    "entry": "Entrée",
+    "exit": "Sortie"
   }
 }

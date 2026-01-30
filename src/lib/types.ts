@@ -112,3 +112,10 @@ export type Report = {
   items: ConsumptionReportItem[];
   totalConsumptionValue: number;
 };
+
+export type WarehouseEvent = {
+  date: Date;
+  type: 'Entrée' | 'Sortie';
+  description: string;
+  details: string;
+};

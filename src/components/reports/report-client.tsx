@@ -1,0 +1,227 @@
+'use client';
+
+import React, { useState, useActionState, useEffect } from 'react';
+import { useLanguage } from '@/context/language-provider';
+import { type DateRange } from 'react-day-picker';
+import { addDays, format } from 'date-fns';
+import { fr } from 'date-fns/locale';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Calendar as CalendarIcon, FileText, Printer } from 'lucide-react';
+import type { InventoryItem, Report, Vehicle } from '@/lib/types';
+import { generateConsumptionReportAction } from '@/app/actions';
+import { useToast } from '@/hooks/use-toast';
+import { ReportPreview } from '@/components/reports/report-preview';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+
+interface ReportClientProps {
+    inventoryItems: InventoryItem[];
+    vehicles: Vehicle[];
+    warehouseName: string;
+    warehouseId: string;
+}
+
+export function ReportClient({ inventoryItems, vehicles, warehouseId }: ReportClientProps) {
+    const { t, language } = useLanguage();
+    const { toast } = useToast();
+
+    const [date, setDate] = useState<DateRange | undefined>({
+        from: addDays(new Date(), -30),
+        to: new Date(),
+    });
+    const [filterType, setFilterType] = useState<'warehouse' | 'vehicle' | 'item'>('warehouse');
+    const [filterValue, setFilterValue] = useState<string>('');
+    const [report, setReport] = useState<Report | null>(null);
+    const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+    
+    const [state, formAction] = useActionState(generateConsumptionReportAction, undefined);
+
+    useEffect(() => {
+        if(state?.success) {
+            setReport(state.report);
+        } else if (state?.message) {
+            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: state.message });
+        }
+    }, [state, toast, t]);
+    
+    // Reset filter value when type changes
+    useEffect(() => {
+        setFilterValue('');
+    }, [filterType]);
+    
+    return (
+        <div className="space-y-6">
+            <Card>
+                <CardHeader>
+                    <CardTitle>{t('reports.title')}</CardTitle>
+                    <CardDescription>{t('reports.description')}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <form action={formAction} className="flex flex-col gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                            <div className="space-y-2">
+                                <label className="text-sm font-medium">{t('reports.dateRange')}</label>
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                    <Button
+                                        id="date"
+                                        variant={"outline"}
+                                        className="w-full justify-start text-left font-normal"
+                                    >
+                                        <CalendarIcon className="mr-2 h-4 w-4" />
+                                        {date?.from ? (
+                                        date.to ? (
+                                            <>
+                                            {format(date.from, "LLL dd, y", { locale: language === 'fr' ? fr : undefined })} -{" "}
+                                            {format(date.to, "LLL dd, y", { locale: language === 'fr' ? fr : undefined })}
+                                            </>
+                                        ) : (
+                                            format(date.from, "LLL dd, y", { locale: language === 'fr' ? fr : undefined })
+                                        )
+                                        ) : (
+                                        <span>{t('reports.pickDate')}</span>
+                                        )}
+                                    </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0" align="start">
+                                    <Calendar
+                                        initialFocus
+                                        mode="range"
+                                        defaultMonth={date?.from}
+                                        selected={date}
+                                        onSelect={setDate}
+                                        numberOfMonths={2}
+                                    />
+                                    </PopoverContent>
+                                </Popover>
+                                <input type="hidden" name="startDate" value={date?.from?.toISOString()} />
+                                <input type="hidden" name="endDate" value={date?.to?.toISOString()} />
+                                <input type="hidden" name="warehouseId" value={warehouseId} />
+                            </div>
+                            <div className="space-y-2">
+                                <label htmlFor="filterType" className="text-sm font-medium">{t('reports.filterBy')}</label>
+                                <Select onValueChange={(v) => setFilterType(v as any)} defaultValue={filterType} name="filterType">
+                                    <SelectTrigger id="filterType">
+                                        <SelectValue placeholder={t('reports.selectFilter')} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="warehouse">{t('reports.filterWarehouse')}</SelectItem>
+                                        <SelectItem value="vehicle">{t('reports.filterVehicle')}</SelectItem>
+                                        <SelectItem value="item">{t('reports.filterItem')}</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div className="space-y-2">
+                                {filterType === 'vehicle' && (
+                                    <Select name="filterValue" onValueChange={setFilterValue} value={filterValue}>
+                                        <SelectTrigger><SelectValue placeholder={t('deliveryNote.selectVehicle')} /></SelectTrigger>
+                                        <SelectContent>
+                                            {vehicles.map(v => (
+                                                <SelectItem key={v.id} value={v.registrationNumber}>{v.registrationNumber} ({v.type})</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                )}
+                                {filterType === 'item' && (
+                                    <Select name="filterValue" onValueChange={setFilterValue} value={filterValue}>
+                                        <SelectTrigger><SelectValue placeholder={t('reports.selectItem')} /></SelectTrigger>
+                                        <SelectContent>
+                                            {inventoryItems.map(item => (
+                                                <SelectItem key={item.id} value={String(item.id)}>{item.item_name}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                )}
+                                {filterType === 'warehouse' && (
+                                     <Input name="filterValue" value={warehouseId.replace(/-/g, ' ').toUpperCase()} disabled />
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="flex justify-end">
+                            <Button type="submit">
+                                <FileText className="mr-2 h-4 w-4" />
+                                {t('reports.generateReport')}
+                            </Button>
+                        </div>
+                    </form>
+                </CardContent>
+            </Card>
+
+            {report && (
+                <Card>
+                    <CardHeader className="flex flex-row items-start justify-between">
+                        <div>
+                            <CardTitle>{t('reports.reportTitle')}</CardTitle>
+                            <CardDescription>
+                                {t('reports.reportFor')} {report.filter.value} {t('reports.reportBetween')} {format(report.startDate, 'P')} {t('reports.and')} {format(report.endDate, 'P')}
+                            </CardDescription>
+                        </div>
+                        <Button variant="outline" onClick={() => setIsPreviewOpen(true)}>
+                            <Printer className="mr-2 h-4 w-4" />
+                            {t('deliveryNote.print')}
+                        </Button>
+                    </CardHeader>
+                    <CardContent>
+                        <ScrollArea className="h-[400px]">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>{t('deliveryNote.designation')}</TableHead>
+                                        <TableHead>{t('warehouse.quantity')}</TableHead>
+                                        <TableHead>{t('warehouse.price')} (DA)</TableHead>
+                                        <TableHead>Total (DA)</TableHead>
+                                        <TableHead>{t('deliveryNote.vehicleReg')}</TableHead>
+                                        <TableHead>{t('deliveryNote.beneficiary')}</TableHead>
+                                        <TableHead>Bon N°</TableHead>
+                                        <TableHead>Date Bon</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {report.items.length > 0 ? report.items.map((item, index) => (
+                                        <TableRow key={index}>
+                                            <TableCell>{item.itemName}</TableCell>
+                                            <TableCell>{item.quantity} {item.unit}</TableCell>
+                                            <TableCell>{item.price.toFixed(2)}</TableCell>
+                                            <TableCell>{item.totalPrice.toFixed(2)}</TableCell>
+                                            <TableCell>{item.vehicleRegistration}</TableCell>
+                                            <TableCell>{item.beneficiary}</TableCell>
+                                            <TableCell>{item.deliveryNoteId}</TableCell>
+                                            <TableCell>{format(new Date(item.deliveryNoteDate), 'P')}</TableCell>
+                                        </TableRow>
+                                    )) : (
+                                        <TableRow>
+                                            <TableCell colSpan={8} className="h-24 text-center">{t('reports.noConsumption')}</TableCell>
+                                        </TableRow>
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </ScrollArea>
+                        <div className="flex justify-end mt-4 pt-4 border-t">
+                            <div className="text-right">
+                                <p className="text-muted-foreground">{t('reports.totalConsumption')}</p>
+                                <p className="text-2xl font-bold">{report.totalConsumptionValue.toFixed(2)} DA</p>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
+
+            <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
+                <DialogContent className="max-w-4xl p-0">
+                    <DialogHeader className="p-6 pb-0">
+                        <DialogTitle>{t('reports.printPreview')}</DialogTitle>
+                    </DialogHeader>
+                    {report && <ReportPreview report={report} />}
+                </DialogContent>
+            </Dialog>
+        </div>
+    )
+}

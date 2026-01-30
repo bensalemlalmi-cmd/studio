@@ -1,23 +1,48 @@
-import { getInventoryByWarehouse, getStoreByName, getVehicles } from "@/lib/data";
-import { HistoryClient } from "@/components/history/history-client";
+import { getInventoryByWarehouse, getStoreByName, getDeliveryNotes } from "@/lib/data";
+import { EventHistoryClient } from "@/components/history/event-history-client";
 import { notFound } from "next/navigation";
+import type { DeliveryNoteItem, WarehouseEvent } from "@/lib/types";
 
-export default async function ReportsPage({ params }: { params: { warehouseId: string } }) {
+
+export default async function HistoryPage({ params }: { params: { warehouseId: string } }) {
   const store = await getStoreByName(params.warehouseId);
+  if (!store) notFound();
 
-  if (!store) {
-    notFound();
-  }
+  const inventoryForWarehouse = await getInventoryByWarehouse(params.warehouseId);
+  const allDeliveryNotes = await getDeliveryNotes();
+  
+  const warehouseSlug = store.store_name.toLowerCase().replace(/ /g, '-');
 
-  const inventoryItems = await getInventoryByWarehouse(params.warehouseId);
-  const vehicles = await getVehicles();
+  const events: WarehouseEvent[] = [];
+
+  // "Sortie" events from delivery notes for the current warehouse
+  allDeliveryNotes.forEach(note => {
+    note.items.forEach((item: DeliveryNoteItem) => {
+        if (item.inventoryItem.warehouse.toLowerCase().replace(/ /g, '-') === warehouseSlug) {
+             events.push({
+                date: new Date(note.date),
+                type: 'Sortie',
+                description: `${item.quantity} x ${item.inventoryItem.item_name}`,
+                details: `Bon de Sortie N°: ${note.id} | Bénéficiaire: ${note.beneficiary}`,
+            });
+        }
+    });
+  });
+
+  // "Entrée" events from inventory item creation for the current warehouse
+  inventoryForWarehouse.forEach(item => {
+    events.push({
+      date: new Date(item.entry_date),
+      type: 'Entrée',
+      description: `Article "${item.item_name}" entré en stock`,
+      details: `Fournisseur: ${item.supplier || 'N/A'} | Réf: ${item.ref || 'N/A'}`,
+    });
+  });
+
+  // Sort events by date, most recent first
+  events.sort((a, b) => b.date.getTime() - a.date.getTime());
 
   return (
-    <HistoryClient 
-        inventoryItems={inventoryItems} 
-        vehicles={vehicles} 
-        warehouseName={store.store_name} 
-        warehouseId={params.warehouseId}
-    />
+    <EventHistoryClient events={events} />
   );
 }

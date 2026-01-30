@@ -117,12 +117,13 @@
   },
   "sidebar": {
     "addItem": "إضافة صنف",
-    "inventory": "المخزون",
+    "inventoryList": "المخزون",
+    "reports": "التقارير",
+    "history": "السجل",
     "addDeliveryNote": "إضافة إذن خروج",
     "addPurchaseOrder": "إضافة طلب شراء",
     "searchDeliveryNote": "بحث عن إذن خروج",
     "searchPurchaseOrder": "بحث عن طلب شراء",
-    "history": "السجل",
     "statistics": "الإحصائيات"
   },
   "units": {
@@ -246,7 +247,10 @@
     "and": "و",
     "noConsumption": "لم يتم العثور على أي استهلاك للمعايير المحددة.",
     "totalConsumption": "إجمالي الاستهلاك",
-    "printPreview": "معاينة طباعة التقرير"
+    "printPreview": "معاينة طباعة التقرير",
+    "filterItem": "المادة",
+    "filterVehicle": "المركبة",
+    "filterWarehouse": "المستودع"
   },
   "unitManagement": {
     "title": "إدارة الوحدات",
@@ -259,5 +263,12 @@
     "noUnits": "لم يتم العثور على وحدات.",
     "searchPlaceholder": "ابحث بالاسم...",
     "deleteErrorUsed": "لا يمكن حذف هذه الوحدة لأنها مستخدمة من قبل عنصر واحد على الأقل في المخزون."
+  },
+  "history": {
+    "title": "سجل الحركات",
+    "description": "سجل بجميع إدخالات وإخراجات المخزون في هذا المستودع.",
+    "noEvents": "لم يتم تسجيل أي حركة للمخزون بعد.",
+    "entry": "إدخال",
+    "exit": "إخراج"
   }
 }

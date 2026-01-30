@@ -238,6 +238,10 @@ export async function isUnitUsed(unitId: number): Promise<boolean> {
     return inventory.some(item => item.unit === unit.name);
 }
 
+export async function getDeliveryNotes(): Promise<DeliveryNote[]> {
+    return deliveryNotes;
+}
+
 
 // Data mutation functions (mock implementation)
 export async function addUser(data: Omit<User, 'id'>): Promise<User> {

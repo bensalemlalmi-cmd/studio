@@ -168,7 +168,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
                 <tbody>
                 {note.items.map((item, index) => (
                     <tr key={index}>
-                        <td>{item.itemName}</td>
+                        <td>{`${item.itemName} - ${item.category}`}</td>
                         <td style={{textAlign: 'center'}}>{item.unit}</td>
                         <td style={{textAlign: 'center'}}>{item.quantity}</td>
                         <td>{item.vehicleRegistration}</td>

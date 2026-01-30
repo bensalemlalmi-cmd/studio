@@ -79,7 +79,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
             text-align: center;
         }
         .footer { 
-            margin-top: 30px; 
+            margin-top: 20px; 
             display: flex;
             justify-content: flex-end;
         }
@@ -87,7 +87,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
             text-align: center;
         }
         .signature { 
-            margin-top: 60px;
+            margin-top: 50px;
         }
         @media print {
             body { -webkit-print-color-adjust: exact; }
@@ -168,7 +168,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
                 <tbody>
                 {note.items.map((item, index) => (
                     <tr key={index}>
-                        <td>{`${item.itemName} - ${item.category}`}</td>
+                        <td>{item.itemName}</td>
                         <td style={{textAlign: 'center'}}>{item.unit}</td>
                         <td style={{textAlign: 'center'}}>{item.quantity}</td>
                         <td>{item.vehicleRegistration}</td>

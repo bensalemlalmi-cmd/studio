@@ -22,7 +22,7 @@ export default async function HistoryPage({ params }: { params: { warehouseId: s
              events.push({
                 date: new Date(note.date),
                 type: 'Sortie',
-                description: `${item.quantity} x ${item.inventoryItem.item_name}`,
+                description: `${item.quantity} x ${item.inventoryItem.item_name} (${item.inventoryItem.category})`,
                 details: `Bon de Sortie N°: ${note.id} | Bénéficiaire: ${note.beneficiary}`,
             });
         }
@@ -34,7 +34,7 @@ export default async function HistoryPage({ params }: { params: { warehouseId: s
     events.push({
       date: new Date(item.entry_date),
       type: 'Entrée',
-      description: `Article "${item.item_name}" entré en stock`,
+      description: `Article "${item.item_name}" (${item.category}) entré en stock`,
       details: `Fournisseur: ${item.supplier || 'N/A'} | Réf: ${item.ref || 'N/A'}`,
     });
   });

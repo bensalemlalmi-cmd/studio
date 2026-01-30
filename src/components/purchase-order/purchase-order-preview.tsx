@@ -80,10 +80,10 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
         .footer { 
             margin-top: 20px;
             display: flex;
-            justify-content: flex-end;
+            justify-content: flex-start;
         }
         .footer-content {
-            text-align: right;
+            text-align: left;
         }
         .signature { 
             margin-top: 40px;

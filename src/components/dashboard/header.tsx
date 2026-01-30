@@ -1,10 +1,10 @@
-'use client'; // Added this
+'use client';
 
 import type { User } from '@/lib/types';
 import { UserNav } from '@/components/dashboard/user-nav';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
-import { PanelLeft, Building, Package, BarChart, FileText, ArrowLeft, ShoppingCart, FileSearch, History, FilePieChart } from 'lucide-react';
+import { PanelLeft, Building, FileText, ArrowLeft, ShoppingCart, FileSearch, History, FilePieChart } from 'lucide-react';
 import Link from 'next/link';
 import { LanguageSwitcher } from '../language-switcher';
 import { useLanguage } from '@/context/language-provider';
@@ -20,7 +20,6 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
   const purchaseOrderUrl = `${warehouseUrl}/purchase-order`;
 
   const navLinks = [
-    { href: warehouseUrl, icon: Package, label: t('sidebar.inventoryList'), current: pathname === warehouseUrl, adminOnly: false },
     { href: reportsUrl, icon: FilePieChart, label: t('sidebar.reports'), current: pathname === reportsUrl, adminOnly: false },
     { href: historyUrl, icon: History, label: t('sidebar.history'), current: pathname === historyUrl, adminOnly: false },
     { href: deliveryNoteUrl, icon: FileText, label: t('sidebar.addDeliveryNote'), current: pathname === deliveryNoteUrl, adminOnly: false },
@@ -46,7 +45,7 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
               </SheetHeader>
               <nav className="grid gap-6 text-lg font-medium pt-6">
                 <Link
-                  href="/"
+                  href={warehouseUrl}
                   className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:text-base"
                 >
                   <Building className="h-5 w-5 transition-all group-hover:scale-110" />

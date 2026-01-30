@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Building, Package, History, FilePieChart, FileText, ArrowLeft, PlusCircle, ShoppingCart, FileSearch } from 'lucide-react';
+import { Building, History, FilePieChart, FileText, ArrowLeft, PlusCircle, ShoppingCart, FileSearch } from 'lucide-react';
 import { Button } from '../ui/button';
 import { ItemFormDialog } from '../inventory/item-form';
 import { useLanguage } from '@/context/language-provider';
@@ -32,7 +32,6 @@ export function DashboardSidebar({ warehouseName, userRole, units }: DashboardSi
   const purchaseOrderUrl = `${warehouseUrl}/purchase-order`;
 
   const navLinks = [
-    { href: warehouseUrl, icon: Package, label: t('sidebar.inventoryList'), current: pathname === warehouseUrl, adminOnly: false },
     { href: reportsUrl, icon: FilePieChart, label: t('sidebar.reports'), current: pathname === reportsUrl, adminOnly: false },
     { href: historyUrl, icon: History, label: t('sidebar.history'), current: pathname === historyUrl, adminOnly: false },
     { href: deliveryNoteUrl, icon: FileText, label: t('sidebar.addDeliveryNote'), current: pathname === deliveryNoteUrl, adminOnly: false },
@@ -49,7 +48,7 @@ export function DashboardSidebar({ warehouseName, userRole, units }: DashboardSi
         <TooltipProvider>
           <nav className="flex flex-col items-center gap-4 px-2 py-4">
             <Link
-              href="/"
+              href={warehouseUrl}
               className="group flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:h-8 md:w-8 md:text-base"
             >
               <Building className="h-4 w-4 transition-all group-hover:scale-110" />

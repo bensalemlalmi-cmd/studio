@@ -9,7 +9,6 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { addItemAction, editItemAction, generateDescriptionAction } from '@/app/actions';
 import type { InventoryItem } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -149,14 +148,6 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole }: ItemFo
       });
     }
   };
-
-  const units = [
-    { value: 'Pièce', label: t('units.piece') },
-    { value: 'Kg', label: t('units.kg') },
-    { value: 'Litre', label: t('units.litre') },
-    { value: 'Mètre', label: t('units.meter') },
-    { value: 'Jeu', label: t('units.set') },
-  ];
   
   const isAdmin = userRole === 'Admin';
   
@@ -231,26 +222,17 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole }: ItemFo
                 )}
                 />
                 <FormField
-                control={form.control}
-                name="unit"
-                render={({ field }) => (
+                  control={form.control}
+                  name="unit"
+                  render={({ field }) => (
                     <FormItem>
-                        <FormLabel>{t('itemForm.unitLabel')}</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl>
-                            <SelectTrigger>
-                                <SelectValue placeholder={t('itemForm.selectUnit')} />
-                            </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                                {units.map(unit => (
-                                    <SelectItem key={unit.value} value={unit.value}>{unit.label}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        <FormMessage />
+                      <FormLabel>{t('itemForm.unitLabel')}</FormLabel>
+                      <FormControl>
+                        <Input placeholder={t('itemForm.unitPlaceholder')} {...field} />
+                      </FormControl>
+                      <FormMessage />
                     </FormItem>
-                )}
+                  )}
                 />
             </div>
              <div className="grid grid-cols-2 gap-4">

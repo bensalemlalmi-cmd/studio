@@ -76,7 +76,6 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
   const { t } = useLanguage();
   const [activeItem, setActiveItem] = useState<InventoryItem | null>(item || null);
   const [isStockAdditionMode, setIsStockAdditionMode] = useState(!!item);
-  const [itemNameSearch, setItemNameSearch] = useState(item?.item_name || '');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
@@ -104,6 +103,7 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
     },
   });
   
+  const itemNameSearch = form.watch('item_name');
   const [imagePreview, setImagePreview] = useState<string | null>(item?.image_path || null);
   const [isAiLoading, setIsAiLoading] = useState(false);
 
@@ -165,7 +165,6 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
         image_path: selected.image_path || '',
     });
     setImagePreview(selected.image_path || null);
-    setItemNameSearch(selected.item_name);
     setIsSearchOpen(false);
     toast({
         title: t('itemForm.itemExistsNote'),
@@ -283,18 +282,15 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
                             {...field}
                             readOnly={isStockAdditionMode}
                             onChange={(e) => {
-                                const value = e.target.value;
-                                field.onChange(value);
-                                setItemNameSearch(value);
-                                if (value && !isStockAdditionMode) {
+                                field.onChange(e);
+                                if (e.target.value && !isStockAdditionMode) {
                                     setIsSearchOpen(true);
                                 } else {
                                     setIsSearchOpen(false);
                                 }
                             }}
                             onFocus={(e) => {
-                                const value = e.target.value;
-                                if (value && !isStockAdditionMode) {
+                                if (e.target.value && !isStockAdditionMode) {
                                     setIsSearchOpen(true);
                                 }
                             }}
@@ -554,5 +550,3 @@ export function ItemFormDialog({ children, item, warehouseName, userRole, units,
         </Dialog>
     )
 }
-
-    

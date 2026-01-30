@@ -81,9 +81,6 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
     }, 250);
   };
 
-  const emptyRowCount = Math.max(0, 15 - note.items.length);
-  const zLineSvg = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cline x1='0' y1='0' x2='100%25' y2='0' stroke='black' stroke-width='1.5' /%3E%3Cline x1='100%25' y1='0' x2='0' y2='100%25' stroke='black' stroke-width='1.5' /%3E%3Cline x1='0' y1='100%25' x2='100%25' y2='100%25' stroke='black' stroke-width='1.5' /%3E%3C/svg%3E")`;
-
   return (
     <div className="p-6">
         <div id="print-area" className="bg-white text-black text-sm p-8 rounded shadow-lg max-h-[70vh] overflow-y-auto">
@@ -119,28 +116,6 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
                     <td className="border border-gray-300 p-2">{item.vehicleRegistration}</td>
                     </tr>
                 ))}
-                {emptyRowCount > 0 && (
-                    <tr className="h-0">
-                        <td
-                            colSpan={3}
-                            rowSpan={emptyRowCount}
-                            className="p-0 align-top border-l border-r border-b border-gray-300"
-                            style={{
-                                backgroundImage: zLineSvg,
-                                backgroundRepeat: 'no-repeat',
-                                backgroundPosition: 'center',
-                                backgroundSize: '100% 100%',
-                            }}
-                        >
-                            {/* These divs are just to maintain row structure and horizontal borders */}
-                            {Array.from({ length: emptyRowCount }).map((_, index) => (
-                                <div key={index} className="h-8 border-t border-gray-300">&nbsp;</div>
-                            ))}
-                        </td>
-                    </tr>
-                )}
-                {/* Filler rows for rowspan to work correctly in all browsers */}
-                {emptyRowCount > 1 && Array.from({ length: emptyRowCount - 1 }).map((_, i) => <tr key={`filler-${i}`} className="hidden"></tr>)}
                 </tbody>
             </table>
 

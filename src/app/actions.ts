@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { createSession, deleteSession } from '@/lib/auth';
-import { getUser, addStore, deleteStore, addUser, deleteUser, editUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate, addSupplier, deleteSupplier, savePurchaseOrder, getConsumptionReport, getStoreByName, addUnit, deleteUnit } from '@/lib/data';
+import { getUser, addStore, deleteStore, addUser, deleteUser, editUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate, addSupplier, deleteSupplier, savePurchaseOrder, getConsumptionReport, getStoreByName, addUnit, deleteUnit, addMultipleInventoryItems } from '@/lib/data';
 import { z } from 'zod';
 import { generateItemDescription } from '@/ai/flows/generate-item-description';
 import { revalidatePath } from 'next/cache';
@@ -75,6 +75,42 @@ export async function addItemAction(data: any) {
         return { success: false, message: 'Failed to add item.' };
     }
 }
+
+export async function importItemsAction(items: any[], warehouseName: string) {
+    if (!items || items.length === 0) {
+        return { success: false, message: 'No items to import.' };
+    }
+    
+    // Basic validation on the received data
+    const validatedItems = items.map(item => ({
+        item_name: String(item.item_name || ''),
+        category: String(item.category || 'Non catégorisé'),
+        ref: String(item.ref || ''),
+        barcode: String(item.barcode || `BC${Date.now()}`),
+        qty: Number(item.qty || 0),
+        pmp: Number(item.pmp || 0),
+        supplier: String(item.supplier || ''),
+        min_stock: Number(item.min_stock || 10),
+        unit: String(item.unit || 'Pièce'),
+        notes: String(item.notes || ''),
+        image_path: String(item.image_path || ''),
+        image_hint: String(item.image_hint || ''),
+    })).filter(item => item.item_name); // Filter out items without a name
+
+    if (validatedItems.length === 0) {
+        return { success: false, message: 'No valid items found in the file.' };
+    }
+    
+    try {
+        await addMultipleInventoryItems(validatedItems, warehouseName);
+        revalidatePath(`/warehouse/${warehouseName.toLowerCase().replace(/ /g, '-')}`);
+        revalidatePath(`/warehouse/${warehouseName.toLowerCase().replace(/ /g, '-')}/statistics`);
+        return { success: true, message: `${validatedItems.length} articles ont été ajoutés avec succès.` };
+    } catch (e) {
+        return { success: false, message: 'Failed to import items.' };
+    }
+}
+
 
 export async function editItemAction(id: number, data: Partial<InventoryItem> & { new_stock_price?: number }) {
     try {

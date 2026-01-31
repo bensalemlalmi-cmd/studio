@@ -321,5 +321,26 @@
     "confirmEditTitle": "Confirmer les modifications ?",
     "confirmEditDesc": "Êtes-vous sûr de vouloir enregistrer les modifications apportées à ce bon de commande ?",
     "editSuccess": "Bon de commande modifié avec succès !"
+  },
+  "import": {
+    "button": "Importer depuis Excel",
+    "title": "Importer des articles depuis un fichier",
+    "description": "Téléchargez un fichier .xlsx, .xls ou .csv pour ajouter plusieurs articles à la fois.",
+    "dropzone": "Faites glisser votre fichier ici, ou cliquez pour sélectionner",
+    "fileTypes": "Fichiers supportés: .xlsx, .xls, .csv",
+    "parsing": "Analyse du fichier en cours...",
+    "step2Title": "Étape 2: Prévisualisation des données",
+    "step2Description": "Veuillez vérifier les données avant d'importer. Seules les 10 premières lignes sont affichées.",
+    "confirmButton": "Confirmer l'importation",
+    "importingButton": "Importation en cours...",
+    "success_title": "Importation réussie",
+    "error_title": "Échec de l'importation",
+    "fileError": "Fichier invalide. Veuillez téléverser un fichier .xlsx, .xls ou .csv.",
+    "parseError": "Une erreur est survenue lors de l'analyse du fichier. Vérifiez le format.",
+    "fileReadError": "Une erreur est survenue lors de la lecture du fichier.",
+    "noValidItems": "Aucun article valide trouvé dans le fichier. Assurez-vous que la colonne 'item_name' est remplie.",
+    "instructions_title": "Instructions",
+    "instructions_desc": "Votre fichier doit contenir une ligne d'en-tête. Les colonnes requises sont:",
+    "missingHeaders": "Les en-têtes de colonne requis suivants sont manquants :"
   }
 }

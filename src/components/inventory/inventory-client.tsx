@@ -6,11 +6,12 @@ import { Input } from '@/components/ui/input';
 import { InventoryList } from '@/components/inventory/inventory-list';
 import { ItemFormDialog } from '@/components/inventory/item-form';
 import { Button } from '@/components/ui/button';
-import { Search, PlusCircle, Truck, Ruler, AlertTriangle } from 'lucide-react';
+import { Search, PlusCircle, Truck, Ruler, AlertTriangle, FileUp } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
 import { VehicleManagementDialog } from '@/components/vehicle/vehicle-management-dialog';
 import { UnitManagementDialog } from '../inventory/unit-management-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ImportDialog } from './import-dialog';
 
 interface InventoryClientProps {
   initialItems: InventoryItem[];
@@ -104,6 +105,7 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
                     {t('warehouse.manageVehicles')}
                 </Button>
             </VehicleManagementDialog>
+            <ImportDialog warehouseName={warehouseName} onImportSuccess={() => {}} />
             <ItemFormDialog warehouseName={warehouseName} userRole={userRole} units={units} allItems={initialItems}>
                 <Button className="items-center gap-2 bg-accent hover:bg-accent/90">
                     <PlusCircle className="h-4 w-4" />

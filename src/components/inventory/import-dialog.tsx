@@ -1,0 +1,247 @@
+'use client';
+
+import React, { useState, useCallback } from 'react';
+import * as xlsx from 'xlsx';
+import { useLanguage } from '@/context/language-provider';
+import { useToast } from '@/hooks/use-toast';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { FileUp, UploadCloud, Loader2, CheckCircle, Info } from 'lucide-react';
+import type { InventoryItem } from '@/lib/types';
+import { importItemsAction } from '@/app/actions';
+
+type ParsedItem = Omit<InventoryItem, 'id' | 'entry_date' | 'warehouse'>;
+
+interface ImportDialogProps {
+    warehouseName: string;
+    onImportSuccess: () => void;
+}
+
+export function ImportDialog({ warehouseName, onImportSuccess }: ImportDialogProps) {
+    const { t } = useLanguage();
+    const { toast } = useToast();
+    const [open, setOpen] = useState(false);
+    const [step, setStep] = useState(1);
+    const [parsedData, setParsedData] = useState<ParsedItem[]>([]);
+    const [fileName, setFileName] = useState('');
+    const [error, setError] = useState<string | null>(null);
+    const [isParsing, setIsParsing] = useState(false);
+    const [isImporting, setIsImporting] = useState(false);
+
+    const resetState = () => {
+        setStep(1);
+        setParsedData([]);
+        setFileName('');
+        setError(null);
+        setIsParsing(false);
+        setIsImporting(false);
+    };
+
+    const handleFile = useCallback((file: File) => {
+        if (!file) return;
+
+        if (!file.name.endsWith('.xlsx') && !file.name.endsWith('.xls') && !file.name.endsWith('.csv')) {
+            setError(t('import.fileError'));
+            return;
+        }
+
+        setIsParsing(true);
+        setError(null);
+        setFileName(file.name);
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const data = e.target?.result;
+                const workbook = xlsx.read(data, { type: 'binary' });
+                const sheetName = workbook.SheetNames[0];
+                const worksheet = workbook.Sheets[sheetName];
+                const json = xlsx.utils.sheet_to_json(worksheet) as any[];
+
+                const requiredHeaders = ['item_name', 'category', 'qty', 'pmp', 'unit', 'min_stock'];
+                const fileHeaders = Object.keys(json[0] || {}).map(h => h.trim().toLowerCase());
+                const missingHeaders = requiredHeaders.filter(h => !fileHeaders.includes(h));
+
+                if (missingHeaders.length > 0) {
+                     throw new Error(`${t('import.missingHeaders')} ${missingHeaders.join(', ')}`);
+                }
+
+                const mappedData: ParsedItem[] = json.map(row => ({
+                    item_name: String(row.item_name || ''),
+                    category: String(row.category || 'Non catégorisé'),
+                    ref: String(row.ref || ''),
+                    barcode: String(row.barcode || `BC${Date.now()}${Math.random()}`),
+                    qty: Number(row.qty || 0),
+                    pmp: Number(row.pmp || 0),
+                    supplier: String(row.supplier || ''),
+                    min_stock: Number(row.min_stock || 10),
+                    unit: String(row.unit || 'Pièce'),
+                    notes: String(row.notes || ''),
+                    image_path: String(row.image_path || ''),
+                    image_hint: String(row.image_hint || '')
+                })).filter(item => item.item_name);
+
+                if (mappedData.length === 0) {
+                    throw new Error(t('import.noValidItems'));
+                }
+                
+                setParsedData(mappedData);
+                setStep(2);
+            } catch (err: any) {
+                setError(err.message || t('import.parseError'));
+            } finally {
+                setIsParsing(false);
+            }
+        };
+        reader.onerror = () => {
+             setError(t('import.fileReadError'));
+             setIsParsing(false);
+        }
+        reader.readAsBinaryString(file);
+    }, [t]);
+
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files) {
+            handleFile(e.target.files[0]);
+        }
+    };
+    
+    const handleDragOver = (e: React.DragEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+    };
+
+    const handleDrop = (e: React.DragEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+            handleFile(e.dataTransfer.files[0]);
+        }
+    };
+
+    const handleConfirmImport = async () => {
+        setIsImporting(true);
+        const result = await importItemsAction(parsedData, warehouseName);
+        setIsImporting(false);
+
+        if (result.success) {
+            toast({
+                title: t('import.success_title'),
+                description: result.message,
+            });
+            onImportSuccess();
+            setOpen(false);
+        } else {
+            toast({
+                variant: 'destructive',
+                title: t('import.error_title'),
+                description: result.message,
+            });
+        }
+    };
+
+    const headers = ['item_name', 'category', 'qty', 'pmp', 'unit', 'min_stock', 'supplier', 'barcode'];
+    const requiredHeaders = ['item_name', 'category', 'qty', 'pmp', 'unit', 'min_stock'];
+
+    return (
+        <Dialog open={open} onOpenChange={(isOpen) => {
+            setOpen(isOpen);
+            if (!isOpen) {
+                resetState();
+            }
+        }}>
+            <DialogTrigger asChild>
+                <Button variant="outline">
+                    <FileUp className="mr-2 h-4 w-4" />
+                    {t('import.button')}
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-4xl">
+                <DialogHeader>
+                    <DialogTitle>{t('import.title')}</DialogTitle>
+                    <DialogDescription>{t('import.description')}</DialogDescription>
+                </DialogHeader>
+
+                {step === 1 && (
+                    <div className="py-8">
+                         <div 
+                            className="flex flex-col items-center justify-center w-full p-8 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50"
+                            onDragOver={handleDragOver}
+                            onDrop={handleDrop}
+                            onClick={() => document.getElementById('file-upload')?.click()}
+                        >
+                            {isParsing ? (
+                                <>
+                                    <Loader2 className="h-10 w-10 text-primary animate-spin" />
+                                    <p className="mt-4 text-sm text-muted-foreground">{t('import.parsing')}</p>
+                                </>
+                            ) : (
+                                <>
+                                    <UploadCloud className="h-10 w-10 text-muted-foreground" />
+                                    <p className="mt-4 text-sm text-muted-foreground">{t('import.dropzone')}</p>
+                                    <p className="text-xs text-muted-foreground">{t('import.fileTypes')}</p>
+                                </>
+                            )}
+                        </div>
+                        <Input id="file-upload" type="file" className="hidden" onChange={handleFileChange} accept=".xlsx, .xls, .csv" />
+
+                        {error && (
+                            <Alert variant="destructive" className="mt-4">
+                                <AlertTitle>{t('import.error_title')}</AlertTitle>
+                                <AlertDescription>{error}</AlertDescription>
+                            </Alert>
+                        )}
+                        <Alert className="mt-4">
+                            <Info className="h-4 w-4" />
+                            <AlertTitle>{t('import.instructions_title')}</AlertTitle>
+                            <AlertDescription>
+                                {t('import.instructions_desc')}
+                                <code className="block bg-muted p-2 rounded-md text-xs mt-2 font-mono">{requiredHeaders.join(', ')}</code>
+                            </AlertDescription>
+                        </Alert>
+                    </div>
+                )}
+
+                {step === 2 && (
+                    <div>
+                        <h3 className="text-lg font-semibold">{t('import.step2Title')}</h3>
+                        <p className="text-sm text-muted-foreground mb-4">{t('import.step2Description')}</p>
+                        
+                        <ScrollArea className="h-64 w-full border rounded-md">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        {headers.map(h => <TableHead key={h}>{h}</TableHead>)}
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {parsedData.slice(0, 10).map((item, index) => (
+                                        <TableRow key={index}>
+                                            {headers.map(h => <TableCell key={h}>{(item as any)[h]}</TableCell>)}
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </ScrollArea>
+
+                        <DialogFooter className="mt-6">
+                            <Button variant="outline" onClick={resetState}>{t('warehouse.cancel')}</Button>
+                            <Button onClick={handleConfirmImport} disabled={isImporting}>
+                                {isImporting ? (
+                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                ) : (
+                                    <CheckCircle className="mr-2 h-4 w-4" />
+                                )}
+                                {isImporting ? t('import.importingButton') : `${t('import.confirmButton')} (${parsedData.length})`}
+                            </Button>
+                        </DialogFooter>
+                    </div>
+                )}
+            </DialogContent>
+        </Dialog>
+    );
+}

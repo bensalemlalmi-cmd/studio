@@ -352,6 +352,25 @@ export async function addInventoryItem(item: Omit<InventoryItem, 'id' | 'entry_d
     return newItem;
 }
 
+export async function addMultipleInventoryItems(items: Omit<InventoryItem, 'id' | 'entry_date' | 'warehouse'>[], warehouseName: string): Promise<InventoryItem[]> {
+    const newItems: InventoryItem[] = [];
+    let currentMaxId = inventory.length > 0 ? Math.max(...inventory.map(i => i.id)) : 0;
+
+    for (const item of items) {
+        currentMaxId++;
+        const newItem: InventoryItem = {
+            ...item,
+            id: currentMaxId,
+            entry_date: new Date().toISOString(),
+            warehouse: warehouseName,
+        };
+        inventory.push(newItem);
+        newItems.push(newItem);
+    }
+
+    return newItems;
+}
+
 export async function updateInventoryItem(id: number, data: Partial<InventoryItem> & { new_stock_price?: number }): Promise<InventoryItem | null> {
     const itemIndex = inventory.findIndex(i => i.id === id);
     if (itemIndex > -1) {

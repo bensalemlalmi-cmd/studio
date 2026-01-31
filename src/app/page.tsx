@@ -12,8 +12,7 @@ export default async function Home() {
   };
 
   const stores = await getStores();
-  const allUsers = await getUsers();
-  const users = allUsers.filter(u => u.id !== sessionUser.id);
+  const users = await getUsers();
 
   return (
     <AdminDashboardClient sessionUser={sessionUser} stores={stores} users={users} />

@@ -374,7 +374,7 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
                     </div>
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0" disabled={user.id === sessionUser.id}>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
                             <span className="sr-only">Open menu</span>
                             <MoreHorizontal className="h-4 w-4" />
                         </Button>
@@ -383,8 +383,8 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
                             <DropdownMenuLabel>{t('adminDashboard.actions')}</DropdownMenuLabel>
                             <DropdownMenuItem onSelect={() => setEditingUser(user)}>{t('adminDashboard.editUser')}</DropdownMenuItem>
                             <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                    <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive focus:text-destructive-foreground focus:bg-destructive">{t('adminDashboard.deleteUser')}</DropdownMenuItem>
+                                <AlertDialogTrigger asChild disabled={user.id === sessionUser.id}>
+                                    <DropdownMenuItem onSelect={(e) => e.preventDefault()} disabled={user.id === sessionUser.id} className="text-destructive focus:text-destructive-foreground focus:bg-destructive">{t('adminDashboard.deleteUser')}</DropdownMenuItem>
                                 </AlertDialogTrigger>
                                 <AlertDialogContent>
                                     <AlertDialogHeader>

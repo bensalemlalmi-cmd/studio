@@ -340,7 +340,9 @@
     "fileReadError": "Une erreur est survenue lors de la lecture du fichier.",
     "noValidItems": "Aucun article valide trouvé dans le fichier. Assurez-vous que la colonne 'item_name' est remplie.",
     "instructions_title": "Instructions",
-    "instructions_desc": "Votre fichier doit contenir une ligne d'en-tête. Les colonnes requises sont:",
+    "instructions_desc_template": "Pour éviter les erreurs, téléchargez notre modèle Excel, remplissez-le avec vos données, puis téléversez-le.",
+    "downloadTemplate": "Télécharger le modèle",
+    "requiredHeaders_desc": "Les colonnes obligatoires sont :",
     "missingHeaders": "Les en-têtes de colonne requis suivants sont manquants :"
   }
 }

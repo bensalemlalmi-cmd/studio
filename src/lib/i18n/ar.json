@@ -340,7 +340,9 @@
     "fileReadError": "حدث خطأ أثناء قراءة الملف.",
     "noValidItems": "لم يتم العثور على أصناف صالحة في الملف. تأكد من أن عمود 'item_name' مملوء.",
     "instructions_title": "تعليمات",
-    "instructions_desc": "يجب أن يحتوي ملفك على صف ترويسة. الأعمدة المطلوبة هي:",
+    "instructions_desc_template": "لتجنب الأخطاء، قم بتنزيل قالب Excel الخاص بنا، املأه ببياناتك، ثم قم بتحميله.",
+    "downloadTemplate": "تنزيل القالب",
+    "requiredHeaders_desc": "الأعمدة الإلزامية هي:",
     "missingHeaders": "ترويسات الأعمدة المطلوبة التالية مفقودة:"
   }
 }

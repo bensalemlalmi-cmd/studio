@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { FileUp, UploadCloud, Loader2, CheckCircle, Info } from 'lucide-react';
+import { FileUp, UploadCloud, Loader2, CheckCircle, Info, Download } from 'lucide-react';
 import type { InventoryItem } from '@/lib/types';
 import { importItemsAction } from '@/app/actions';
 
@@ -144,6 +144,44 @@ export function ImportDialog({ warehouseName, onImportSuccess }: ImportDialogPro
         }
     };
 
+    const handleDownloadTemplate = () => {
+        const exampleData = [
+            {
+                item_name: "Filtre à air",
+                category: "Filtres",
+                ref: "LAISSER VIDE (auto)",
+                barcode: "LAISSER VIDE (auto)",
+                qty: 50,
+                pmp: 850.50,
+                supplier: "Fournisseur A",
+                min_stock: 10,
+                unit: "Pièce",
+                notes: "Filtre à air pour modèle XYZ",
+                image_path: "",
+                image_hint: ""
+            },
+            {
+                item_name: "Huile Moteur 10W40",
+                category: "Lubrifiants",
+                ref: "LAISSER VIDE (auto)",
+                barcode: "LAISSER VIDE (auto)",
+                qty: 100,
+                pmp: 3200.00,
+                supplier: "Fournisseur B",
+                min_stock: 20,
+                unit: "Litre",
+                notes: "Huile semi-synthétique pour moteurs essence",
+                image_path: "",
+                image_hint: ""
+            }
+        ];
+
+        const ws = xlsx.utils.json_to_sheet(exampleData);
+        const wb = xlsx.utils.book_new();
+        xlsx.utils.book_append_sheet(wb, ws, "Articles");
+        xlsx.writeFile(wb, "template_import_articles.xlsx");
+    };
+
     const headers = ['item_name', 'category', 'qty', 'pmp', 'unit', 'min_stock', 'supplier', 'barcode'];
     const requiredHeaders = ['item_name', 'category', 'qty', 'pmp', 'unit', 'min_stock'];
 
@@ -199,7 +237,12 @@ export function ImportDialog({ warehouseName, onImportSuccess }: ImportDialogPro
                             <Info className="h-4 w-4" />
                             <AlertTitle>{t('import.instructions_title')}</AlertTitle>
                             <AlertDescription>
-                                {t('import.instructions_desc')}
+                                <p>{t('import.instructions_desc_template')}</p>
+                                <Button variant="link" onClick={handleDownloadTemplate} className="p-0 h-auto font-semibold text-base mt-2 mb-2">
+                                    <Download className="mr-2 h-4 w-4" />
+                                    {t('import.downloadTemplate')}
+                                </Button>
+                                <p className="text-xs">{t('import.requiredHeaders_desc')}</p>
                                 <code className="block bg-muted p-2 rounded-md text-xs mt-2 font-mono">{requiredHeaders.join(', ')}</code>
                             </AlertDescription>
                         </Alert>

@@ -1,26 +1,24 @@
 
 import { getDeliveryNotes, getBeneficiaries, getStoreByName } from "@/lib/data";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { SearchDeliveryNotesClient } from "@/components/search/search-delivery-notes-client";
-import type { User } from "@/lib/types";
+import { getSession } from "@/lib/auth";
 
 export default async function SearchDeliveryNotesPage({ params }: { params: { warehouseId: string } }) {
+  const session = await getSession();
+  if (!session) {
+    redirect('/login');
+  }
+
+  // This page is for Admins only.
+  if (session.user.role !== 'Admin') {
+      const warehouseUrl = `/warehouse/${params.warehouseId}`;
+      redirect(warehouseUrl);
+  }
+
   const store = await getStoreByName(params.warehouseId);
   if (!store) {
     notFound();
-  }
-
-  // Bypassing auth for debugging.
-  // In a real app, this would come from getSession()
-   const sessionUser: Omit<User, 'password'> = {
-      id: 1,
-      username: 'admin',
-      role: 'Admin',
-  };
-
-  if (sessionUser.role !== 'Admin') {
-      // Or redirect to a 'not authorized' page
-      notFound();
   }
 
   const allDeliveryNotes = await getDeliveryNotes();

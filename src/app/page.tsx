@@ -1,20 +1,22 @@
 import { getStores, getUsers } from '@/lib/data';
 import { AdminDashboardClient } from '@/components/dashboard/admin-dashboard-client';
 import type { User } from '@/lib/types';
+import { getSession } from '@/lib/auth';
+import { redirect } from 'next/navigation';
 
 export default async function Home() {
-  // Bypassing auth for debugging.
-  // We'll use a mock admin user to render the dashboard.
-  const sessionUser: Omit<User, 'password'> = {
-      id: 1,
-      username: 'admin',
-      role: 'Admin',
-  };
+  const session = await getSession();
+
+  // This page is for Admins only. Middleware should handle most of this.
+  if (!session || session.user.role !== 'Admin') {
+    // The middleware will redirect non-admins or unauthenticated users.
+    redirect('/login');
+  }
 
   const stores = await getStores();
   const users = await getUsers();
 
   return (
-    <AdminDashboardClient sessionUser={sessionUser} stores={stores} users={users} />
+    <AdminDashboardClient sessionUser={session.user} stores={stores} users={users} />
   );
 }

@@ -31,16 +31,19 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
   const searchPurchaseOrderUrl = `${warehouseUrl}/search-purchase-orders`;
 
   const navLinks = [
-    { href: statisticsUrl, icon: BarChart3, label: t('sidebar.statistics'), current: pathname === statisticsUrl, adminOnly: true },
-    { href: reportsUrl, icon: FilePieChart, label: t('sidebar.reports'), current: pathname === reportsUrl, adminOnly: false },
-    { href: historyUrl, icon: History, label: t('sidebar.history'), current: pathname === historyUrl, adminOnly: false },
-    { href: deliveryNoteUrl, icon: FileText, label: t('sidebar.addDeliveryNote'), current: pathname === deliveryNoteUrl, adminOnly: false },
-    { href: purchaseOrderUrl, icon: ShoppingCart, label: t('sidebar.addPurchaseOrder'), current: pathname === purchaseOrderUrl, adminOnly: false },
-    { href: searchDeliveryNoteUrl, icon: FileSearch, label: t('sidebar.searchDeliveryNote'), current: pathname === searchDeliveryNoteUrl, adminOnly: true },
-    { href: searchPurchaseOrderUrl, icon: FileSearch, label: t('sidebar.searchPurchaseOrder'), current: pathname === searchPurchaseOrderUrl, adminOnly: true },
-  ];
+    { href: statisticsUrl, icon: BarChart3, label: t('sidebar.statistics'), role: 'Admin' },
+    { href: reportsUrl, icon: FilePieChart, label: t('sidebar.reports') },
+    { href: historyUrl, icon: History, label: t('sidebar.history') },
+    { href: deliveryNoteUrl, icon: FileText, label: t('sidebar.addDeliveryNote'), role: 'Employé' },
+    { href: purchaseOrderUrl, icon: ShoppingCart, label: t('sidebar.addPurchaseOrder') },
+    { href: searchDeliveryNoteUrl, icon: FileSearch, label: t('sidebar.searchDeliveryNote'), role: 'Admin' },
+    { href: searchPurchaseOrderUrl, icon: FileSearch, label: t('sidebar.searchPurchaseOrder'), role: 'Admin' },
+  ].map(link => ({...link, current: pathname === link.href}));
 
-  const visibleNavLinks = navLinks.filter(link => !link.adminOnly || user.role === 'Admin');
+  const visibleNavLinks = navLinks.filter(link => {
+    if (!link.role) return true; // Show if no specific role is required
+    return link.role === user.role; // Show if user role matches
+  });
 
   if (!isClient) {
     return (

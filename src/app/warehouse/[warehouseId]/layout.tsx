@@ -3,26 +3,24 @@ import { getStoreByName, getUnits, getInventoryByWarehouse } from '@/lib/data';
 import { DashboardSidebar } from '@/components/dashboard/sidebar';
 import { DashboardHeader } from '@/components/dashboard/header';
 import type { User, InventoryItem } from '@/lib/types';
+import { getSession } from '@/lib/auth';
+import { redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 
 export default async function WarehouseLayout({ 
     children, 
     params 
 }: PropsWithChildren<{ params: { warehouseId: string } }>) {
-  // Bypassing auth for debugging.
-  // We'll use a mock admin user to ensure all permissions are granted.
-  const sessionUser: Omit<User, 'password'> = {
-    id: 1,
-    username: 'admin',
-    role: 'Admin',
-  };
+  
+  const session = await getSession();
+  if (!session) {
+    redirect('/login');
+  }
+  const sessionUser = session.user;
 
   const store = await getStoreByName(params.warehouseId);
   if (!store) {
-    return (
-        <div className="flex h-screen w-full items-center justify-center">
-            Warehouse not found.
-        </div>
-    )
+    notFound();
   }
   
   const units = await getUnits();

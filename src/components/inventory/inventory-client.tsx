@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import type { InventoryItem, Vehicle, Unit } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { InventoryList } from '@/components/inventory/inventory-list';
@@ -27,6 +28,7 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
   const { t } = useLanguage();
   const [isClient, setIsClient] = useState(false);
   const [showLowStockOnly, setShowLowStockOnly] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     setIsClient(true);
@@ -105,7 +107,7 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
                     {t('warehouse.manageVehicles')}
                 </Button>
             </VehicleManagementDialog>
-            <ImportDialog warehouseName={warehouseName} onImportSuccess={() => {}} />
+            <ImportDialog warehouseName={warehouseName} onImportSuccess={() => router.refresh()} />
             <ItemFormDialog warehouseName={warehouseName} userRole={userRole} units={units} allItems={initialItems}>
                 <Button className="items-center gap-2 bg-accent hover:bg-accent/90">
                     <PlusCircle className="h-4 w-4" />

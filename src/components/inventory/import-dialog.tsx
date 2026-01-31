@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useCallback } from 'react';
-import * as xlsx from 'xlsx';
 import { useLanguage } from '@/context/language-provider';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
@@ -54,8 +53,9 @@ export function ImportDialog({ warehouseName, onImportSuccess }: ImportDialogPro
         setFileName(file.name);
 
         const reader = new FileReader();
-        reader.onload = (e) => {
+        reader.onload = async (e) => {
             try {
+                const xlsx = await import('xlsx');
                 const data = e.target?.result;
                 const workbook = xlsx.read(data, { type: 'binary' });
                 const sheetName = workbook.SheetNames[0];
@@ -144,7 +144,8 @@ export function ImportDialog({ warehouseName, onImportSuccess }: ImportDialogPro
         }
     };
 
-    const handleDownloadTemplate = () => {
+    const handleDownloadTemplate = async () => {
+        const xlsx = await import('xlsx');
         const exampleData = [
             {
                 item_name: "Filtre à air",

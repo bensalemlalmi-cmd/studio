@@ -39,8 +39,17 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
         .footer { margin-top: 50px; display: flex; justify-content: space-between; }
         .signature { text-align: center; width: 45%; }
         .signature p { margin-top: 40px; border-top: 1px dotted black; padding-top: 5px; }
-        #empty-rows-body { position: relative; }
-        .z-line { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; background: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none'/%3e%3cline stroke='black' stroke-width='1' stroke-dasharray='none' stroke-linecap='square' x1='0' y1='0' x2='100%25' y2='100%25'/%3e%3c/svg%3e"); }
+        .z-lined-body { position: relative; }
+        .z-lined-body::after {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          pointer-events: none;
+          background: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none'/%3e%3cline stroke='black' stroke-width='1' stroke-dasharray='none' stroke-linecap='square' x1='0' y1='0' x2='100%25' y2='100%25'/%3e%3c/svg%3e");
+        }
         @media print {
             body { -webkit-print-color-adjust: exact; }
             #print-button { display: none; }
@@ -108,8 +117,8 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
                 <thead>
                 <tr className="bg-gray-200">
                     <th className="border border-gray-300 p-2 font-bold">Désignation des Articles</th>
-                    <th className="border border-gray-300 p-2 font-bold w-24 text-center">Quantité</th>
-                    <th className="border border-gray-300 p-2 font-bold w-48">Immatriculation du véhicule</th>
+                    <th className="border border-gray-300 p-2 font-bold w-[120px] text-center">Quantité</th>
+                    <th className="border border-gray-300 p-2 font-bold w-[200px]">Immatriculation du véhicule</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -121,18 +130,17 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
                     </tr>
                 ))}
                 </tbody>
-                 <tbody id="empty-rows-body" className="relative">
-                    {emptyRowsCount > 0 && (
-                        <div className="z-line pointer-events-none"></div>
-                    )}
-                    {Array.from({ length: emptyRowsCount }).map((_, index) => (
-                        <tr key={`empty-${index}`} aria-hidden="true">
-                            <td className="border border-gray-300 p-2">&nbsp;</td>
-                            <td className="border border-gray-300 p-2">&nbsp;</td>
-                            <td className="border border-gray-300 p-2">&nbsp;</td>
-                        </tr>
-                    ))}
-                </tbody>
+                {emptyRowsCount > 0 && (
+                  <tbody className="z-lined-body">
+                      {Array.from({ length: emptyRowsCount }).map((_, index) => (
+                          <tr key={`empty-${index}`} aria-hidden="true">
+                              <td className="border border-gray-300 p-2">&nbsp;</td>
+                              <td className="border border-gray-300 p-2">&nbsp;</td>
+                              <td className="border border-gray-300 p-2">&nbsp;</td>
+                          </tr>
+                      ))}
+                  </tbody>
+                )}
             </table>
 
             <div className="flex justify-between items-end mt-8">

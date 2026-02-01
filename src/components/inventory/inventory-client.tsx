@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import type { InventoryItem, Vehicle, Unit } from '@/lib/types';
 import { Input } from '@/components/ui/input';
@@ -26,7 +26,12 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
   const [searchTerm, setSearchTerm] = useState('');
   const { t } = useLanguage();
   const [showLowStockOnly, setShowLowStockOnly] = useState(false);
+  const [isClient, setIsClient] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const baseFilteredItems = initialItems.filter(item =>
     item.item_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -63,25 +68,23 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
               {t('warehouse.lowStockFilter')}
             </Button>
             
-            <div hidden={userRole !== 'Admin'}>
+            {isClient && userRole === 'Admin' && (
+              <>
                 <UnitManagementDialog units={units} warehouseId={warehouseId}>
                     <Button variant="outline" className="items-center gap-2">
                         <Ruler className="h-4 w-4" />
                         {t('unitManagement.title')}
                     </Button>
                 </UnitManagementDialog>
-            </div>
-             <div hidden={userRole !== 'Admin'}>
                 <VehicleManagementDialog vehicles={vehicles} warehouseId={warehouseId}>
                     <Button variant="outline" className="items-center gap-2">
                         <Truck className="h-4 w-4" />
                         {t('warehouse.manageVehicles')}
                     </Button>
                 </VehicleManagementDialog>
-            </div>
-            <div hidden={userRole !== 'Admin'}>
                 <ImportDialog warehouseName={warehouseName} onImportSuccess={() => router.refresh()} />
-            </div>
+              </>
+            )}
             
             <ItemFormDialog warehouseName={warehouseName} userRole={userRole} units={units} allItems={initialItems}>
                 <Button className="items-center gap-2 bg-accent hover:bg-accent/90">

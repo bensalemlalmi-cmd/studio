@@ -7,7 +7,7 @@ import { Building, History, FilePieChart, FileText, ArrowLeft, PlusCircle, Shopp
 import { Button } from '../ui/button';
 import { ItemFormDialog } from '../inventory/item-form';
 import { useLanguage } from '@/context/language-provider';
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import type { Unit, InventoryItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -21,6 +21,11 @@ interface DashboardSidebarProps {
 export function DashboardSidebar({ warehouseName, userRole, units, allItems }: DashboardSidebarProps) {
   const { t } = useLanguage();
   const pathname = usePathname();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const warehouseUrl = `/warehouse/${warehouseName.toLowerCase().replace(/ /g, '-')}`;
   const statisticsUrl = `${warehouseUrl}/statistics`;
@@ -63,9 +68,12 @@ export function DashboardSidebar({ warehouseName, userRole, units, allItems }: D
               </TooltipTrigger>
               <TooltipContent side="right">{t('sidebar.addItem')}</TooltipContent>
             </Tooltip>
-            {navLinks.map((link) => {
+            {isClient && navLinks.map((link) => {
+                if (link.role && link.role !== userRole) {
+                  return null;
+                }
                 return (
-                    <div key={link.href} hidden={link.role && link.role !== userRole}>
+                    <div key={link.href}>
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <Link
@@ -85,22 +93,24 @@ export function DashboardSidebar({ warehouseName, userRole, units, allItems }: D
                 )
             })}
           </nav>
-          <div className="mt-auto" hidden={userRole !== 'Admin'}>
-              <nav className="flex flex-col items-center gap-4 px-2 py-4">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Link
-                      href="/"
-                      className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8"
-                    >
-                      <ArrowLeft className="h-5 w-5" />
-                      <span className="sr-only">{t('warehouse.backToAdmin')}</span>
-                    </Link>
-                  </TooltipTrigger>
-                  <TooltipContent side="right">{t('warehouse.backToAdmin')}</TooltipContent>
-                </Tooltip>
-              </nav>
-          </div>
+          {isClient && userRole === 'Admin' && (
+            <div className="mt-auto">
+                <nav className="flex flex-col items-center gap-4 px-2 py-4">
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Link
+                        href="/"
+                        className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8"
+                      >
+                        <ArrowLeft className="h-5 w-5" />
+                        <span className="sr-only">{t('warehouse.backToAdmin')}</span>
+                      </Link>
+                    </TooltipTrigger>
+                    <TooltipContent side="right">{t('warehouse.backToAdmin')}</TooltipContent>
+                  </Tooltip>
+                </nav>
+            </div>
+          )}
         </TooltipProvider>
     </aside>
   );

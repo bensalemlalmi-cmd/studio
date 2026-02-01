@@ -10,10 +10,16 @@ import { LanguageSwitcher } from '../language-switcher';
 import { useLanguage } from '@/context/language-provider';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import React, { useState, useEffect } from 'react';
 
 export function DashboardHeader({ user, storeName }: { user: Omit<User, 'password'>, storeName: string }) {
   const { t } = useLanguage();
   const pathname = usePathname();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const warehouseUrl = `/warehouse/${storeName.toLowerCase().replace(/ /g, '-')}`;
   const statisticsUrl = `${warehouseUrl}/statistics`;
@@ -55,9 +61,12 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
                   <Building className="h-5 w-5 transition-all group-hover:scale-110" />
                   <span className="sr-only">DTP Inventory</span>
                 </Link>
-                {navLinks.map((link) => {
+                {isClient && navLinks.map((link) => {
+                    if (link.role && link.role !== user.role) {
+                        return null;
+                    }
                     return (
-                        <div key={link.href} hidden={link.role && link.role !== user.role}>
+                        <div key={link.href}>
                             <Link
                                 href={link.href}
                                 className={cn(
@@ -71,12 +80,14 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
                         </div>
                     )
                 })}
-                <div hidden={user.role !== 'Admin'}>
-                    <Link href="/" className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
-                        <ArrowLeft className="h-5 w-5" />
-                        {t('warehouse.backToAdmin')}
-                    </Link>
-                </div>
+                {isClient && user.role === 'Admin' && (
+                    <div>
+                        <Link href="/" className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
+                            <ArrowLeft className="h-5 w-5" />
+                            {t('warehouse.backToAdmin')}
+                        </Link>
+                    </div>
+                )}
               </nav>
             </SheetContent>
           </Sheet>

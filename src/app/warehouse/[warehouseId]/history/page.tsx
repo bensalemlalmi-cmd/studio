@@ -53,7 +53,7 @@ export default async function HistoryPage({ params }: { params: { warehouseId: s
             date: new Date(count.date),
             type: 'Ajustement',
             description: `Ajustement d'inventaire N°: ${count.id}`,
-            details: `${count.items.length} article(s) ajusté(s).`,
+            details: `${count.items?.length || 0} article(s) ajusté(s).`,
         });
     }
   });

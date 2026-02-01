@@ -54,8 +54,8 @@ export function InventoryCountPreview({ report }: { report: InventoryCountReport
             <div id="print-area-inventory-count" className="bg-white text-black text-sm p-8 rounded shadow-lg max-h-[70vh] overflow-y-auto">
                 <div className="header">
                     <h1>{t('inventoryCount.previewTitle')}</h1>
-                    <p>{t('inventoryCount.previewWarehouse')}: ${report.warehouseName}</p>
-                    <p>{t('inventoryCount.previewDate')}: ${format(report.date, 'dd/MM/yyyy')}</p>
+                    <p>{t('inventoryCount.previewWarehouse')}: {report.warehouseName}</p>
+                    <p>{t('inventoryCount.previewDate')}: {format(report.date, 'dd/MM/yyyy')}</p>
                 </div>
 
                 <table className="w-full border-collapse border border-gray-400">
@@ -71,15 +71,15 @@ export function InventoryCountPreview({ report }: { report: InventoryCountReport
                     <tbody>
                         {itemsWithDifference.length > 0 ? itemsWithDifference.map((item, index) => (
                             <tr key={index}>
-                                <td>${item.name}</td>
-                                <td class="center">${item.unit}</td>
-                                <td class="center">${item.systemQty}</td>
-                                <td class="center bold">${item.countedQty}</td>
-                                <td class="center bold">${item.difference > 0 ? `+${item.difference}` : item.difference}</td>
+                                <td>{item.name}</td>
+                                <td className="center">{item.unit}</td>
+                                <td className="center">{item.systemQty}</td>
+                                <td className="center bold">{item.countedQty}</td>
+                                <td className="center bold">{item.difference > 0 ? `+${item.difference}` : item.difference}</td>
                             </tr>
                         )) : (
                             <tr>
-                                <td colSpan="5" class="center">{t('inventoryCount.previewNoDifference')}</td>
+                                <td colSpan={5} className="center">{t('inventoryCount.previewNoDifference')}</td>
                             </tr>
                         )}
                     </tbody>

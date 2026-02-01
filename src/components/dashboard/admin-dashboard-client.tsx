@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { Building } from 'lucide-react';
 import { UserNav } from '@/components/dashboard/user-nav';
 import type { Store, User } from '@/lib/types';
@@ -36,19 +35,24 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
 
             <div className="border bg-card text-card-foreground shadow-sm rounded-lg p-6">
                 <h3 className="font-semibold mb-4">{t('adminDashboard.manageWarehouses')}</h3>
-                <div className="flex flex-col items-start gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {stores.map(store => (
-                        <Link
+                        <a
                             key={store.id}
                             href={`/warehouse/${store.store_name.toLowerCase().replace(/ /g, '-')}`}
-                            className="text-primary underline-offset-4 hover:underline"
-                            prefetch={false}
+                            className="block p-4 border rounded-lg hover:bg-accent hover:text-accent-foreground transition-colors no-underline"
                         >
-                            Accéder à {store.store_name}
-                        </Link>
+                           <div className="flex items-center gap-3">
+                                <div className="p-2 bg-primary/10 rounded-md">
+                                    <Building className="h-5 w-5 text-primary" />
+                                </div>
+                                <span className="font-semibold text-card-foreground">{store.store_name}</span>
+                            </div>
+                            <p className="text-sm text-muted-foreground mt-2">Accéder au magasin</p>
+                        </a>
                     ))}
                     {stores.length === 0 && (
-                        <p className="text-sm text-muted-foreground">Aucun entrepôt trouvé.</p>
+                        <p className="text-sm text-muted-foreground col-span-full">Aucun entrepôt trouvé.</p>
                     )}
                 </div>
             </div>

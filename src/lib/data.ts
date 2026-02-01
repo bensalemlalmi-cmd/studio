@@ -567,6 +567,31 @@ export async function updateDeliveryNote(id: string, noteData: Omit<DeliveryNote
     }
 }
 
+export async function cancelDeliveryNote(noteId: string): Promise<{ success: boolean; message?: string }> {
+    const noteIndex = db.deliveryNotes.findIndex(note => note.id === noteId);
+    if (noteIndex === -1) {
+        return { success: false, message: 'Bon de sortie non trouvé.' };
+    }
+
+    const noteToCancel = db.deliveryNotes[noteIndex];
+
+    // Restore stock quantities
+    for (const item of noteToCancel.items) {
+        const inventoryItem = db.inventory.find(i => i.id === item.inventoryItem.id);
+        if (inventoryItem) {
+            inventoryItem.qty += item.quantity;
+        } else {
+            // This should ideally not happen if data is consistent.
+            console.warn(`Item with ID ${item.inventoryItem.id} not found in inventory while cancelling delivery note ${noteId}. Stock not restored for this item.`);
+        }
+    }
+
+    // Remove the delivery note
+    db.deliveryNotes.splice(noteIndex, 1);
+
+    return { success: true };
+}
+
 
 export async function savePurchaseOrder(orderData: Partial<PurchaseOrder>): Promise<PurchaseOrder> {
     // If ID exists and is in the DB, it's an update. Otherwise, it's a creation.
@@ -677,3 +702,5 @@ export async function getConsumptionReport(options: {
     totalConsumptionValue,
   };
 }
+
+    

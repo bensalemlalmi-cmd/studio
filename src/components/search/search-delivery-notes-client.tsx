@@ -9,11 +9,14 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Search, Eye, Edit } from 'lucide-react';
+import { Search, Eye, Edit, Ban } from 'lucide-react';
 import type { DeliveryNote, Beneficiary } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { format } from 'date-fns';
 import { DeliveryNotePreview } from '../delivery-note/delivery-note-preview';
+import { useToast } from '@/hooks/use-toast';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { cancelDeliveryNoteAction } from '@/app/actions';
 
 interface SearchDeliveryNotesClientProps {
   initialNotes: DeliveryNote[];
@@ -24,6 +27,7 @@ interface SearchDeliveryNotesClientProps {
 export function SearchDeliveryNotesClient({ initialNotes, beneficiaries, warehouseId }: SearchDeliveryNotesClientProps) {
   const { t } = useLanguage();
   const router = useRouter();
+  const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [beneficiaryFilter, setBeneficiaryFilter] = useState('all');
   const [selectedNote, setSelectedNote] = useState<DeliveryNote | null>(null);
@@ -49,6 +53,22 @@ export function SearchDeliveryNotesClient({ initialNotes, beneficiaries, warehou
 
   const handleEdit = (noteId: string) => {
     router.push(`/warehouse/${warehouseId}/delivery-note?id=${noteId}`);
+  };
+
+  const handleCancel = async (noteId: string) => {
+    const result = await cancelDeliveryNoteAction(noteId, warehouseId);
+    if (result.success) {
+      toast({
+        title: t('adminDashboard.success'),
+        description: result.message,
+      });
+    } else {
+      toast({
+        variant: 'destructive',
+        title: t('adminDashboard.error'),
+        description: result.message,
+      });
+    }
   };
 
   return (
@@ -113,6 +133,24 @@ export function SearchDeliveryNotesClient({ initialNotes, beneficiaries, warehou
                                     <Edit className="mr-2 h-4 w-4" />
                                     {t('search.edit')}
                                 </Button>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="destructive" size="sm">
+                                            <Ban className="mr-2 h-4 w-4" />
+                                            {t('search.cancelDN')}
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>{t('search.cancelDNTitle')}</AlertDialogTitle>
+                                            <AlertDialogDescription>{t('search.cancelDNDesc')} <strong>{note.id}</strong>?</AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
+                                            <AlertDialogAction onClick={() => handleCancel(note.id)}>{t('search.confirmCancel')}</AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
                             </div>
                             </TableCell>
                         </TableRow>
@@ -141,3 +179,5 @@ export function SearchDeliveryNotesClient({ initialNotes, beneficiaries, warehou
     </Dialog>
   );
 }
+
+    

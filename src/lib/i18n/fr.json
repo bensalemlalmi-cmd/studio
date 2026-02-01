@@ -324,7 +324,11 @@
     "confirmEditDesc": "Êtes-vous sûr de vouloir enregistrer les modifications apportées à ce bon de commande ?",
     "editSuccess": "Bon de commande modifié avec succès !",
     "editDN": "Modifier le Bon de Sortie",
-    "editDNDesc": "Mettez à jour les informations de ce bon de sortie."
+    "editDNDesc": "Mettez à jour les informations de ce bon de sortie.",
+    "cancelDN": "Annuler",
+    "cancelDNTitle": "Annuler le bon de sortie ?",
+    "cancelDNDesc": "Cette action est irréversible. Elle supprimera le bon de sortie et réintégrera les articles dans le stock. Êtes-vous sûr de vouloir annuler le bon",
+    "confirmCancel": "Confirmer l'annulation"
   },
   "import": {
     "button": "Importer depuis Excel",
@@ -350,3 +354,5 @@
     "missingHeaders": "Les en-têtes de colonne requis suivants sont manquants :"
   }
 }
+
+    

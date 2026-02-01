@@ -3,7 +3,7 @@
 
 import { redirect } from 'next/navigation';
 import { createSession, deleteSession } from '@/lib/auth';
-import { getUser, addStore, deleteStore, addUser, deleteUser, editUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate, addSupplier, deleteSupplier, savePurchaseOrder, getConsumptionReport, getStoreByName, addUnit, deleteUnit, addMultipleInventoryItems, updateDeliveryNote } from '@/lib/data';
+import { getUser, addStore, deleteStore, addUser, deleteUser, editUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate, addSupplier, deleteSupplier, savePurchaseOrder, getConsumptionReport, getStoreByName, addUnit, deleteUnit, addMultipleInventoryItems, updateDeliveryNote, cancelDeliveryNote } from '@/lib/data';
 import { z } from 'zod';
 import { generateItemDescription } from '@/ai/flows/generate-item-description';
 import { revalidatePath } from 'next/cache';
@@ -441,6 +441,22 @@ export async function editDeliveryNoteAction(data: { noteId: string } & Omit<Del
     }
 }
 
+export async function cancelDeliveryNoteAction(noteId: string, warehouseId: string): Promise<{success: boolean, message: string}> {
+    try {
+        const result = await cancelDeliveryNote(noteId);
+        if (result.success) {
+            revalidatePath(`/warehouse/${warehouseId}/search-delivery-notes`, 'page');
+            revalidatePath(`/warehouse/${warehouseId}`, 'page');
+            revalidatePath(`/warehouse/${warehouseId}/history`, 'page');
+            revalidatePath(`/warehouse/${warehouseId}/statistics`, 'page');
+            return { success: true, message: 'Bon de sortie annulé avec succès. Le stock a été mis à jour.' };
+        }
+        return { success: false, message: result.message || 'Échec de l\'annulation du bon de sortie.'};
+    } catch (e: any) {
+        return { success: false, message: e.message || 'Échec de l\'annulation du bon de sortie.' };
+    }
+}
+
 
 // Purchase Order Actions
 export async function savePurchaseOrderAction(data: Partial<PurchaseOrder>): Promise<{success: boolean, message: string, note?: PurchaseOrder}> {
@@ -510,3 +526,5 @@ export async function generateConsumptionReportAction(prevState: any, formData: 
         return { success: false, message: 'La génération du rapport a échoué.' };
     }
 }
+
+    

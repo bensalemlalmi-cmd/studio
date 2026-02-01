@@ -32,16 +32,20 @@ export function ReportClient({ inventoryItems, vehicles, beneficiaries, warehous
     const { t, language } = useLanguage();
     const { toast } = useToast();
 
-    const [date, setDate] = useState<DateRange | undefined>({
-        from: addDays(new Date(), -30),
-        to: new Date(),
-    });
+    const [date, setDate] = useState<DateRange | undefined>();
     const [filterType, setFilterType] = useState<'warehouse' | 'vehicle' | 'item' | 'beneficiary'>('warehouse');
     const [filterValue, setFilterValue] = useState<string>('');
     const [report, setReport] = useState<Report | null>(null);
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     
     const [state, formAction] = useActionState(generateConsumptionReportAction, undefined);
+    
+    useEffect(() => {
+        setDate({
+            from: addDays(new Date(), -30),
+            to: new Date(),
+        })
+    }, []);
 
     useEffect(() => {
         if(state?.success) {
@@ -74,6 +78,7 @@ export function ReportClient({ inventoryItems, vehicles, beneficiaries, warehous
                                         id="date"
                                         variant={"outline"}
                                         className="w-full justify-start text-left font-normal"
+                                        disabled={!date}
                                     >
                                         <CalendarIcon className="mr-2 h-4 w-4" />
                                         {date?.from ? (

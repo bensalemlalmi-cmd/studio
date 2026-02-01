@@ -19,11 +19,10 @@ export default async function WarehouseInventoryPage({ params }: { params: { war
   const vehicles = await getVehicles();
   const units = await getUnits();
 
-  // Diagnostic step: Force employee role
   return <InventoryClient 
     initialItems={inventoryItems} 
     warehouseName={store.store_name} 
-    userRole="Employé" 
+    userRole={session.user.role} 
     vehicles={vehicles} 
     units={units}
     warehouseId={params.warehouseId} 

@@ -180,6 +180,7 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
                                         <a
                                             href={`/warehouse/${store.store_name.toLowerCase().replace(/ /g, '-')}`}
                                             className="block p-4 border rounded-lg hover:bg-accent hover:text-accent-foreground transition-colors no-underline h-full"
+                                            prefetch={false}
                                         >
                                            <div className="flex items-center gap-3">
                                                 <div className="p-2 bg-primary/10 rounded-md">
@@ -252,38 +253,27 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
                                             <TableCell>{user.role}</TableCell>
                                             <TableCell>{user.warehouse || 'N/A'}</TableCell>
                                             <TableCell className="text-right">
-                                                 <Dialog open={editUserDialogOpen && selectedUser?.id === user.id} onOpenChange={(open) => { if(!open) { setEditUserDialogOpen(false); setSelectedUser(undefined); }}}>
-                                                    <DropdownMenu>
-                                                        <DropdownMenuTrigger asChild>
-                                                            <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
-                                                        </DropdownMenuTrigger>
-                                                        <DropdownMenuContent align="end">
-                                                            <DialogTrigger asChild>
-                                                                <DropdownMenuItem onSelect={(e) => e.preventDefault()} onClick={() => {setSelectedUser(user); setEditUserDialogOpen(true);}}>{t('adminDashboard.editUser')}</DropdownMenuItem>
-                                                            </DialogTrigger>
-                                                            <AlertDialog>
-                                                                <AlertDialogTrigger asChild><DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>{t('adminDashboard.deleteUser')}</DropdownMenuItem></AlertDialogTrigger>
-                                                                <AlertDialogContent>
-                                                                     <AlertDialogHeader>
-                                                                        <AlertDialogTitle>{t('adminDashboard.deleteUserTitle')}</AlertDialogTitle>
-                                                                        <AlertDialogDescription>{t('adminDashboard.deleteUserDesc')} <strong>{user.username}</strong>?</AlertDialogDescription>
-                                                                    </AlertDialogHeader>
-                                                                    <AlertDialogFooter>
-                                                                        <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
-                                                                        <AlertDialogAction onClick={() => handleDeleteUser(user.id)} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
-                                                                    </AlertDialogFooter>
-                                                                </AlertDialogContent>
-                                                            </AlertDialog>
-                                                        </DropdownMenuContent>
-                                                    </DropdownMenu>
-                                                     <DialogContent>
-                                                        <DialogHeader>
-                                                            <DialogTitle>{t('adminDashboard.editUserTitle')}</DialogTitle>
-                                                            <CardDescription>{t('adminDashboard.editUserDesc')}</CardDescription>
-                                                        </DialogHeader>
-                                                        {selectedUser && <UserForm stores={stores} user={selectedUser} onFinished={() => { setEditUserDialogOpen(false); setSelectedUser(undefined); }} />}
-                                                    </DialogContent>
-                                                </Dialog>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem onSelect={(e) => e.preventDefault()} onClick={() => {setSelectedUser(user); setEditUserDialogOpen(true);}}>{t('adminDashboard.editUser')}</DropdownMenuItem>
+                                                        <AlertDialog>
+                                                            <AlertDialogTrigger asChild><DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>{t('adminDashboard.deleteUser')}</DropdownMenuItem></AlertDialogTrigger>
+                                                            <AlertDialogContent>
+                                                                 <AlertDialogHeader>
+                                                                    <AlertDialogTitle>{t('adminDashboard.deleteUserTitle')}</AlertDialogTitle>
+                                                                    <AlertDialogDescription>{t('adminDashboard.deleteUserDesc')} <strong>{user.username}</strong>?</AlertDialogDescription>
+                                                                </AlertDialogHeader>
+                                                                <AlertDialogFooter>
+                                                                    <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
+                                                                    <AlertDialogAction onClick={() => handleDeleteUser(user.id)} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
+                                                                </AlertDialogFooter>
+                                                            </AlertDialogContent>
+                                                        </AlertDialog>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
                                             </TableCell>
                                         </TableRow>
                                     ))}
@@ -292,6 +282,21 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
                         </CardContent>
                     </Card>
                 </div>
+
+                <Dialog open={editUserDialogOpen} onOpenChange={(isOpen) => {
+                    setEditUserDialogOpen(isOpen);
+                    if (!isOpen) {
+                        setSelectedUser(undefined);
+                    }
+                }}>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>{t('adminDashboard.editUserTitle')}</DialogTitle>
+                            <CardDescription>{t('adminDashboard.editUserDesc')}</CardDescription>
+                        </DialogHeader>
+                        {selectedUser && <UserForm stores={stores} user={selectedUser} onFinished={() => { setEditUserDialogOpen(false); setSelectedUser(undefined); }} />}
+                    </DialogContent>
+                </Dialog>
             </main>
         </div>
     )

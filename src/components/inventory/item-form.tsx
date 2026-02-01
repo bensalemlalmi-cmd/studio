@@ -143,7 +143,7 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
   useEffect(() => {
     // This effect runs only on the client, preventing hydration mismatch
     if (!activeItem && !form.getValues('barcode')) {
-      form.setValue('barcode', `BC${Date.now()}`);
+      form.setValue('barcode', `BC${Date.now().toString().slice(-8)}`);
     }
   }, [activeItem, form]);
 

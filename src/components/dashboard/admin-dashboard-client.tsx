@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Building, Users, PlusCircle, MoreHorizontal, Trash2 } from 'lucide-react';
 import { UserNav } from '@/components/dashboard/user-nav';
 import {
@@ -42,6 +42,7 @@ import { addStoreAction, deleteStoreAction, addUserAction, deleteUserAction, edi
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 
 // Add Warehouse Form Component
 function AddWarehouseForm({ setOpen }: { setOpen: (open: boolean) => void }) {
@@ -258,12 +259,13 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
                 <CardContent className="flex flex-col gap-2">
                     {stores.map(store => (
                         <div key={store.id} className="flex items-center gap-2">
-                            <Button asChild variant="outline" className="w-full justify-start gap-2 flex-grow">
-                                <Link href={`/warehouse/${store.store_name.toLowerCase().replace(/ /g, '-')}`}>
-                                    <Building className="h-4 w-4" />
-                                    {store.store_name}
-                                </Link>
-                            </Button>
+                             <Link
+                                href={`/warehouse/${store.store_name.toLowerCase().replace(/ /g, '-')}`}
+                                className={cn(buttonVariants({ variant: "outline" }), "w-full justify-start gap-2 flex-grow")}
+                            >
+                                <Building className="h-4 w-4" />
+                                {store.store_name}
+                            </Link>
                             <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                     <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-destructive/10 flex-shrink-0">

@@ -48,7 +48,7 @@ export function InventoryWorksheetPrint({ items, warehouseName }: { items: Count
             printWindow.focus();
             printWindow.print();
             printWindow.close();
-        }, 250);
+        }, 500);
     };
 
     return (

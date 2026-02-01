@@ -1,5 +1,5 @@
 
-import { getInventoryByWarehouse, getBeneficiaries, getStoreByName, getNextDeliveryNoteNumber, getVehicles, getDeliveryNoteById } from "@/lib/data";
+import { getInventoryByWarehouse, getBeneficiaries, getStoreByName, getVehicles, getDeliveryNoteById } from "@/lib/data";
 import { notFound, redirect } from "next/navigation";
 import { DeliveryNoteForm } from "@/components/delivery-note/delivery-note-form";
 import { getSession } from "@/lib/auth";
@@ -29,8 +29,6 @@ export default async function DeliveryNotePage({ params, searchParams }: { param
     }
   }
 
-
-  const noteNumber = existingNote ? existingNote.id : await getNextDeliveryNoteNumber();
   const inventoryItems = await getInventoryByWarehouse(params.warehouseId);
   const beneficiaries = await getBeneficiaries();
   const vehicles = await getVehicles();
@@ -42,7 +40,6 @@ export default async function DeliveryNotePage({ params, searchParams }: { param
       vehicles={vehicles}
       warehouseName={store.store_name}
       warehouseId={params.warehouseId}
-      noteNumber={noteNumber}
       existingNote={existingNote}
     />
   );

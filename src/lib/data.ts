@@ -1,4 +1,4 @@
-import type { User, Store, InventoryItem, Beneficiary, Vehicle, DeliveryNote, DeliveryNoteItem, Supplier, PurchaseOrder, Report, ConsumptionReportItem, Unit } from '@/lib/types';
+import type { User, Store, InventoryItem, Beneficiary, Vehicle, DeliveryNote, DeliveryNoteItem, Supplier, PurchaseOrder, Report, ConsumptionReportItem, Unit, PurchaseOrderItem } from '@/lib/types';
 import { PlaceHolderImages } from './placeholder-images';
 
 // Use a global object to persist the in-memory database across hot reloads in development.
@@ -16,149 +16,164 @@ const g = global as typeof globalThis & {
   }
 };
 
-// Use a global object to persist the in-memory database across hot reloads in development.
-if (process.env.NODE_ENV === 'development') {
-    if (!g.db) {
-        g.db = {
-            users: [
-                { id: 1, username: 'admin', password: '123', role: 'Admin' },
-                { id: 2, username: 'magasin1', password: '123', role: 'Employé', warehouse: 'MAGASIN PIÈCES' },
-                { id: 3, username: 'magasin2', password: '123', role: 'Employé', warehouse: 'MAGASIN LUBRIFIANTS' },
-            ],
-            stores: [
-                { id: 1, store_name: 'MAGASIN PIÈCES' },
-                { id: 2, store_name: 'MAGASIN LUBRIFIANTS' },
-            ],
-            beneficiaries: [
-                { id: 1, name: 'Atelier.stp' },
-                { id: 2, name: 'Laghouat.stp' },
-                { id: 3, name: 'sidi makhlouf' },
-            ],
-            vehicles: [
-                { id: 1, registrationNumber: '00213.309.03', type: 'Nissan' },
-                { id: 2, registrationNumber: '12345.111.16', type: 'Toyota' },
-            ],
-            suppliers: [
-                { id: 1, name: 'Fournisseur A' },
-                { id: 2, name: 'Fournisseur B' },
-                { id: 3, name: 'Fournisseur C' },
-                { id: 4, name: 'Fournisseur D' },
-            ],
-            units: [
-                { id: 1, name: 'Pièce' },
-                { id: 2, name: 'Kg' },
-                { id: 3, name: 'Litre' },
-                { id: 4, name: 'Mètre' },
-                { id: 5, name: 'Jeu' },
-            ],
-            inventory: [
-                {
-                id: 1,
-                item_name: 'Filtre à huile',
-                category: 'Filtres',
-                ref: 'REF-001',
-                barcode: 'BC1721051300001',
-                qty: 50,
-                pmp: 1200.00,
-                warehouse: 'MAGASIN PIÈCES',
-                supplier: 'Fournisseur A',
-                entry_date: '2024-07-15T12:00:00.000Z',
-                image_path: PlaceHolderImages.find(p => p.id === 'item-1')?.imageUrl,
-                image_hint: PlaceHolderImages.find(p => p.id === 'item-1')?.imageHint,
-                min_stock: 10,
-                unit: 'Pièce',
-                notes: 'Filtre à huile standard pour la plupart des modèles de voitures de tourisme.'
-                },
-                {
-                id: 2,
-                item_name: 'Huile moteur 5W-30',
-                category: 'Lubrifiants',
-                barcode: 'BC1721051300002',
-                qty: 100,
-                pmp: 4500.00,
-                warehouse: 'MAGASIN LUBRIFIANTS',
-                supplier: 'Fournisseur B',
-                entry_date: '2024-07-15T12:00:00.000Z',
-                image_path: PlaceHolderImages.find(p => p.id === 'item-2')?.imageUrl,
-                image_hint: PlaceHolderImages.find(p => p.id === 'item-2')?.imageHint,
-                min_stock: 20,
-                unit: 'Litre',
-                notes: 'Huile moteur synthétique haute performance pour moteurs essence et diesel.'
-                },
-                {
-                id: 3,
-                item_name: 'Plaquettes de frein avant',
-                category: 'Freinage',
-                ref: 'REF-002',
-                barcode: 'BC1721051300003',
-                qty: 5,
-                pmp: 3500.00,
-                warehouse: 'MAGASIN PIÈCES',
-                supplier: 'Fournisseur A',
-                entry_date: '2024-07-15T12:00:00.000Z',
-                image_path: PlaceHolderImages.find(p => p.id === 'item-4')?.imageUrl,
-                image_hint: PlaceHolderImages.find(p => p.id === 'item-4')?.imageHint,
-                min_stock: 15,
-                unit: 'Jeu',
-                notes: 'Jeu de plaquettes de frein avant, compatible avec les modèles de 2015 à 2020.'
-                },
-                {
-                id: 4,
-                item_name: 'Bougie d\'allumage',
-                category: 'Moteur',
-                ref: 'REF-003',
-                barcode: 'BC1721051300004',
-                qty: 200,
-                pmp: 500.00,
-                warehouse: 'MAGASIN PIÈCES',
-                supplier: 'Fournisseur C',
-                entry_date: '2024-07-15T12:00:00.000Z',
-                image_path: PlaceHolderImages.find(p => p.id === 'item-5')?.imageUrl,
-                image_hint: PlaceHolderImages.find(p => p.id === 'item-5')?.imageHint,
-                min_stock: 50,
-                unit: 'Pièce',
-                },
-                {
-                id: 5,
-                item_name: 'Liquide de refroidissement',
-                category: 'Lubrifiants',
-                barcode: 'BC1721051300005',
-                qty: 75,
-                pmp: 800.00,
-                warehouse: 'MAGASIN LUBRIFIANTS',
-                supplier: 'Fournisseur B',
-                entry_date: '2024-07-15T12:00:00.000Z',
-                image_path: PlaceHolderImages.find(p => p.id === 'item-7')?.imageUrl,
-                image_hint: PlaceHolderImages.find(p => p.id === 'item-7')?.imageHint,
-                min_stock: 25,
-                unit: 'Litre',
-                notes: 'Liquide de refroidissement longue durée, protection jusqu\'à -25°C.'
-                },
-                {
-                id: 6,
-                item_name: 'Batterie 12V 60Ah',
-                category: 'Électricité',
-                ref: 'REF-004',
-                barcode: 'BC1721051300006',
-                qty: 25,
-                pmp: 9500.00,
-                warehouse: 'MAGASIN PIÈCES',
-                supplier: 'Fournisseur D',
-                entry_date: '2024-07-15T12:00:00.000Z',
-                image_path: PlaceHolderImages.find(p => p.id === 'item-6')?.imageUrl,
-                image_hint: PlaceHolderImages.find(p => p.id === 'item-6')?.imageHint,
-                min_stock: 5,
-                unit: 'Pièce',
-                notes: 'Batterie sans entretien avec une garantie de 2 ans.'
-                }
-            ],
-            deliveryNotes: [],
-            purchaseOrders: [],
-        };
-    }
+// Initialize DB if it doesn't exist
+if (!g.db) {
+    g.db = {
+        users: [
+            { id: 1, username: 'admin', password: '123', role: 'Admin' },
+            { id: 2, username: 'magasin1', password: '123', role: 'Employé', warehouse: 'MAGASIN PIÈCES' },
+            { id: 3, username: 'magasin2', password: '123', role: 'Employé', warehouse: 'MAGASIN LUBRIFIANTS' },
+        ],
+        stores: [
+            { id: 1, store_name: 'MAGASIN PIÈCES' },
+            { id: 2, store_name: 'MAGASIN LUBRIFIANTS' },
+        ],
+        beneficiaries: [
+            { id: 1, name: 'Atelier.stp' },
+            { id: 2, name: 'Laghouat.stp' },
+            { id: 3, name: 'sidi makhlouf' },
+        ],
+        vehicles: [
+            { id: 1, registrationNumber: '00213.309.03', type: 'Nissan' },
+            { id: 2, registrationNumber: '12345.111.16', type: 'Toyota' },
+        ],
+        suppliers: [
+            { id: 1, name: 'Fournisseur A' },
+            { id: 2, name: 'Fournisseur B' },
+            { id: 3, name: 'Fournisseur C' },
+            { id: 4, name: 'Fournisseur D' },
+        ],
+        units: [
+            { id: 1, name: 'Pièce' },
+            { id: 2, name: 'Kg' },
+            { id: 3, name: 'Litre' },
+            { id: 4, name: 'Mètre' },
+            { id: 5, name: 'Jeu' },
+        ],
+        inventory: [
+            {
+            id: 1,
+            item_name: 'Filtre à huile',
+            category: 'Filtres',
+            ref: 'REF-001',
+            barcode: 'BC1721051300001',
+            qty: 50,
+            pmp: 1200.00,
+            warehouse: 'MAGASIN PIÈCES',
+            supplier: 'Fournisseur A',
+            entry_date: '2024-07-15T12:00:00.000Z',
+            image_path: PlaceHolderImages.find(p => p.id === 'item-1')?.imageUrl,
+            image_hint: PlaceHolderImages.find(p => p.id === 'item-1')?.imageHint,
+            min_stock: 10,
+            unit: 'Pièce',
+            notes: 'Filtre à huile standard pour la plupart des modèles de voitures de tourisme.'
+            },
+            {
+            id: 2,
+            item_name: 'Huile moteur 5W-30',
+            category: 'Lubrifiants',
+            barcode: 'BC1721051300002',
+            qty: 100,
+            pmp: 4500.00,
+            warehouse: 'MAGASIN LUBRIFIANTS',
+            supplier: 'Fournisseur B',
+            entry_date: '2024-07-15T12:00:00.000Z',
+            image_path: PlaceHolderImages.find(p => p.id === 'item-2')?.imageUrl,
+            image_hint: PlaceHolderImages.find(p => p.id === 'item-2')?.imageHint,
+            min_stock: 20,
+            unit: 'Litre',
+            notes: 'Huile moteur synthétique haute performance pour moteurs essence et diesel.'
+            },
+            {
+            id: 3,
+            item_name: 'Plaquettes de frein avant',
+            category: 'Freinage',
+            ref: 'REF-002',
+            barcode: 'BC1721051300003',
+            qty: 5,
+            pmp: 3500.00,
+            warehouse: 'MAGASIN PIÈCES',
+            supplier: 'Fournisseur A',
+            entry_date: '2024-07-15T12:00:00.000Z',
+            image_path: PlaceHolderImages.find(p => p.id === 'item-4')?.imageUrl,
+            image_hint: PlaceHolderImages.find(p => p.id === 'item-4')?.imageHint,
+            min_stock: 15,
+            unit: 'Jeu',
+            notes: 'Jeu de plaquettes de frein avant, compatible avec les modèles de 2015 à 2020.'
+            },
+            {
+            id: 4,
+            item_name: 'Bougie d\'allumage',
+            category: 'Moteur',
+            ref: 'REF-003',
+            barcode: 'BC1721051300004',
+            qty: 200,
+            pmp: 500.00,
+            warehouse: 'MAGASIN PIÈCES',
+            supplier: 'Fournisseur C',
+            entry_date: '2024-07-15T12:00:00.000Z',
+            image_path: PlaceHolderImages.find(p => p.id === 'item-5')?.imageUrl,
+            image_hint: PlaceHolderImages.find(p => p.id === 'item-5')?.imageHint,
+            min_stock: 50,
+            unit: 'Pièce',
+            },
+            {
+            id: 5,
+            item_name: 'Liquide de refroidissement',
+            category: 'Lubrifiants',
+            barcode: 'BC1721051300005',
+            qty: 75,
+            pmp: 800.00,
+            warehouse: 'MAGASIN LUBRIFIANTS',
+            supplier: 'Fournisseur B',
+            entry_date: '2024-07-15T12:00:00.000Z',
+            image_path: PlaceHolderImages.find(p => p.id === 'item-7')?.imageUrl,
+            image_hint: PlaceHolderImages.find(p => p.id === 'item-7')?.imageHint,
+            min_stock: 25,
+            unit: 'Litre',
+            notes: 'Liquide de refroidissement longue durée, protection jusqu\'à -25°C.'
+            },
+            {
+            id: 6,
+            item_name: 'Batterie 12V 60Ah',
+            category: 'Électricité',
+            ref: 'REF-004',
+            barcode: 'BC1721051300006',
+            qty: 25,
+            pmp: 9500.00,
+            warehouse: 'MAGASIN PIÈCES',
+            supplier: 'Fournisseur D',
+            entry_date: '2024-07-15T12:00:00.000Z',
+            image_path: PlaceHolderImages.find(p => p.id === 'item-6')?.imageUrl,
+            image_hint: PlaceHolderImages.find(p => p.id === 'item-6')?.imageHint,
+            min_stock: 5,
+            unit: 'Pièce',
+            notes: 'Batterie sans entretien avec une garantie de 2 ans.'
+            }
+        ],
+        deliveryNotes: [],
+        purchaseOrders: [],
+    };
 }
-
 const db = g.db!;
+
+const getNextIdForYear = () => {
+    const allNotes = [...(db.deliveryNotes || []), ...(db.purchaseOrders || [])];
+    const year = new Date().getFullYear().toString().slice(-2);
+    let maxId = 0;
+
+    allNotes.forEach(note => {
+        const [idPart, yearPart] = note.id.split('/');
+        if (yearPart === year) {
+            const num = parseInt(idPart, 10);
+            if (!isNaN(num) && num > maxId) {
+                maxId = num;
+            }
+        }
+    });
+
+    return `${(maxId + 1).toString().padStart(4, '0')}/${year}`;
+};
 
 export async function getLastConsumptionDate(itemId: number, vehicleRegistration: string): Promise<Date | null> {
     const sortedNotes = [...(db.deliveryNotes || [])].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
@@ -210,32 +225,6 @@ export async function getSuppliers(): Promise<Supplier[]> {
 
 export async function getUnits(): Promise<Unit[]> {
     return db.units || [];
-}
-
-const getNextIdForYear = () => {
-    const allNotes = [...(db.deliveryNotes || []), ...(db.purchaseOrders || [])];
-    const year = new Date().getFullYear().toString().slice(-2);
-    const currentYearNotes = allNotes.filter(note => note.id.endsWith(`/${year}`));
-
-    let maxId = 0;
-    if (currentYearNotes.length > 0) {
-        maxId = Math.max(
-            ...currentYearNotes.map(note => {
-                const idPart = note.id.split('/')[0];
-                const num = parseInt(idPart, 10);
-                return isNaN(num) ? 0 : num;
-            })
-        );
-    }
-    return `${(maxId + 1).toString().padStart(4, '0')}/${year}`;
-}
-
-export async function getNextDeliveryNoteNumber(): Promise<string> {
-    return getNextIdForYear();
-}
-
-export async function getNextPurchaseOrderNumber(): Promise<string> {
-    return getNextIdForYear();
 }
 
 export async function isVehicleUsed(vehicleId: number): Promise<boolean> {
@@ -506,13 +495,11 @@ export async function deleteUnit(id: number): Promise<{ success: boolean; messag
     return { success: true, message: 'Unit deleted successfully!' };
 }
 
-export async function saveDeliveryNote(noteData: DeliveryNote): Promise<DeliveryNote> {
-    const idExists = db.deliveryNotes.some(note => note.id === noteData.id) || db.purchaseOrders.some(order => order.id === noteData.id);
-    if (idExists) {
-        throw new Error('A delivery note or purchase order with this ID already exists.');
-    }
+export async function saveDeliveryNote(noteData: Omit<DeliveryNote, 'id'>): Promise<DeliveryNote> {
+    const newId = getNextIdForYear();
+    const newNote: DeliveryNote = { ...noteData, id: newId };
     
-    db.deliveryNotes.push(noteData);
+    db.deliveryNotes.push(newNote);
 
     for (const item of noteData.items) {
         const inventoryItem = db.inventory.find(i => i.id === item.inventoryItem.id);
@@ -521,18 +508,19 @@ export async function saveDeliveryNote(noteData: DeliveryNote): Promise<Delivery
         }
     }
     
-    return noteData;
+    return newNote;
 }
 
-export async function updateDeliveryNote(id: string, noteData: DeliveryNote): Promise<DeliveryNote | null> {
+export async function updateDeliveryNote(id: string, noteData: Omit<DeliveryNote, 'id'>): Promise<DeliveryNote | null> {
     const noteIndex = db.deliveryNotes.findIndex(note => note.id === id);
     if (noteIndex === -1) {
         return null; // Note not found
     }
     const originalNote = db.deliveryNotes[noteIndex];
+    const fullNoteData: DeliveryNote = { ...noteData, id };
 
     const stockSnapshot = new Map<number, number>();
-    const allItemIds = new Set([...originalNote.items.map(i => i.inventoryItem.id), ...noteData.items.map(i => i.inventoryItem.id)]);
+    const allItemIds = new Set([...originalNote.items.map(i => i.inventoryItem.id), ...fullNoteData.items.map(i => i.inventoryItem.id)]);
     
     allItemIds.forEach(itemId => {
         const invItem = db.inventory.find(i => i.id === itemId);
@@ -542,6 +530,7 @@ export async function updateDeliveryNote(id: string, noteData: DeliveryNote): Pr
     });
 
     try {
+        // Revert old stock changes
         for (const item of originalNote.items) {
             const inventoryItem = db.inventory.find(i => i.id === item.inventoryItem.id);
             if (inventoryItem) {
@@ -549,7 +538,8 @@ export async function updateDeliveryNote(id: string, noteData: DeliveryNote): Pr
             }
         }
 
-        for (const item of noteData.items) {
+        // Apply new stock changes
+        for (const item of fullNoteData.items) {
             const inventoryItem = db.inventory.find(i => i.id === item.inventoryItem.id);
             if (inventoryItem) {
                 if (inventoryItem.qty < item.quantity) {
@@ -559,15 +549,18 @@ export async function updateDeliveryNote(id: string, noteData: DeliveryNote): Pr
             }
         }
 
-        db.deliveryNotes[noteIndex] = noteData;
-
+        db.deliveryNotes[noteIndex] = fullNoteData;
         return db.deliveryNotes[noteIndex];
 
     } catch (error) {
-        stockSnapshot.forEach((originalQty, itemId) => {
+        // Rollback stock changes on error
+        allItemIds.forEach(itemId => {
             const invItem = db.inventory.find(i => i.id === itemId);
             if (invItem) {
-                invItem.qty = originalQty;
+                const originalQty = stockSnapshot.get(itemId);
+                if (originalQty !== undefined) {
+                    invItem.qty = originalQty;
+                }
             }
         });
         throw error;
@@ -575,27 +568,29 @@ export async function updateDeliveryNote(id: string, noteData: DeliveryNote): Pr
 }
 
 
-export async function savePurchaseOrder(orderData: Omit<PurchaseOrder, 'status'>): Promise<PurchaseOrder> {
-    const orderWithStatus: PurchaseOrder = {
-        ...orderData,
-        status: 'pending'
-    };
-    
-    const existingOrderIndex = db.purchaseOrders.findIndex(order => order.id === orderData.id);
-
-    if (existingOrderIndex > -1) {
-        db.purchaseOrders[existingOrderIndex] = {
-            ...db.purchaseOrders[existingOrderIndex],
-            ...orderWithStatus,
-        };
-        return db.purchaseOrders[existingOrderIndex];
-    } else {
-        const idExists = db.deliveryNotes.some(note => note.id === orderData.id) || db.purchaseOrders.some(order => order.id === orderData.id);
-        if (idExists) {
-             throw new Error('A delivery note or purchase order with this ID already exists.');
+export async function savePurchaseOrder(orderData: Partial<PurchaseOrder>): Promise<PurchaseOrder> {
+    // If ID exists and is in the DB, it's an update. Otherwise, it's a creation.
+    if (orderData.id && db.purchaseOrders.some(po => po.id === orderData.id)) {
+        const orderIndex = db.purchaseOrders.findIndex(o => o.id === orderData.id);
+        if (orderIndex === -1) {
+            // This case should not be reached if the `some` check passes, but for type safety.
+            throw new Error('Purchase order not found for update.');
         }
-        db.purchaseOrders.push(orderWithStatus);
-        return orderWithStatus;
+        const updatedOrder: PurchaseOrder = {
+            ...db.purchaseOrders[orderIndex],
+            ...orderData
+        };
+        db.purchaseOrders[orderIndex] = updatedOrder;
+        return updatedOrder;
+    } else {
+        const newId = getNextIdForYear();
+        const newOrder: PurchaseOrder = {
+            ...(orderData as Omit<PurchaseOrder, 'id' | 'status'>),
+            id: newId,
+            status: 'pending'
+        };
+        db.purchaseOrders.push(newOrder);
+        return newOrder;
     }
 }
 

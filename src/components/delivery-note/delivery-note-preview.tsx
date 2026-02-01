@@ -15,6 +15,7 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
   const { t } = useLanguage();
   const totalRows = 12; // Define a total number of rows for the table
   const emptyRowsCount = Math.max(0, totalRows - note.items.length);
+  const rowHeight = 38; // Corresponds to the `height: 38px` in CSS
 
   const handlePrint = () => {
     const printContent = document.getElementById('print-area');
@@ -34,27 +35,11 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
         .info { display: flex; justify-content: space-between; margin-bottom: 20px; }
         .info-left, .info-right { width: 48%; }
         table { width: 100%; border-collapse: collapse; }
-        th, td { border: 1px solid black; padding: 8px; text-align: left; height: 38px; }
+        th, td { border: 1px solid black; padding: 8px; text-align: left; height: ${rowHeight}px; }
         th { background-color: #f2f2f2; }
         .footer { margin-top: 50px; display: flex; justify-content: space-between; }
         .signature { text-align: center; width: 45%; }
         .signature p { margin-top: 40px; border-top: 1px dotted black; padding-top: 5px; }
-        .z-lined-body { 
-          position: relative; 
-        }
-        .z-lined-body::after {
-          content: '';
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          pointer-events: none;
-          background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3e%3cline x1='0' y1='0' x2='100%25' y2='100%25' stroke='black' stroke-width='1'/%3e%3c/svg%3e");
-          background-repeat: no-repeat;
-          background-position: center;
-          background-size: 100% 100%;
-        }
         @media print {
             body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             #print-button { display: none; }
@@ -134,18 +119,27 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
                     <td className="border border-gray-300 p-2">{item.vehicleRegistration}</td>
                     </tr>
                 ))}
-                </tbody>
                 {emptyRowsCount > 0 && (
-                  <tbody className="z-lined-body">
-                      {Array.from({ length: emptyRowsCount }).map((_, index) => (
-                          <tr key={`empty-${index}`} aria-hidden="true">
-                              <td className="border border-gray-300 p-2">&nbsp;</td>
-                              <td className="border border-gray-300 p-2">&nbsp;</td>
-                              <td className="border border-gray-300 p-2">&nbsp;</td>
-                          </tr>
-                      ))}
-                  </tbody>
+                    <tr>
+                         <td colSpan={3} className="p-0 border-gray-300" style={{ borderTopWidth: note.items.length > 0 ? '1px' : '0', borderBottomWidth: '1px', borderLeftWidth: '1px', borderRightWidth: '1px' }}>
+                            <div className="relative" style={{ height: `${emptyRowsCount * rowHeight}px` }}>
+                                 {/* This div is for the Z line */}
+                                <div 
+                                    className="absolute top-0 left-0 w-full h-full"
+                                    style={{
+                                        backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3e%3cline x1='0' y1='0' x2='100%25' y2='100%25' stroke='black' stroke-width='1.5'/%3e%3c/svg%3e")`,
+                                        backgroundRepeat: 'no-repeat',
+                                    }}
+                                />
+                                {/* These divs are to simulate the row lines */}
+                                {Array.from({ length: emptyRowsCount - 1 }).map((_, index) => (
+                                    <div key={index} className="h-[38px] border-b border-gray-300"></div>
+                                ))}
+                            </div>
+                        </td>
+                    </tr>
                 )}
+                </tbody>
             </table>
 
             <div className="flex justify-between items-end mt-8">

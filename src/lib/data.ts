@@ -307,7 +307,7 @@ export async function editUser(userId: number, data: Partial<Omit<User, 'id'>>):
     const userIndex = users.findIndex(u => u.id === userId);
     if (userIndex > -1) {
         const oldUser = users[userIndex];
-        users[userIndex] = { ...oldUser, ...data };
+        users[userIndex] = { ...oldUser, ...data } as User;
         return users[userIndex];
     }
     return null;

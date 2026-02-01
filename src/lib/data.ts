@@ -294,7 +294,10 @@ export async function getStockAnalysis(warehouseName: string): Promise<{
 export async function addUser(data: Omit<User, 'id'>): Promise<User> {
     const newUser: User = {
         id: users.length > 0 ? Math.max(...users.map(u => u.id)) + 1 : 1,
-        ...data,
+        username: data.username,
+        password: data.password,
+        role: data.role,
+        warehouse: data.warehouse,
     };
     users.push(newUser);
     return newUser;

@@ -39,16 +39,18 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
         .footer { margin-top: 50px; display: flex; justify-content: space-between; }
         .signature { text-align: center; width: 45%; }
         .signature p { margin-top: 40px; border-top: 1px dotted black; padding-top: 5px; }
-        .z-lined-body { position: relative; }
+        .z-lined-body { 
+          position: relative; 
+        }
         .z-lined-body::after {
           content: '';
           position: absolute;
           top: 0;
           left: 0;
-          width: 100%;
-          height: 100%;
+          right: 0;
+          bottom: 0;
           pointer-events: none;
-          background: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none'/%3e%3cline stroke='black' stroke-width='1' stroke-dasharray='none' stroke-linecap='square' x1='0' y1='0' x2='100%25' y2='100%25'/%3e%3c/svg%3e");
+          background: linear-gradient(to bottom right, transparent calc(50% - 0.5px), black 50%, transparent calc(50% + 0.5px));
         }
         @media print {
             body { -webkit-print-color-adjust: exact; }

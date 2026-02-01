@@ -1,0 +1,59 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Represents a user's profile information.",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "description": "The user's display name."
+        },
+        "role": {
+          "type": "string",
+          "description": "The user's role.",
+          "enum": ["Admin", "Employé"]
+        },
+        "warehouse": {
+          "type": "string",
+          "description": "The name of the warehouse the user is assigned to."
+        }
+      },
+      "required": ["username", "role"]
+    },
+    "InventoryItem": {
+      "title": "Inventory Item",
+      "description": "An item in the inventory.",
+      "type": "object",
+      "properties": {
+        "item_name": { "type": "string" },
+        "category": { "type": "string" },
+        "ref": { "type": "string" },
+        "barcode": { "type": "string" },
+        "qty": { "type": "number" },
+        "pmp": { "type": "number" },
+        "warehouse": { "type": "string" },
+        "supplier": { "type": "string" },
+        "entry_date": { "type": "string", "format": "date-time" },
+        "image_path": { "type": "string" },
+        "min_stock": { "type": "number" },
+        "unit": { "type": "string" },
+        "notes": { "type": "string" }
+      },
+      "required": ["item_name", "category", "qty", "pmp", "warehouse", "entry_date", "min_stock", "unit"]
+    }
+  },
+  "auth": {
+    "providers": ["password"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Stores user profile information."
+    },
+    "/inventory/{itemId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Stores all inventory items across all warehouses."
+    }
+  }
+}

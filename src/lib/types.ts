@@ -138,6 +138,7 @@ export type CountedItemForReport = {
     name: string;
     category: string;
     unit: string;
+    pmp: number;
     systemQty: number;
     countedQty: number;
     difference: number;
@@ -147,4 +148,5 @@ export type InventoryCountReport = {
     date: Date;
     warehouseName: string;
     items: CountedItemForReport[];
+    totalDifferenceValue: number;
 };

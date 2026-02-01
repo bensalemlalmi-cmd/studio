@@ -558,10 +558,13 @@ export async function saveInventoryCountAction(itemsToUpdate: CountedItemForRepo
         revalidatePath(`/warehouse/${warehouseSlug}/inventory-count`);
         revalidatePath(`/warehouse/${warehouseSlug}/history`);
 
+        const totalDifferenceValue = itemsToUpdate.reduce((sum, item) => sum + (item.difference * item.pmp), 0);
+
         const report: InventoryCountReport = {
             date: new Date(),
             warehouseName: warehouseName,
             items: itemsToUpdate,
+            totalDifferenceValue: totalDifferenceValue
         };
 
         await saveInventoryCount(report);

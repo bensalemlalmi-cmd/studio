@@ -386,5 +386,8 @@
     "previewDate": "التاريخ",
     "previewNoDifference": "لم يتم العثور على فرق أثناء الجرد.",
     "printWorksheet": "تصدير إلى Excel"
+  },
+  "general": {
+    "showPrices": "إظهار الأسعار"
   }
 }

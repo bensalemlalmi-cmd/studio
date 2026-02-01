@@ -386,5 +386,8 @@
     "previewDate": "Date",
     "previewNoDifference": "Aucun écart constaté lors de l'inventaire.",
     "printWorksheet": "Exporter vers Excel"
+  },
+  "general": {
+    "showPrices": "Afficher les prix"
   }
 }

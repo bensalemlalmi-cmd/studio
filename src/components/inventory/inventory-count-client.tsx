@@ -34,6 +34,7 @@ export function InventoryCountClient({ initialItems, warehouseName }: { initialI
                 name: item.item_name,
                 category: item.category,
                 unit: item.unit,
+                pmp: item.pmp,
                 systemQty: item.qty,
                 countedQty: countedQty!, // Will be filtered out if null before action
                 difference: difference

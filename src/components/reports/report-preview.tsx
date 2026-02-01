@@ -1,12 +1,14 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import type { Report } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { Button } from '@/components/ui/button';
 import { Printer, FileDown } from 'lucide-react';
 import { format } from 'date-fns';
 import * as xlsx from 'xlsx';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 
 interface ReportPreviewProps {
   report: Report;
@@ -14,10 +16,11 @@ interface ReportPreviewProps {
 
 export function ReportPreview({ report }: ReportPreviewProps) {
   const { t } = useLanguage();
+  const [showPrices, setShowPrices] = useState(true);
 
   const handlePrint = () => {
-    const printContent = document.getElementById('print-area-report');
-    if (!printContent) return;
+    const printContentEl = document.getElementById('print-area-report');
+    if (!printContentEl) return;
 
     const printWindow = window.open('', '', 'height=800,width=800');
     if (!printWindow) return;
@@ -40,8 +43,20 @@ export function ReportPreview({ report }: ReportPreviewProps) {
         }
       </style>
     `);
+    
+    const contentClone = printContentEl.cloneNode(true) as HTMLElement;
+    const table = contentClone.querySelector('table');
+    if (table && !showPrices) {
+        // Price columns are at index 2 and 3
+        table.querySelectorAll('tr').forEach(row => {
+            row.cells[3]?.remove();
+            row.cells[2]?.remove();
+        });
+        contentClone.querySelector('.total')?.remove();
+    }
+
     printWindow.document.write('</head><body>');
-    printWindow.document.write(printContent.innerHTML);
+    printWindow.document.write(contentClone.innerHTML);
     printWindow.document.write('</body></html>');
     printWindow.document.close();
     
@@ -53,19 +68,36 @@ export function ReportPreview({ report }: ReportPreviewProps) {
   };
 
   const handleExportToExcel = () => {
-    const data = report.items.map(item => ({
-      [t('deliveryNote.designation')]: item.itemName,
-      [t('warehouse.quantity')]: `${item.quantity} ${item.unit}`,
-      "Prix U. (DA)": item.price.toFixed(2),
-      "Prix T. (DA)": item.totalPrice.toFixed(2),
-      [t('deliveryNote.vehicleReg')]: item.vehicleRegistration,
-      [t('deliveryNote.beneficiary')]: item.beneficiary,
-      "Bon de Sortie": item.deliveryNoteId,
-      "Date Sortie": format(new Date(item.deliveryNoteDate), 'dd/MM/yy'),
-    }));
+    const headers = [
+        t('deliveryNote.designation'),
+        t('warehouse.quantity'),
+        ...(showPrices ? ["Prix U. (DA)", "Prix T. (DA)"] : []),
+        t('deliveryNote.vehicleReg'),
+        t('deliveryNote.beneficiary'),
+        "Bon de Sortie",
+        "Date Sortie",
+    ];
+
+    const data = report.items.map(item => {
+      const row: any = {};
+      row[t('deliveryNote.designation')] = item.itemName;
+      row[t('warehouse.quantity')] = `${item.quantity} ${item.unit}`;
+      if (showPrices) {
+        row["Prix U. (DA)"] = item.price.toFixed(2);
+        row["Prix T. (DA)"] = item.totalPrice.toFixed(2);
+      }
+      row[t('deliveryNote.vehicleReg')] = item.vehicleRegistration;
+      row[t('deliveryNote.beneficiary')] = item.beneficiary;
+      row["Bon de Sortie"] = item.deliveryNoteId;
+      row["Date Sortie"] = format(new Date(item.deliveryNoteDate), 'dd/MM/yy');
+      return row;
+    });
     
-    const ws = xlsx.utils.json_to_sheet(data);
-    ws['!cols'] = [ { wch: 40 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 20 }, { wch: 20 }, { wch: 15 }, { wch: 15 } ];
+    const ws = xlsx.utils.json_to_sheet(data, { header: headers });
+    
+    ws['!cols'] = showPrices 
+        ? [ { wch: 40 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 20 }, { wch: 20 }, { wch: 15 }, { wch: 15 } ]
+        : [ { wch: 40 }, { wch: 15 }, { wch: 20 }, { wch: 20 }, { wch: 15 }, { wch: 15 } ];
 
     const headerRows = [
         ["Rapport de Consommation"],
@@ -76,8 +108,9 @@ export function ReportPreview({ report }: ReportPreviewProps) {
     ];
 
     xlsx.utils.sheet_add_aoa(ws, headerRows, { origin: "A1" });
-    // It's a bit tricky to add total at the end, so we'll just add it to the header for now
-     xlsx.utils.sheet_add_aoa(ws, [["Total Consommation (DA):", report.totalConsumptionValue.toFixed(2)]], { origin: "A" + (headerRows.length + data.length + 2) });
+    if (showPrices) {
+         xlsx.utils.sheet_add_aoa(ws, [["Total Consommation (DA):", report.totalConsumptionValue.toFixed(2)]], { origin: "A" + (headerRows.length + data.length + 2) });
+    }
     
     const wb = xlsx.utils.book_new();
     xlsx.utils.book_append_sheet(wb, ws, "Rapport");
@@ -135,15 +168,21 @@ export function ReportPreview({ report }: ReportPreviewProps) {
                 <p>Total Consommation: {report.totalConsumptionValue.toFixed(2)} DA</p>
             </div>
         </div>
-        <div className="flex justify-end pt-6 gap-2">
-            <Button onClick={handleExportToExcel} variant="outline">
-                <FileDown className="mr-2 h-4 w-4" />
-                Exporter Excel
-            </Button>
-            <Button onClick={handlePrint} id="print-button-report">
-                <Printer className="mr-2 h-4 w-4" />
-                {t('deliveryNote.print')}
-            </Button>
+        <div className="flex justify-between items-center pt-6 gap-2">
+            <div className="flex items-center space-x-2">
+                <Checkbox id="show-prices-rep" checked={showPrices} onCheckedChange={(checked) => setShowPrices(Boolean(checked))} />
+                <Label htmlFor="show-prices-rep">{t('general.showPrices')}</Label>
+            </div>
+            <div className='flex gap-2'>
+                <Button onClick={handleExportToExcel} variant="outline">
+                    <FileDown className="mr-2 h-4 w-4" />
+                    Exporter Excel
+                </Button>
+                <Button onClick={handlePrint} id="print-button-report">
+                    <Printer className="mr-2 h-4 w-4" />
+                    {t('deliveryNote.print')}
+                </Button>
+            </div>
         </div>
     </div>
   );

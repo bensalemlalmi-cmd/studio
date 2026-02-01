@@ -153,13 +153,16 @@ const db = g.db || {
   purchaseOrders: [],
 };
 
-if (process.env.NODE_ENV !== 'production') {
-  g.db = db;
+// Ensure db is preserved across hot reloads in development
+if (process.env.NODE_ENV === 'development') {
+    if (!g.db) {
+        g.db = db;
+    }
 }
 
 
 export async function getLastConsumptionDate(itemId: number, vehicleRegistration: string): Promise<Date | null> {
-    const sortedNotes = [...db.deliveryNotes].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    const sortedNotes = [...(g.db?.deliveryNotes || [])].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     for (const note of sortedNotes) {
         for (const item of note.items) {
             if (item.inventoryItem.id === itemId && item.vehicleRegistration === vehicleRegistration) {
@@ -171,48 +174,49 @@ export async function getLastConsumptionDate(itemId: number, vehicleRegistration
 }
 
 export async function getUsers(): Promise<User[]> {
-  return db.users;
+  return g.db?.users || [];
 }
 
 export async function getUser(username: string): Promise<User | undefined> {
-  return db.users.find(u => u.username === username);
+  return g.db?.users.find(u => u.username === username);
 }
 
 export async function getStores(): Promise<Store[]> {
-  return db.stores;
+  return g.db?.stores || [];
 }
 
 export async function getStoreByName(name: string): Promise<Store | undefined> {
     const decodedName = decodeURIComponent(name);
     const normalizedName = decodedName.replace(/-/g, ' ').toUpperCase();
-    return db.stores.find(s => s.store_name.toUpperCase() === normalizedName);
+    return g.db?.stores.find(s => s.store_name.toUpperCase() === normalizedName);
 }
 
 export async function getInventoryByWarehouse(warehouseName: string): Promise<InventoryItem[]> {
   const decodedWarehouseName = decodeURIComponent(warehouseName);
   const normalizedName = decodedWarehouseName.replace(/-/g, ' ').toUpperCase();
-  return db.inventory.filter(item => item.warehouse.toUpperCase() === normalizedName);
+  return (g.db?.inventory || []).filter(item => item.warehouse.toUpperCase() === normalizedName);
 }
 
 export async function getBeneficiaries(): Promise<Beneficiary[]> {
-  return db.beneficiaries;
+  return g.db?.beneficiaries || [];
 }
 
 export async function getVehicles(): Promise<Vehicle[]> {
-    return db.vehicles;
+    return g.db?.vehicles || [];
 }
 
 export async function getSuppliers(): Promise<Supplier[]> {
-    return db.suppliers;
+    return g.db?.suppliers || [];
 }
 
 export async function getUnits(): Promise<Unit[]> {
-    return db.units;
+    return g.db?.units || [];
 }
 
-const getNextIdForYear = (notes: {id: string}[]) => {
+const getNextIdForYear = () => {
+    const allNotes = [...(g.db?.deliveryNotes || []), ...(g.db?.purchaseOrders || [])];
     const year = new Date().getFullYear().toString().slice(-2);
-    const currentYearNotes = notes.filter(note => note.id.endsWith(`/${year}`));
+    const currentYearNotes = allNotes.filter(note => note.id.endsWith(`/${year}`));
 
     let maxId = 0;
     if (currentYearNotes.length > 0) {
@@ -228,20 +232,20 @@ const getNextIdForYear = (notes: {id: string}[]) => {
 }
 
 export async function getNextDeliveryNoteNumber(): Promise<string> {
-    return getNextIdForYear(db.deliveryNotes);
+    return getNextIdForYear();
 }
 
 export async function getNextPurchaseOrderNumber(): Promise<string> {
-    return getNextIdForYear(db.purchaseOrders);
+    return getNextIdForYear();
 }
 
 export async function isVehicleUsed(vehicleId: number): Promise<boolean> {
-    const vehicle = db.vehicles.find(v => v.id === vehicleId);
+    const vehicle = g.db?.vehicles.find(v => v.id === vehicleId);
     if (!vehicle) return false;
 
     const vehicleRegString = `${vehicle.registrationNumber} - ${vehicle.type}`;
 
-    for (const note of db.deliveryNotes) {
+    for (const note of (g.db?.deliveryNotes || [])) {
         for (const item of note.items) {
             if (item.vehicleRegistration === vehicleRegString) {
                 return true;
@@ -252,27 +256,27 @@ export async function isVehicleUsed(vehicleId: number): Promise<boolean> {
 }
 
 export async function isUnitUsed(unitId: number): Promise<boolean> {
-    const unit = db.units.find(u => u.id === unitId);
+    const unit = g.db?.units.find(u => u.id === unitId);
     if (!unit) return false;
 
-    return db.inventory.some(item => item.unit === unit.name);
+    return (g.db?.inventory || []).some(item => item.unit === unit.name);
 }
 
 export async function getDeliveryNotes(): Promise<DeliveryNote[]> {
-    return db.deliveryNotes;
+    return g.db?.deliveryNotes || [];
 }
 
 export async function getDeliveryNoteById(id: string): Promise<DeliveryNote | undefined> {
-    return db.deliveryNotes.find(note => note.id === id);
+    return (g.db?.deliveryNotes || []).find(note => note.id === id);
 }
 
 export async function getPurchaseOrders(): Promise<PurchaseOrder[]> {
-    return db.purchaseOrders;
+    return g.db?.purchaseOrders || [];
 }
 
 export async function getPendingPurchaseOrders(warehouseId: string): Promise<PurchaseOrder[]> {
     const normalizedId = warehouseId.toLowerCase().replace(/ /g, '-');
-    return db.purchaseOrders.filter(po => po.warehouseId === normalizedId && po.status === 'pending');
+    return (g.db?.purchaseOrders || []).filter(po => po.warehouseId === normalizedId && po.status === 'pending');
 }
 
 export async function getStockAnalysis(warehouseName: string): Promise<{
@@ -281,10 +285,10 @@ export async function getStockAnalysis(warehouseName: string): Promise<{
     outOfStock: InventoryItem[];
 }> {
     const warehouseSlug = warehouseName.toLowerCase().replace(/ /g, '-');
-    const warehouseInventory = db.inventory.filter(item => item.warehouse.toLowerCase().replace(/ /g, '-') === warehouseSlug);
+    const warehouseInventory = (g.db?.inventory || []).filter(item => item.warehouse.toLowerCase().replace(/ /g, '-') === warehouseSlug);
 
     const consumptionMap = new Map<number, number>();
-    db.deliveryNotes.forEach(note => {
+    (g.db?.deliveryNotes || []).forEach(note => {
         note.items.forEach(item => {
             if (item.inventoryItem.warehouse.toLowerCase().replace(/ /g, '-') === warehouseSlug) {
                 const currentConsumption = consumptionMap.get(item.inventoryItem.id) || 0;
@@ -311,49 +315,51 @@ export async function getStockAnalysis(warehouseName: string): Promise<{
 
 
 export async function addUser(data: Omit<User, 'id'>): Promise<User> {
+    if (!g.db) throw new Error("Database not initialized");
     const newUser: User = {
-        id: db.users.length > 0 ? Math.max(...db.users.map(u => u.id)) + 1 : 1,
-        username: data.username,
-        password: data.password,
-        role: data.role,
-        warehouse: data.warehouse,
+        id: g.db.users.length > 0 ? Math.max(...g.db.users.map(u => u.id)) + 1 : 1,
+        ...data,
     };
-    db.users.push(newUser);
+    g.db.users.push(newUser);
     return newUser;
 }
 
 export async function editUser(userId: number, data: Partial<Omit<User, 'id'>>): Promise<User | null> {
-    const userIndex = db.users.findIndex(u => u.id === userId);
+    if (!g.db) return null;
+    const userIndex = g.db.users.findIndex(u => u.id === userId);
     if (userIndex > -1) {
-        const oldUser = db.users[userIndex];
-        db.users[userIndex] = { ...oldUser, ...data } as User;
-        return db.users[userIndex];
+        const oldUser = g.db.users[userIndex];
+        g.db.users[userIndex] = { ...oldUser, ...data } as User;
+        return g.db.users[userIndex];
     }
     return null;
 }
 
 export async function deleteUser(userId: number): Promise<{ success: boolean }> {
-    const initialLength = db.users.length;
-    db.users = db.users.filter(u => u.id !== userId);
-    return { success: db.users.length < initialLength };
+    if (!g.db) return { success: false };
+    const initialLength = g.db.users.length;
+    g.db.users = g.db.users.filter(u => u.id !== userId);
+    return { success: g.db.users.length < initialLength };
 }
 
 export async function addStore(storeName: string): Promise<Store> {
+    if (!g.db) throw new Error("Database not initialized");
     const newStore: Store = {
-        id: db.stores.length > 0 ? Math.max(...db.stores.map(s => s.id)) + 1 : 1,
+        id: g.db.stores.length > 0 ? Math.max(...g.db.stores.map(s => s.id)) + 1 : 1,
         store_name: storeName.toUpperCase(),
     };
-    db.stores.push(newStore);
+    g.db.stores.push(newStore);
     return newStore;
 }
 
 export async function deleteStore(storeId: number): Promise<{ success: boolean }> {
-    const storeToDelete = db.stores.find(s => s.id === storeId);
+    if (!g.db) return { success: false };
+    const storeToDelete = g.db.stores.find(s => s.id === storeId);
     if (!storeToDelete) return { success: false };
 
-    db.stores = db.stores.filter(s => s.id !== storeId);
+    g.db.stores = g.db.stores.filter(s => s.id !== storeId);
 
-    db.users = db.users.map(u => {
+    g.db.users = g.db.users.map(u => {
         if (u.warehouse === storeToDelete.store_name) {
             return { ...u, warehouse: undefined };
         }
@@ -364,18 +370,20 @@ export async function deleteStore(storeId: number): Promise<{ success: boolean }
 }
 
 export async function addInventoryItem(item: Omit<InventoryItem, 'id' | 'entry_date'>): Promise<InventoryItem> {
+    if (!g.db) throw new Error("Database not initialized");
     const newItem: InventoryItem = {
-        id: db.inventory.length > 0 ? Math.max(...db.inventory.map(i => i.id)) + 1 : 1,
+        id: g.db.inventory.length > 0 ? Math.max(...g.db.inventory.map(i => i.id)) + 1 : 1,
         ...item,
         entry_date: new Date().toISOString(),
     };
-    db.inventory.push(newItem);
+    g.db.inventory.push(newItem);
     return newItem;
 }
 
 export async function addMultipleInventoryItems(items: Omit<InventoryItem, 'id' | 'entry_date' | 'warehouse'>[], warehouseName: string): Promise<InventoryItem[]> {
+    if (!g.db) throw new Error("Database not initialized");
     const newItems: InventoryItem[] = [];
-    let currentMaxId = db.inventory.length > 0 ? Math.max(...db.inventory.map(i => i.id)) : 0;
+    let currentMaxId = g.db.inventory.length > 0 ? Math.max(...g.db.inventory.map(i => i.id)) : 0;
 
     for (const item of items) {
         currentMaxId++;
@@ -385,7 +393,7 @@ export async function addMultipleInventoryItems(items: Omit<InventoryItem, 'id' 
             entry_date: new Date().toISOString(),
             warehouse: warehouseName,
         };
-        db.inventory.push(newItem);
+        g.db.inventory.push(newItem);
         newItems.push(newItem);
     }
 
@@ -393,9 +401,10 @@ export async function addMultipleInventoryItems(items: Omit<InventoryItem, 'id' 
 }
 
 export async function updateInventoryItem(id: number, data: Partial<InventoryItem> & { new_stock_price?: number }): Promise<InventoryItem | null> {
-    const itemIndex = db.inventory.findIndex(i => i.id === id);
+    if (!g.db) return null;
+    const itemIndex = g.db.inventory.findIndex(i => i.id === id);
     if (itemIndex > -1) {
-        const oldItem = db.inventory[itemIndex];
+        const oldItem = g.db.inventory[itemIndex];
         const { new_stock_price, ...restOfData } = data;
 
         if (restOfData.qty !== undefined && new_stock_price !== undefined && new_stock_price > 0 && restOfData.qty > oldItem.qty) {
@@ -408,57 +417,62 @@ export async function updateInventoryItem(id: number, data: Partial<InventoryIte
                 ? (oldQty * oldPmp + newQtyAdded * new_stock_price) / newTotalQty
                 : new_stock_price;
             
-            db.inventory[itemIndex] = { ...oldItem, ...restOfData, pmp: newPmp, entry_date: new Date().toISOString() };
+            g.db.inventory[itemIndex] = { ...oldItem, ...restOfData, pmp: newPmp, entry_date: new Date().toISOString() };
         } 
         else {
-             db.inventory[itemIndex] = { ...oldItem, ...restOfData };
+             g.db.inventory[itemIndex] = { ...oldItem, ...restOfData };
         }
 
-        return db.inventory[itemIndex];
+        return g.db.inventory[itemIndex];
     }
     return null;
 }
 
 export async function deleteInventoryItem(id: number): Promise<{ success: boolean }> {
-    const initialLength = db.inventory.length;
-    db.inventory = db.inventory.filter(i => i.id !== id);
-    return { success: db.inventory.length < initialLength };
+    if (!g.db) return { success: false };
+    const initialLength = g.db.inventory.length;
+    g.db.inventory = g.db.inventory.filter(i => i.id !== id);
+    return { success: g.db.inventory.length < initialLength };
 }
 
 export async function addBeneficiary(name: string): Promise<Beneficiary> {
+    if (!g.db) throw new Error("Database not initialized");
     const newBeneficiary: Beneficiary = {
-        id: db.beneficiaries.length > 0 ? Math.max(...db.beneficiaries.map(b => b.id)) + 1 : 1,
+        id: g.db.beneficiaries.length > 0 ? Math.max(...g.db.beneficiaries.map(b => b.id)) + 1 : 1,
         name,
     };
-    db.beneficiaries.push(newBeneficiary);
+    g.db.beneficiaries.push(newBeneficiary);
     return newBeneficiary;
 }
 
 export async function deleteBeneficiary(id: number): Promise<{ success: boolean }> {
-    const initialLength = db.beneficiaries.length;
-    db.beneficiaries = db.beneficiaries.filter(b => b.id !== id);
-    return { success: db.beneficiaries.length < initialLength };
+    if (!g.db) return { success: false };
+    const initialLength = g.db.beneficiaries.length;
+    g.db.beneficiaries = g.db.beneficiaries.filter(b => b.id !== id);
+    return { success: g.db.beneficiaries.length < initialLength };
 }
 
 export async function addVehicle(data: {registrationNumber: string, type: string}): Promise<Vehicle> {
+    if (!g.db) throw new Error("Database not initialized");
     const newVehicle: Vehicle = {
-        id: db.vehicles.length > 0 ? Math.max(...db.vehicles.map(v => v.id)) + 1 : 1,
+        id: g.db.vehicles.length > 0 ? Math.max(...g.db.vehicles.map(v => v.id)) + 1 : 1,
         registrationNumber: data.registrationNumber,
         type: data.type,
     };
-    db.vehicles.push(newVehicle);
+    g.db.vehicles.push(newVehicle);
     return newVehicle;
 }
 
 export async function deleteVehicle(id: number): Promise<{ success: boolean; message?: string }> {
+    if (!g.db) return { success: false, message: "Database not initialized" };
     const used = await isVehicleUsed(id);
     if (used) {
         return { success: false, message: 'Cannot delete a vehicle that is linked to a delivery note.' };
     }
 
-    const initialLength = db.vehicles.length;
-    db.vehicles = db.vehicles.filter(v => v.id !== id);
-    const success = db.vehicles.length < initialLength;
+    const initialLength = g.db.vehicles.length;
+    g.db.vehicles = g.db.vehicles.filter(v => v.id !== id);
+    const success = g.db.vehicles.length < initialLength;
 
     if (!success) {
         return { success: false, message: 'Vehicle not found.' };
@@ -467,38 +481,42 @@ export async function deleteVehicle(id: number): Promise<{ success: boolean; mes
 }
 
 export async function addSupplier(name: string): Promise<Supplier> {
+    if (!g.db) throw new Error("Database not initialized");
     const newSupplier: Supplier = {
-        id: db.suppliers.length > 0 ? Math.max(...db.suppliers.map(s => s.id)) + 1 : 1,
+        id: g.db.suppliers.length > 0 ? Math.max(...g.db.suppliers.map(s => s.id)) + 1 : 1,
         name,
     };
-    db.suppliers.push(newSupplier);
+    g.db.suppliers.push(newSupplier);
     return newSupplier;
 }
 
 export async function deleteSupplier(id: number): Promise<{ success: boolean }> {
-    const initialLength = db.suppliers.length;
-    db.suppliers = db.suppliers.filter(s => s.id !== id);
-    return { success: db.suppliers.length < initialLength };
+    if (!g.db) return { success: false };
+    const initialLength = g.db.suppliers.length;
+    g.db.suppliers = g.db.suppliers.filter(s => s.id !== id);
+    return { success: g.db.suppliers.length < initialLength };
 }
 
 export async function addUnit(name: string): Promise<Unit> {
+    if (!g.db) throw new Error("Database not initialized");
     const newUnit: Unit = {
-        id: db.units.length > 0 ? Math.max(...db.units.map(u => u.id)) + 1 : 1,
+        id: g.db.units.length > 0 ? Math.max(...g.db.units.map(u => u.id)) + 1 : 1,
         name,
     };
-    db.units.push(newUnit);
+    g.db.units.push(newUnit);
     return newUnit;
 }
 
 export async function deleteUnit(id: number): Promise<{ success: boolean; message?: string }> {
+    if (!g.db) return { success: false, message: "Database not initialized" };
     const used = await isUnitUsed(id);
     if (used) {
         return { success: false, message: 'Cannot delete a unit that is in use by an inventory item.' };
     }
 
-    const initialLength = db.units.length;
-    db.units = db.units.filter(u => u.id !== id);
-    const success = db.units.length < initialLength;
+    const initialLength = g.db.units.length;
+    g.db.units = g.db.units.filter(u => u.id !== id);
+    const success = g.db.units.length < initialLength;
 
     if (!success) {
         return { success: false, message: 'Unit not found.' };
@@ -507,14 +525,15 @@ export async function deleteUnit(id: number): Promise<{ success: boolean; messag
 }
 
 export async function saveDeliveryNote(noteData: DeliveryNote): Promise<DeliveryNote> {
-    if (db.deliveryNotes.find(note => note.id === noteData.id)) {
+    if (!g.db) throw new Error("Database not initialized");
+    if (g.db.deliveryNotes.find(note => note.id === noteData.id)) {
         throw new Error('A delivery note with this ID already exists.');
     }
     
-    db.deliveryNotes.push(noteData);
+    g.db.deliveryNotes.push(noteData);
 
     for (const item of noteData.items) {
-        const inventoryItem = db.inventory.find(i => i.id === item.inventoryItem.id);
+        const inventoryItem = g.db.inventory.find(i => i.id === item.inventoryItem.id);
         if (inventoryItem) {
             inventoryItem.qty = Math.max(0, inventoryItem.qty - item.quantity);
         }
@@ -524,32 +543,34 @@ export async function saveDeliveryNote(noteData: DeliveryNote): Promise<Delivery
 }
 
 export async function updateDeliveryNote(id: string, noteData: DeliveryNote): Promise<DeliveryNote | null> {
-    const noteIndex = db.deliveryNotes.findIndex(note => note.id === id);
+    if (!g.db) return null;
+    const noteIndex = g.db.deliveryNotes.findIndex(note => note.id === id);
     if (noteIndex === -1) {
         return null; // Note not found
     }
-    const originalNote = db.deliveryNotes[noteIndex];
+    const originalNote = g.db.deliveryNotes[noteIndex];
 
     const stockSnapshot = new Map<number, number>();
     const allItemIds = new Set([...originalNote.items.map(i => i.inventoryItem.id), ...noteData.items.map(i => i.inventoryItem.id)]);
     
     allItemIds.forEach(itemId => {
-        const invItem = db.inventory.find(i => i.id === itemId);
+        const invItem = g.db?.inventory.find(i => i.id === itemId);
         if (invItem) {
             stockSnapshot.set(itemId, invItem.qty);
         }
     });
 
     try {
+        if (!g.db) throw new Error("Database not initialized");
         for (const item of originalNote.items) {
-            const inventoryItem = db.inventory.find(i => i.id === item.inventoryItem.id);
+            const inventoryItem = g.db.inventory.find(i => i.id === item.inventoryItem.id);
             if (inventoryItem) {
                 inventoryItem.qty += item.quantity;
             }
         }
 
         for (const item of noteData.items) {
-            const inventoryItem = db.inventory.find(i => i.id === item.inventoryItem.id);
+            const inventoryItem = g.db.inventory.find(i => i.id === item.inventoryItem.id);
             if (inventoryItem) {
                 if (inventoryItem.qty < item.quantity) {
                     throw new Error(`Stock insuffisant pour ${inventoryItem.item_name}. Disponible: ${inventoryItem.qty}, Requis: ${item.quantity}`);
@@ -558,13 +579,13 @@ export async function updateDeliveryNote(id: string, noteData: DeliveryNote): Pr
             }
         }
 
-        db.deliveryNotes[noteIndex] = noteData;
+        g.db.deliveryNotes[noteIndex] = noteData;
 
-        return db.deliveryNotes[noteIndex];
+        return g.db.deliveryNotes[noteIndex];
 
     } catch (error) {
         stockSnapshot.forEach((originalQty, itemId) => {
-            const invItem = db.inventory.find(i => i.id === itemId);
+            const invItem = g.db?.inventory.find(i => i.id === itemId);
             if (invItem) {
                 invItem.qty = originalQty;
             }
@@ -575,21 +596,22 @@ export async function updateDeliveryNote(id: string, noteData: DeliveryNote): Pr
 
 
 export async function savePurchaseOrder(orderData: Omit<PurchaseOrder, 'status'>): Promise<PurchaseOrder> {
+    if (!g.db) throw new Error("Database not initialized");
     const orderWithStatus: PurchaseOrder = {
         ...orderData,
         status: 'pending'
     };
     
-    const existingOrderIndex = db.purchaseOrders.findIndex(order => order.id === orderData.id);
+    const existingOrderIndex = g.db.purchaseOrders.findIndex(order => order.id === orderData.id);
 
     if (existingOrderIndex > -1) {
-        db.purchaseOrders[existingOrderIndex] = {
-            ...db.purchaseOrders[existingOrderIndex],
+        g.db.purchaseOrders[existingOrderIndex] = {
+            ...g.db.purchaseOrders[existingOrderIndex],
             ...orderWithStatus,
         };
-        return db.purchaseOrders[existingOrderIndex];
+        return g.db.purchaseOrders[existingOrderIndex];
     } else {
-        db.purchaseOrders.push(orderWithStatus);
+        g.db.purchaseOrders.push(orderWithStatus);
         return orderWithStatus;
     }
 }
@@ -601,6 +623,7 @@ export async function getConsumptionReport(options: {
   filterType: 'vehicle' | 'item' | 'warehouse' | 'beneficiary';
   filterValue?: string;
 }): Promise<Omit<Report, 'warehouseName'>> {
+    if (!g.db) throw new Error("Database not initialized");
   const { startDate, endDate, warehouseName, filterType, filterValue } = options;
 
   const reportItems: ConsumptionReportItem[] = [];
@@ -611,7 +634,7 @@ export async function getConsumptionReport(options: {
   const endOfDay = new Date(endDate);
   endOfDay.setHours(23, 59, 59, 999);
 
-  const notesInDateRange = db.deliveryNotes.filter(note => {
+  const notesInDateRange = g.db.deliveryNotes.filter(note => {
     const noteDate = new Date(note.date);
     return noteDate >= startOfDay && noteDate <= endOfDay;
   });
@@ -659,7 +682,7 @@ export async function getConsumptionReport(options: {
 
   let filterDisplayValue = '';
   if (filterType === 'item' && filterValue) {
-      const item = db.inventory.find(i => i.id === Number(filterValue));
+      const item = g.db.inventory.find(i => i.id === Number(filterValue));
       filterDisplayValue = item?.item_name || `ID: ${filterValue}`;
   } else {
       filterDisplayValue = filterValue || warehouseName.replace(/-/g, ' ').toUpperCase();

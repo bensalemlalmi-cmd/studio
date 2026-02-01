@@ -152,7 +152,7 @@ export function DeliveryNoteForm({ inventoryItems, beneficiaries, vehicles, ware
         : await saveDeliveryNoteAction({ ...payload, noteNumber: noteNumber });
 
     if (result.success) {
-        toast({ title: t('adminDashboard.success'), description: result.message });
+        toast({ title: t('adminDashboard.success'), description: result.message || t('deliveryNote.saveSuccess') });
         setSavedNote({ id: noteNumber, date, beneficiary, items, warehouseId });
         setIsPreviewOpen(true);
     } else {

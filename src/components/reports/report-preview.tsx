@@ -4,8 +4,9 @@ import React from 'react';
 import type { Report } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { Button } from '@/components/ui/button';
-import { Printer } from 'lucide-react';
+import { Printer, FileDown } from 'lucide-react';
 import { format } from 'date-fns';
+import * as xlsx from 'xlsx';
 
 interface ReportPreviewProps {
   report: Report;
@@ -48,7 +49,39 @@ export function ReportPreview({ report }: ReportPreviewProps) {
         printWindow.focus();
         printWindow.print();
         printWindow.close();
-    }, 250);
+    }, 500);
+  };
+
+  const handleExportToExcel = () => {
+    const data = report.items.map(item => ({
+      [t('deliveryNote.designation')]: item.itemName,
+      [t('warehouse.quantity')]: `${item.quantity} ${item.unit}`,
+      "Prix U. (DA)": item.price.toFixed(2),
+      "Prix T. (DA)": item.totalPrice.toFixed(2),
+      [t('deliveryNote.vehicleReg')]: item.vehicleRegistration,
+      [t('deliveryNote.beneficiary')]: item.beneficiary,
+      "Bon de Sortie": item.deliveryNoteId,
+      "Date Sortie": format(new Date(item.deliveryNoteDate), 'dd/MM/yy'),
+    }));
+    
+    const ws = xlsx.utils.json_to_sheet(data);
+    ws['!cols'] = [ { wch: 40 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 20 }, { wch: 20 }, { wch: 15 }, { wch: 15 } ];
+
+    const headerRows = [
+        ["Rapport de Consommation"],
+        [`Magasin: ${report.warehouseName}`],
+        [`Période du ${format(report.startDate, 'dd/MM/yyyy')} au ${format(report.endDate, 'dd/MM/yyyy')}`],
+        [`Filtré par: ${getFilterTypeTranslation()} - ${report.filter.value}`],
+        [],
+    ];
+
+    xlsx.utils.sheet_add_aoa(ws, headerRows, { origin: "A1" });
+    // It's a bit tricky to add total at the end, so we'll just add it to the header for now
+     xlsx.utils.sheet_add_aoa(ws, [["Total Consommation (DA):", report.totalConsumptionValue.toFixed(2)]], { origin: "A" + (headerRows.length + data.length + 2) });
+    
+    const wb = xlsx.utils.book_new();
+    xlsx.utils.book_append_sheet(wb, ws, "Rapport");
+    xlsx.writeFile(wb, `Rapport_Consommation_${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
   };
 
   const getFilterTypeTranslation = () => {
@@ -102,7 +135,11 @@ export function ReportPreview({ report }: ReportPreviewProps) {
                 <p>Total Consommation: {report.totalConsumptionValue.toFixed(2)} DA</p>
             </div>
         </div>
-        <div className="flex justify-end pt-6">
+        <div className="flex justify-end pt-6 gap-2">
+            <Button onClick={handleExportToExcel} variant="outline">
+                <FileDown className="mr-2 h-4 w-4" />
+                Exporter Excel
+            </Button>
             <Button onClick={handlePrint} id="print-button-report">
                 <Printer className="mr-2 h-4 w-4" />
                 {t('deliveryNote.print')}

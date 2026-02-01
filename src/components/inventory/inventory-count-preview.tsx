@@ -3,9 +3,10 @@
 import React from 'react';
 import { useLanguage } from '@/context/language-provider';
 import { Button } from '@/components/ui/button';
-import { Printer } from 'lucide-react';
+import { Printer, FileDown } from 'lucide-react';
 import { format } from 'date-fns';
 import type { InventoryCountReport } from '@/lib/types';
+import * as xlsx from 'xlsx';
 
 export function InventoryCountPreview({ report }: { report: InventoryCountReport }) {
     const { t } = useLanguage();
@@ -44,7 +45,38 @@ export function InventoryCountPreview({ report }: { report: InventoryCountReport
             printWindow.focus();
             printWindow.print();
             printWindow.close();
-        }, 250);
+        }, 500);
+    };
+
+    const handleExportToExcel = () => {
+        const itemsWithDifference = report.items.filter(item => item.difference !== 0);
+        const data = itemsWithDifference.map(item => ({
+            [t('inventoryCount.thDesignation')]: item.name,
+            [t('itemForm.unitLabel')]: item.unit,
+            [t('inventoryCount.thSystemQty')]: item.systemQty,
+            [t('inventoryCount.thCountedQty')]: item.countedQty,
+            [t('inventoryCount.thDifference')]: item.difference > 0 ? `+${item.difference}` : item.difference,
+        }));
+
+        const ws = xlsx.utils.json_to_sheet(itemsWithDifference.length > 0 ? data : [{"Aucun écart constaté lors de l'inventaire.": ""}]);
+        ws['!cols'] = [ { wch: 40 }, { wch: 10 }, { wch: 15 }, { wch: 15 }, { wch: 15 } ];
+
+        const wb = xlsx.utils.book_new();
+        
+        const title = t('inventoryCount.previewTitle');
+        const warehouse = `${t('inventoryCount.previewWarehouse')}: ${report.warehouseName}`;
+        const date = `${t('inventoryCount.previewDate')}: ${format(report.date, 'dd/MM/yyyy')}`;
+        
+        // This function adds rows at the top of the sheet
+        xlsx.utils.sheet_add_aoa(ws, [
+            [title],
+            [warehouse],
+            [date],
+            [],
+        ], { origin: "A1" });
+        
+        xlsx.utils.book_append_sheet(wb, ws, "Rapport d'Inventaire");
+        xlsx.writeFile(wb, `Inventaire_${report.warehouseName.replace(/ /g, '_')}_${format(report.date, 'yyyy-MM-dd')}.xlsx`);
     };
 
     const itemsWithDifference = report.items.filter(item => item.difference !== 0);
@@ -85,7 +117,11 @@ export function InventoryCountPreview({ report }: { report: InventoryCountReport
                     </tbody>
                 </table>
             </div>
-            <div className="flex justify-end pt-6">
+            <div className="flex justify-end pt-6 gap-2">
+                <Button onClick={handleExportToExcel} variant="outline">
+                    <FileDown className="mr-2 h-4 w-4" />
+                    Exporter Excel
+                </Button>
                 <Button onClick={handlePrint} id="print-button-inventory-count">
                     <Printer className="mr-2 h-4 w-4" />
                     {t('deliveryNote.print')}

@@ -4,8 +4,9 @@ import React from 'react';
 import type { DeliveryNote } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { Button } from '@/components/ui/button';
-import { Printer } from 'lucide-react';
+import { Printer, FileDown } from 'lucide-react';
 import { format } from 'date-fns';
+import * as xlsx from 'xlsx';
 
 interface DeliveryNotePreviewProps {
   note: DeliveryNote;
@@ -58,7 +59,7 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
       setTimeout(() => {
           printWindow.print();
           printWindow.close();
-      }, 250);
+      }, 500); // Increased timeout
       return;
     }
     
@@ -81,7 +82,35 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
             printWindow2.close();
         }, 500); // Delay to allow the first print dialog to open
 
-    }, 250);
+    }, 500); // Increased timeout
+  };
+
+  const handleExportToExcel = () => {
+    const data = note.items.map(item => ({
+      "Désignation des Articles": `${item.inventoryItem.item_name} - ${item.inventoryItem.category}`,
+      "Quantité": `${item.quantity} ${item.inventoryItem.unit}`,
+      "Immatriculation du véhicule": item.vehicleRegistration,
+    }));
+
+    const ws_data = [
+      ["Ministère des Travaux Publics"],
+      ["D.T.P. - Wilaya de LAGHOUAT"],
+      [],
+      ["BON DE SORTIE"],
+      [],
+      ["N°:", note.id, "", "Bénéficiaire:", note.beneficiary],
+      [],
+      ["Désignation des Articles", "Quantité", "Immatriculation du véhicule"],
+      ...data.map(d => [d["Désignation des Articles"], d["Quantité"], d["Immatriculation du véhicule"]])
+    ];
+
+    const ws = xlsx.utils.aoa_to_sheet(ws_data);
+
+    ws['!cols'] = [ { wch: 50 }, { wch: 20 }, { wch: 30 } ];
+
+    const wb = xlsx.utils.book_new();
+    xlsx.utils.book_append_sheet(wb, ws, "Bon de Sortie");
+    xlsx.writeFile(wb, `Bon_de_Sortie_${note.id.replace(/\//g, '_')}.xlsx`);
   };
 
   return (
@@ -169,7 +198,11 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
                 </div>
             </div>
         </div>
-        <div className="flex justify-end pt-6">
+        <div className="flex justify-end pt-6 gap-2">
+            <Button onClick={handleExportToExcel} variant="outline">
+                <FileDown className="mr-2 h-4 w-4" />
+                Exporter Excel
+            </Button>
             <Button onClick={handlePrint} id="print-button">
             <Printer className="mr-2 h-4 w-4" />
             {t('deliveryNote.print')} (2 Copies)

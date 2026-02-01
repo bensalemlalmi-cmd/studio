@@ -4,8 +4,9 @@ import React from 'react';
 import type { PurchaseOrder } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { Button } from '@/components/ui/button';
-import { Printer } from 'lucide-react';
+import { Printer, FileDown } from 'lucide-react';
 import { format } from 'date-fns';
+import * as xlsx from 'xlsx';
 
 interface PurchaseOrderPreviewProps {
   note: PurchaseOrder;
@@ -95,7 +96,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
         setTimeout(() => {
             printWindow.print();
             printWindow.close();
-        }, 250);
+        }, 500);
         return;
     }
     
@@ -113,7 +114,34 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
             printWindow2.close();
         }, 500);
 
-    }, 250);
+    }, 500);
+  };
+
+  const handleExportToExcel = () => {
+    const data = note.items.map((item, index) => ({
+      "N°": (index + 1).toString().padStart(2, '0'),
+      "Désignation des matériels": `${item.itemName} - ${item.category}`,
+      "Unité": item.unit,
+      "Quantité": item.quantity,
+    }));
+
+    const ws_data = [
+      ["REPUBLIQUE ALGERIENNE DEMOCRATIQUE ET POPULAIRE"],
+      ["MINISTERE DES TRAVAUX PUBLICS"],
+      ["DIRECTION DES TRAVAUX PUBLICS"],
+      ["DE LA WILAYA DE LAGHOUAT"],
+      [],
+      ["BON DE COMMANDE N:", note.id],
+      [],
+      ["N°", "Désignation des matériels", "Unité", "Quantité"],
+      ...data.map(d => [d["N°"], d["Désignation des matériels"], d["Unité"], d["Quantité"]])
+    ];
+
+    const ws = xlsx.utils.aoa_to_sheet(ws_data);
+    ws['!cols'] = [ { wch: 5 }, { wch: 50 }, { wch: 10 }, { wch: 10 } ];
+    const wb = xlsx.utils.book_new();
+    xlsx.utils.book_append_sheet(wb, ws, "Bon de Commande");
+    xlsx.writeFile(wb, `Bon_de_Commande_${note.id.replace(/\//g, '_')}.xlsx`);
   };
 
   return (
@@ -168,7 +196,11 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
                 </div>
             </div>
         </div>
-        <div className="flex justify-end pt-6">
+        <div className="flex justify-end pt-6 gap-2">
+            <Button onClick={handleExportToExcel} variant="outline">
+                <FileDown className="mr-2 h-4 w-4" />
+                Exporter Excel
+            </Button>
             <Button onClick={handlePrint} id="print-button-po">
             <Printer className="mr-2 h-4 w-4" />
             {t('deliveryNote.print')} (2 Copies)

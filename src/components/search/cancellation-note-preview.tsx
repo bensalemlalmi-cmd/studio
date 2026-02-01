@@ -4,8 +4,9 @@ import React from 'react';
 import type { CancellationNote } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { Button } from '@/components/ui/button';
-import { Printer } from 'lucide-react';
+import { Printer, FileDown } from 'lucide-react';
 import { format } from 'date-fns';
+import * as xlsx from 'xlsx';
 
 interface CancellationNotePreviewProps {
   note: CancellationNote;
@@ -50,7 +51,32 @@ export function CancellationNotePreview({ note }: CancellationNotePreviewProps) 
         printWindow.focus();
         printWindow.print();
         printWindow.close();
-    }, 250);
+    }, 500);
+  };
+
+  const handleExportToExcel = () => {
+    const data = note.itemsReturned.map(item => ({
+      "Désignation des Articles": `${item.inventoryItem.item_name} - ${item.inventoryItem.category}`,
+      "Quantité Retournée": `${item.quantity} ${item.inventoryItem.unit}`,
+    }));
+
+    const ws_data = [
+      ["BON D'ANNULATION"],
+      [],
+      ["N°:", note.id],
+      ["Annulation du Bon de Sortie N°:", note.originalNoteId],
+      ["Bénéficiaire:", note.beneficiary],
+      ["Motif de l'annulation:", note.reason],
+      [],
+      ["Désignation des Articles", "Quantité Retournée"],
+      ...data.map(d => [d["Désignation des Articles"], d["Quantité Retournée"]])
+    ];
+
+    const ws = xlsx.utils.aoa_to_sheet(ws_data);
+    ws['!cols'] = [ { wch: 50 }, { wch: 20 } ];
+    const wb = xlsx.utils.book_new();
+    xlsx.utils.book_append_sheet(wb, ws, "Bon d'Annulation");
+    xlsx.writeFile(wb, `Bon_Annulation_${note.id.replace(/\//g, '_')}.xlsx`);
   };
 
   return (
@@ -109,7 +135,11 @@ export function CancellationNotePreview({ note }: CancellationNotePreviewProps) 
                 </div>
             </div>
         </div>
-        <div className="flex justify-end pt-6">
+        <div className="flex justify-end pt-6 gap-2">
+            <Button onClick={handleExportToExcel} variant="outline">
+                <FileDown className="mr-2 h-4 w-4" />
+                Exporter Excel
+            </Button>
             <Button onClick={handlePrint} id="print-button-cancellation">
             <Printer className="mr-2 h-4 w-4" />
             {t('deliveryNote.print')}

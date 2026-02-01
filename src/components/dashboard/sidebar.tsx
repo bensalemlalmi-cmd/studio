@@ -9,6 +9,7 @@ import { ItemFormDialog } from '../inventory/item-form';
 import { useLanguage } from '@/context/language-provider';
 import React, { useState, useEffect } from 'react';
 import type { Unit, InventoryItem } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface DashboardSidebarProps {
   warehouseName: string;
@@ -50,9 +51,26 @@ export function DashboardSidebar({ warehouseName, userRole, units, allItems }: D
     return link.role === userRole; // Show if user role matches
   });
   
+  if (!isClient) {
+      return (
+        <aside className="hidden border-r bg-background sm:flex sm:flex-col">
+          <nav className="flex flex-col items-center gap-4 px-2 py-4">
+            <Skeleton className="h-8 w-8 rounded-full" />
+            <Skeleton className="h-9 w-9" />
+            <Skeleton className="h-8 w-8" />
+            <Skeleton className="h-8 w-8" />
+            <Skeleton className="h-8 w-8" />
+            <Skeleton className="h-8 w-8" />
+          </nav>
+          <nav className="mt-auto flex flex-col items-center gap-4 px-2 py-4">
+            <Skeleton className="h-8 w-8" />
+          </nav>
+        </aside>
+      );
+  }
+
   return (
     <aside className="hidden border-r bg-background sm:flex sm:flex-col">
-       {isClient ? (
         <TooltipProvider>
           <nav className="flex flex-col items-center gap-4 px-2 py-4">
             <Link
@@ -107,7 +125,6 @@ export function DashboardSidebar({ warehouseName, userRole, units, allItems }: D
             </nav>
           )}
         </TooltipProvider>
-      ) : null}
     </aside>
   );
 }

@@ -13,6 +13,7 @@ import { saveInventoryCountAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { InventoryCountPreview } from './inventory-count-preview';
+import { InventoryWorksheetPrint } from './inventory-worksheet-print';
 import { Check, Search } from 'lucide-react';
 
 
@@ -91,26 +92,29 @@ export function InventoryCountClient({ initialItems, warehouseName }: { initialI
                                 className="pl-10"
                             />
                         </div>
-                         <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                                <Button disabled={isSaveDisabled}>
-                                    <Check className="mr-2 h-4 w-4" />
-                                    {t('inventoryCount.confirmButton')}
-                                </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                                <AlertDialogHeader>
-                                    <AlertDialogTitle>{t('inventoryCount.alertTitle')}</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                        {t('inventoryCount.alertDescription')}
-                                    </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                    <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
-                                    <AlertDialogAction onClick={handleSaveCount}>{t('deliveryNote.confirm')}</AlertDialogAction>
-                                </AlertDialogFooter>
-                            </AlertDialogContent>
-                        </AlertDialog>
+                         <div className="flex items-center gap-2">
+                            <InventoryWorksheetPrint items={processedItems} warehouseName={warehouseName} />
+                            <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <Button disabled={isSaveDisabled}>
+                                        <Check className="mr-2 h-4 w-4" />
+                                        {t('inventoryCount.confirmButton')}
+                                    </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>{t('inventoryCount.alertTitle')}</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            {t('inventoryCount.alertDescription')}
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
+                                        <AlertDialogAction onClick={handleSaveCount}>{t('deliveryNote.confirm')}</AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                        </div>
                     </div>
 
                     <ScrollArea className="h-[65vh] border rounded-md">

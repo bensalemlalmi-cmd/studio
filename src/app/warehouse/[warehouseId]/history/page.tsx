@@ -48,12 +48,12 @@ export default async function HistoryPage({ params }: { params: { warehouseId: s
   
   // "Ajustement" events from inventory counts
   allInventoryCounts.forEach(count => {
-    if (count.warehouseName === warehouseName) {
+    if (count && count.warehouseName === warehouseName) {
          events.push({
             date: new Date(count.date),
             type: 'Ajustement',
             description: `Ajustement d'inventaire N°: ${count.id}`,
-            details: `${count.items?.length || 0} article(s) ajusté(s).`,
+            details: `${Array.isArray(count.items) ? count.items.length : 0} article(s) ajusté(s).`,
         });
     }
   });

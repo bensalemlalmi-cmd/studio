@@ -424,8 +424,6 @@ export async function deleteUnitAction(unitId: number, warehouseId: string) {
 export async function saveDeliveryNoteAction(data: Omit<DeliveryNote, 'id'>): Promise<{success: boolean, message: string, note?: DeliveryNote}> {
     try {
         const savedNote = await saveDeliveryNote(data);
-        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/history`, 'page');
-        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/statistics`, 'page');
         return { success: true, message: 'Bon de sortie enregistré avec succès !', note: savedNote };
     } catch (e: any) {
         return { success: false, message: e.message || 'Failed to save delivery note.' };
@@ -437,10 +435,6 @@ export async function editDeliveryNoteAction(data: { noteId: string } & Omit<Del
         const {noteId, ...updateData} = data;
         const updatedNote = await updateDeliveryNote(noteId, updateData);
         
-        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/history`, 'page');
-        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/statistics`, 'page');
-        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/search-delivery-notes`, 'page');
-
         return { success: true, message: 'Bon de sortie modifié avec succès !', note: updatedNote };
     } catch (e: any) {
         return { success: false, message: e.message || 'Échec de la modification du bon de sortie.' };
@@ -452,10 +446,6 @@ export async function editDeliveryNoteAction(data: { noteId: string } & Omit<Del
 export async function savePurchaseOrderAction(data: Partial<PurchaseOrder>): Promise<{success: boolean, message: string, note?: PurchaseOrder}> {
     try {
         const savedOrder = await savePurchaseOrder(data);
-
-        revalidatePath(`/warehouse/${data.warehouseId?.toLowerCase().replace(/ /g, '-')}/purchase-order`, 'page');
-        revalidatePath(`/warehouse/${data.warehouseId?.toLowerCase().replace(/ /g, '-')}/statistics`, 'page');
-        revalidatePath(`/warehouse/${data.warehouseId?.toLowerCase().replace(/ /g, '-')}/search-purchase-orders`, 'page');
         return { success: true, message: 'Bon de commande enregistré avec succès !', note: savedOrder };
     } catch (e: any) {
         return { success: false, message: e.message || 'Failed to save purchase order.' };

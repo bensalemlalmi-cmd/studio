@@ -6,7 +6,7 @@ import { getUser, addStore, deleteStore, addUser, deleteUser, editUser, addInven
 import { z } from 'zod';
 import { generateItemDescription } from '@/ai/flows/generate-item-description';
 import { revalidatePath } from 'next/cache';
-import type { DeliveryNoteItem, PurchaseOrderItem, Report, InventoryItem, User, DeliveryNote } from '@/lib/types';
+import type { DeliveryNoteItem, PurchaseOrderItem, Report, InventoryItem, User, DeliveryNote, PurchaseOrder } from '@/lib/types';
 
 const loginSchema = z.object({
   username: z.string().min(1, 'Username is required'),
@@ -81,7 +81,6 @@ export async function importItemsAction(items: any[], warehouseName: string) {
         return { success: false, message: 'No items to import.' };
     }
     
-    // Basic validation on the received data
     const validatedItems = items.map((item, index) => ({
         item_name: String(item.item_name || ''),
         category: String(item.category || 'Non catégorisé'),
@@ -95,7 +94,7 @@ export async function importItemsAction(items: any[], warehouseName: string) {
         notes: String(item.notes || ''),
         image_path: String(item.image_path || ''),
         image_hint: String(item.image_hint || ''),
-    })).filter(item => item.item_name); // Filter out items without a name
+    })).filter(item => item.item_name); 
 
     if (validatedItems.length === 0) {
         return { success: false, message: 'No valid items found in the file.' };
@@ -421,32 +420,21 @@ export async function deleteUnitAction(unitId: number, warehouseId: string) {
 
 
 // Delivery Note Actions
-export async function saveDeliveryNoteAction(data: { noteNumber: string, date: Date, beneficiary: string, items: DeliveryNoteItem[], warehouseId: string }) {
+export async function saveDeliveryNoteAction(data: Omit<DeliveryNote, 'id'>): Promise<{success: boolean, message: string, note?: DeliveryNote}> {
     try {
-        await saveDeliveryNote({
-            id: data.noteNumber,
-            date: data.date,
-            beneficiary: data.beneficiary,
-            items: data.items,
-            warehouseId: data.warehouseId,
-        });
-        return { success: true, message: 'Bon de sortie enregistré avec succès !' };
+        const savedNote = await saveDeliveryNote(data);
+        return { success: true, message: 'Bon de sortie enregistré avec succès !', note: savedNote };
     } catch (e: any) {
         return { success: false, message: e.message || 'Failed to save delivery note.' };
     }
 }
 
-export async function editDeliveryNoteAction(data: { noteId: string, date: Date, beneficiary: string, items: DeliveryNoteItem[], warehouseId: string }) {
+export async function editDeliveryNoteAction(data: { noteId: string } & Omit<DeliveryNote, 'id'>): Promise<{success: boolean, message: string, note?: DeliveryNote | null}> {
     try {
-        await updateDeliveryNote(data.noteId, {
-            id: data.noteId,
-            date: data.date,
-            beneficiary: data.beneficiary,
-            items: data.items,
-            warehouseId: data.warehouseId,
-        });
+        const {noteId, ...updateData} = data;
+        const updatedNote = await updateDeliveryNote(noteId, updateData);
         
-        return { success: true, message: 'Bon de sortie modifié avec succès !' };
+        return { success: true, message: 'Bon de sortie modifié avec succès !', note: updatedNote };
     } catch (e: any) {
         return { success: false, message: e.message || 'Échec de la modification du bon de sortie.' };
     }
@@ -454,18 +442,10 @@ export async function editDeliveryNoteAction(data: { noteId: string, date: Date,
 
 
 // Purchase Order Actions
-export async function savePurchaseOrderAction(data: { noteNumber: string, date: Date, items: PurchaseOrderItem[], warehouseId: string }) {
+export async function savePurchaseOrderAction(data: Partial<PurchaseOrder>): Promise<{success: boolean, message: string, note?: PurchaseOrder}> {
     try {
-        await savePurchaseOrder({
-            id: data.noteNumber,
-            date: data.date,
-            items: data.items,
-            warehouseId: data.warehouseId,
-        });
-        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/purchase-order`, 'page');
-        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/statistics`, 'page');
-        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/search-purchase-orders`, 'page');
-        return { success: true, message: 'Bon de commande enregistré avec succès !' };
+        const savedOrder = await savePurchaseOrder(data);
+        return { success: true, message: 'Bon de commande enregistré avec succès !', note: savedOrder };
     } catch (e: any) {
         return { success: false, message: e.message || 'Failed to save purchase order.' };
     }

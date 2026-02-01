@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { InventoryList } from '@/components/inventory/inventory-list';
 import { ItemFormDialog } from '@/components/inventory/item-form';
 import { Button } from '@/components/ui/button';
-import { Search, PlusCircle, Truck, Ruler, AlertTriangle, FileUp, Loader2 } from 'lucide-react';
+import { Search, PlusCircle, Truck, Ruler, AlertTriangle, FileUp } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
 import { VehicleManagementDialog } from '@/components/vehicle/vehicle-management-dialog';
 import { UnitManagementDialog } from '../inventory/unit-management-dialog';
@@ -34,27 +34,6 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
     setIsClient(true);
   }, []);
 
-  if (!isClient) {
-    return (
-      <div className="flex flex-col gap-4 h-full">
-        <div className="space-y-4">
-          <div className="relative w-full">
-              <Skeleton className="w-full h-14" />
-          </div>
-          <div className="flex justify-end gap-2">
-              <Skeleton className="h-10 w-40" />
-              <Skeleton className="h-10 w-32" />
-          </div>
-        </div>
-        <div className="flex-1 min-h-0">
-          <div className="flex h-full items-center justify-center rounded-lg border border-dashed shadow-sm">
-            <Loader2 className="h-12 w-12 animate-spin text-muted-foreground" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   const baseFilteredItems = initialItems.filter(item =>
     item.item_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     item.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -66,6 +45,25 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
   const filteredItems = showLowStockOnly 
     ? baseFilteredItems.filter(item => item.qty <= item.min_stock)
     : baseFilteredItems;
+
+  if (!isClient) {
+    return (
+        <div className="flex flex-col gap-4 h-full">
+            <div className="space-y-4">
+                <Skeleton className="w-full h-14" />
+                <div className="flex justify-end gap-2">
+                    <Skeleton className="h-10 w-32" />
+                    <Skeleton className="h-10 w-32" />
+                </div>
+            </div>
+            <div className="flex-1 min-h-0">
+                <div className="flex h-full items-center justify-center rounded-lg border border-dashed shadow-sm p-4">
+                     <Skeleton className="h-full w-full" />
+                </div>
+            </div>
+        </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4 h-full">

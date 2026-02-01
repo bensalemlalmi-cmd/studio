@@ -318,17 +318,23 @@
     "allStatuses": "جميع الحالات",
     "statusPending": "معلق",
     "statusCompleted": "مكتمل",
+    "statusValid": "صالح",
+    "statusCancelled": "ملغى",
     "editPO": "تعديل بون الطلب",
     "editPODesc": "قم بتغيير المواد أو الكميات في بون الطلب المعلق هذا.",
     "confirmEditTitle": "تأكيد التعديلات؟",
     "confirmEditDesc": "هل أنت متأكد من أنك تريد حفظ التغييرات على بون الطلب هذا؟",
     "editSuccess": "تم تعديل بون الطلب بنجاح!",
     "editDN": "تعديل بون الخروج",
-    "editDNDesc": "قم بتحديث معلومات بون الخروج هذا.",
+    "editDNDesc": "Mettez à jour les informations de ce bon de sortie.",
     "cancelDN": "إلغاء",
     "cancelDNTitle": "إلغاء بون الخروج؟",
-    "cancelDNDesc": "هذا الإجراء لا يمكن التراجع عنه. سيؤدي إلى حذف بون الخروج وإعادة المواد إلى المخزون. هل أنت متأكد من رغبتك في إلغاء البون",
-    "confirmCancel": "تأكيد الإلغاء"
+    "cancelDNDesc": "هذا الإجراء لا يمكن التراجع عنه. سيؤدي إلى إلغاء بون الخروج وإعادة المواد إلى المخزون. هل أنت متأكد من رغبتك في إلغاء البون",
+    "confirmCancellation": "تأكيد الإلغاء",
+    "cancelReason": "سبب الإلغاء",
+    "cancelReasonPlaceholder": "يرجى تحديد سبب...",
+    "cancellationNotePreviewTitle": "معاينة بون الإلغاء",
+    "cancelReasonRequired": "سبب الإلغاء إلزامي."
   },
   "import": {
     "button": "استيراد من Excel",
@@ -354,5 +360,3 @@
     "missingHeaders": "ترويسات الأعمدة المطلوبة التالية مفقودة:"
   }
 }
-
-    

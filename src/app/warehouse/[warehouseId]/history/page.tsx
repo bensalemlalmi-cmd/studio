@@ -1,4 +1,4 @@
-import { getInventoryByWarehouse, getStoreByName, getDeliveryNotes } from "@/lib/data";
+import { getInventoryByWarehouse, getStoreByName, getDeliveryNotes, getCancellationNotes } from "@/lib/data";
 import { EventHistoryClient } from "@/components/history/event-history-client";
 import { notFound } from "next/navigation";
 import type { DeliveryNoteItem, WarehouseEvent } from "@/lib/types";
@@ -10,6 +10,7 @@ export default async function HistoryPage({ params }: { params: { warehouseId: s
 
   const inventoryForWarehouse = await getInventoryByWarehouse(params.warehouseId);
   const allDeliveryNotes = await getDeliveryNotes();
+  const allCancellationNotes = await getCancellationNotes();
   
   const warehouseSlug = store.store_name.toLowerCase().replace(/ /g, '-');
 
@@ -17,16 +18,30 @@ export default async function HistoryPage({ params }: { params: { warehouseId: s
 
   // "Sortie" events from delivery notes for the current warehouse
   allDeliveryNotes.forEach(note => {
-    note.items.forEach((item: DeliveryNoteItem) => {
-        if (item.inventoryItem.warehouse.toLowerCase().replace(/ /g, '-') === warehouseSlug) {
-             events.push({
-                date: new Date(note.date),
-                type: 'Sortie',
-                description: `${item.quantity} x ${item.inventoryItem.item_name} (${item.inventoryItem.category})`,
-                details: `Bon de Sortie N°: ${note.id} | Bénéficiaire: ${note.beneficiary}`,
-            });
-        }
-    });
+    if (note.status === 'valid') {
+        note.items.forEach((item: DeliveryNoteItem) => {
+            if (item.inventoryItem.warehouse.toLowerCase().replace(/ /g, '-') === warehouseSlug) {
+                events.push({
+                    date: new Date(note.date),
+                    type: 'Sortie',
+                    description: `${item.quantity} x ${item.inventoryItem.item_name} (${item.inventoryItem.category})`,
+                    details: `Bon de Sortie N°: ${note.id} | Bénéficiaire: ${note.beneficiary}`,
+                });
+            }
+        });
+    }
+  });
+
+  // "Retour" events from cancellation notes
+  allCancellationNotes.forEach(note => {
+    if (note.warehouseId === params.warehouseId) {
+         events.push({
+            date: new Date(note.date),
+            type: 'Entrée',
+            description: `Annulation du Bon de Sortie N°: ${note.originalNoteId}`,
+            details: `Motif: ${note.reason}`,
+        });
+    }
   });
 
   // "Entrée" events from inventory item creation for the current warehouse

@@ -1,0 +1,120 @@
+'use client';
+
+import React from 'react';
+import type { CancellationNote } from '@/lib/types';
+import { useLanguage } from '@/context/language-provider';
+import { Button } from '@/components/ui/button';
+import { Printer } from 'lucide-react';
+import { format } from 'date-fns';
+
+interface CancellationNotePreviewProps {
+  note: CancellationNote;
+}
+
+export function CancellationNotePreview({ note }: CancellationNotePreviewProps) {
+  const { t } = useLanguage();
+
+  const handlePrint = () => {
+    const printContent = document.getElementById('print-area-cancellation');
+    if (!printContent) return;
+
+    const printWindow = window.open('', '', 'height=800,width=800');
+    if (!printWindow) return;
+
+    printWindow.document.write('<html><head><title>Bon d\'Annulation</title>');
+    printWindow.document.write(`
+      <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
+        body { font-family: 'Roboto', sans-serif; margin: 20px; font-size: 12px; }
+        .header { text-align: center; margin-bottom: 20px; }
+        .header h1 { margin: 0; font-size: 24px; font-weight: bold; }
+        .header p { margin: 0; font-size: 12px; }
+        .info { display: flex; justify-content: space-between; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid black; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        .footer { margin-top: 50px; text-align: right; }
+        .reason { margin-top: 20px; padding: 10px; border: 1px solid #ccc; border-radius: 4px; }
+        @media print {
+            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            #print-button-cancellation { display: none; }
+        }
+      </style>
+    `);
+    printWindow.document.write('</head><body>');
+    printWindow.document.write(printContent.innerHTML);
+    printWindow.document.write('</body></html>');
+    printWindow.document.close();
+    
+    setTimeout(() => {
+        printWindow.focus();
+        printWindow.print();
+        printWindow.close();
+    }, 250);
+  };
+
+  return (
+    <div className="p-6">
+        <div id="print-area-cancellation" className="bg-white text-black text-sm p-8 rounded shadow-lg max-h-[70vh] overflow-y-auto">
+            <div className="text-center mb-6">
+                <p className="font-semibold text-xs">Ministère des Travaux Publics</p>
+                <p className="font-semibold text-xs">D.T.P. - Wilaya de LAGHOUAT</p>
+                <h1 className="text-2xl font-bold mt-4 mb-2">BON D'ANNULATION</h1>
+                <p className="font-bold">N°: {note.id}</p>
+            </div>
+
+            <div className="flex justify-between mb-6">
+                <div>
+                    <p><span className="font-semibold">Annulation du Bon de Sortie N°:</span> {note.originalNoteId}</p>
+                </div>
+                <div>
+                    <p><span className="font-semibold">Bénéficiaire:</span> {note.beneficiary}</p>
+                </div>
+            </div>
+
+            <div className="reason">
+                <p><span className="font-semibold">Motif de l'annulation:</span> {note.reason}</p>
+            </div>
+
+            <h2 className="font-bold mt-6 mb-2">Articles retournés au stock :</h2>
+            <table className="w-full border-collapse border border-gray-400">
+                <thead>
+                <tr className="bg-gray-200">
+                    <th className="border border-gray-300 p-2 font-bold">Désignation des Articles</th>
+                    <th className="border border-gray-300 p-2 font-bold w-[120px] text-center">Quantité Retournée</th>
+                </tr>
+                </thead>
+                <tbody>
+                {note.itemsReturned.map((item, index) => (
+                    <tr key={index}>
+                        <td className="border border-gray-300 p-2">{item.inventoryItem.item_name} - {item.inventoryItem.category}</td>
+                        <td className="border border-gray-300 p-2 text-center">{item.quantity} {item.inventoryItem.unit}</td>
+                    </tr>
+                ))}
+                </tbody>
+            </table>
+
+            <div className="footer">
+                <p>Fait à Laghouat, le: {format(note.date, 'dd/MM/yyyy')}</p>
+            </div>
+
+             <div className="flex justify-between mt-16">
+                <div className="w-1/2 text-center">
+                    <p className="font-semibold">Nom, Prénoms & Signature du responsable</p>
+                    <div className="mt-16 border-t-2 border-dotted border-gray-400"/>
+                </div>
+                <div className="w-1/2 text-center">
+                    <p className="font-semibold">Signature de l'agent magasinier</p>
+                    <div className="mt-16 border-t-2 border-dotted border-gray-400"/>
+                </div>
+            </div>
+        </div>
+        <div className="flex justify-end pt-6">
+            <Button onClick={handlePrint} id="print-button-cancellation">
+            <Printer className="mr-2 h-4 w-4" />
+            {t('deliveryNote.print')}
+            </Button>
+        </div>
+    </div>
+  );
+}

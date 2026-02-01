@@ -1,4 +1,4 @@
-import type { User, Store, InventoryItem, Beneficiary, Vehicle, DeliveryNote, DeliveryNoteItem, Supplier, PurchaseOrder, Report, ConsumptionReportItem, Unit, PurchaseOrderItem } from '@/lib/types';
+import type { User, Store, InventoryItem, Beneficiary, Vehicle, DeliveryNote, DeliveryNoteItem, Supplier, PurchaseOrder, Report, ConsumptionReportItem, Unit, PurchaseOrderItem, CancellationNote } from '@/lib/types';
 import { PlaceHolderImages } from './placeholder-images';
 
 // Use a global object to persist the in-memory database across hot reloads in development.
@@ -13,6 +13,7 @@ const g = global as typeof globalThis & {
     inventory: InventoryItem[];
     deliveryNotes: DeliveryNote[];
     purchaseOrders: PurchaseOrder[];
+    cancellationNotes: CancellationNote[];
   }
 };
 
@@ -153,17 +154,19 @@ if (!g.db) {
         ],
         deliveryNotes: [],
         purchaseOrders: [],
+        cancellationNotes: [],
     };
 }
 const db = g.db!;
 
-const getNextIdForYear = () => {
-    const allNotes = [...(db.deliveryNotes || []), ...(db.purchaseOrders || [])];
+const getNextIdForYear = (prefix: 'BS' | 'BC' | 'ANN-BS') => {
+    const allNotes = [...(db.deliveryNotes || []), ...(db.purchaseOrders || []), ...(db.cancellationNotes || [])];
     const year = new Date().getFullYear().toString().slice(-2);
     let maxId = 0;
 
     allNotes.forEach(note => {
-        const [idPart, yearPart] = note.id.split('/');
+        const [idPart, yearPart] = (note.id.startsWith('ANN-') ? note.id.substring(4) : note.id).split('/');
+        
         if (yearPart === year) {
             const num = parseInt(idPart, 10);
             if (!isNaN(num) && num > maxId) {
@@ -172,7 +175,13 @@ const getNextIdForYear = () => {
         }
     });
 
-    return `${(maxId + 1).toString().padStart(4, '0')}/${year}`;
+    const newNumericId = (maxId + 1).toString().padStart(4, '0');
+    
+    if (prefix === 'ANN-BS') {
+        return `ANN-${newNumericId}/${year}`;
+    }
+    
+    return `${newNumericId}/${year}`;
 };
 
 export async function getLastConsumptionDate(itemId: number, vehicleRegistration: string): Promise<Date | null> {
@@ -258,6 +267,10 @@ export async function getDeliveryNoteById(id: string): Promise<DeliveryNote | un
     return (db.deliveryNotes || []).find(note => note.id === id);
 }
 
+export async function getCancellationNotes(): Promise<CancellationNote[]> {
+    return db.cancellationNotes || [];
+}
+
 export async function getPurchaseOrders(): Promise<PurchaseOrder[]> {
     return db.purchaseOrders || [];
 }
@@ -277,12 +290,14 @@ export async function getStockAnalysis(warehouseName: string): Promise<{
 
     const consumptionMap = new Map<number, number>();
     (db.deliveryNotes || []).forEach(note => {
-        note.items.forEach(item => {
-            if (item.inventoryItem.warehouse.toLowerCase().replace(/ /g, '-') === warehouseSlug) {
-                const currentConsumption = consumptionMap.get(item.inventoryItem.id) || 0;
-                consumptionMap.set(item.inventoryItem.id, currentConsumption + item.quantity);
-            }
-        });
+        if (note.status === 'valid') { // Only count valid notes
+            note.items.forEach(item => {
+                if (item.inventoryItem.warehouse.toLowerCase().replace(/ /g, '-') === warehouseSlug) {
+                    const currentConsumption = consumptionMap.get(item.inventoryItem.id) || 0;
+                    consumptionMap.set(item.inventoryItem.id, currentConsumption + item.quantity);
+                }
+            });
+        }
     });
 
     const inventoryWithConsumption = warehouseInventory.map(item => ({
@@ -495,10 +510,15 @@ export async function deleteUnit(id: number): Promise<{ success: boolean; messag
     return { success: true, message: 'Unit deleted successfully!' };
 }
 
-export async function saveDeliveryNote(noteData: Omit<DeliveryNote, 'id'>): Promise<DeliveryNote> {
-    const newId = getNextIdForYear();
-    const newNote: DeliveryNote = { ...noteData, id: newId };
+export async function saveDeliveryNote(noteData: Omit<DeliveryNote, 'id' | 'status'>): Promise<DeliveryNote> {
+    const newId = getNextIdForYear('BS');
+    const newNote: DeliveryNote = { ...noteData, id: newId, status: 'valid' };
     
+    // Check for duplicate ID just in case
+    if (db.deliveryNotes.some(n => n.id === newId)) {
+        throw new Error('A delivery note with this ID already exists.');
+    }
+
     db.deliveryNotes.push(newNote);
 
     for (const item of noteData.items) {
@@ -511,13 +531,18 @@ export async function saveDeliveryNote(noteData: Omit<DeliveryNote, 'id'>): Prom
     return newNote;
 }
 
-export async function updateDeliveryNote(id: string, noteData: Omit<DeliveryNote, 'id'>): Promise<DeliveryNote | null> {
+export async function updateDeliveryNote(id: string, noteData: Omit<DeliveryNote, 'id' | 'status'>): Promise<DeliveryNote | null> {
     const noteIndex = db.deliveryNotes.findIndex(note => note.id === id);
     if (noteIndex === -1) {
         return null; // Note not found
     }
     const originalNote = db.deliveryNotes[noteIndex];
-    const fullNoteData: DeliveryNote = { ...noteData, id };
+
+    if (originalNote.status === 'cancelled') {
+        throw new Error('Cannot edit a cancelled delivery note.');
+    }
+
+    const fullNoteData: DeliveryNote = { ...noteData, id, status: 'valid' };
 
     const stockSnapshot = new Map<number, number>();
     const allItemIds = new Set([...originalNote.items.map(i => i.inventoryItem.id), ...fullNoteData.items.map(i => i.inventoryItem.id)]);
@@ -567,7 +592,7 @@ export async function updateDeliveryNote(id: string, noteData: Omit<DeliveryNote
     }
 }
 
-export async function cancelDeliveryNote(noteId: string): Promise<{ success: boolean; message?: string }> {
+export async function createCancellationNote(noteId: string, reason: string): Promise<{ success: boolean; message?: string, cancellationNote?: CancellationNote }> {
     const noteIndex = db.deliveryNotes.findIndex(note => note.id === noteId);
     if (noteIndex === -1) {
         return { success: false, message: 'Bon de sortie non trouvé.' };
@@ -575,23 +600,38 @@ export async function cancelDeliveryNote(noteId: string): Promise<{ success: boo
 
     const noteToCancel = db.deliveryNotes[noteIndex];
 
+    if (noteToCancel.status === 'cancelled') {
+        return { success: false, message: 'Ce bon de sortie est déjà annulé.' };
+    }
+
     // Restore stock quantities
     for (const item of noteToCancel.items) {
         const inventoryItem = db.inventory.find(i => i.id === item.inventoryItem.id);
         if (inventoryItem) {
             inventoryItem.qty += item.quantity;
         } else {
-            // This should ideally not happen if data is consistent.
             console.warn(`Item with ID ${item.inventoryItem.id} not found in inventory while cancelling delivery note ${noteId}. Stock not restored for this item.`);
         }
     }
 
-    // Remove the delivery note
-    db.deliveryNotes.splice(noteIndex, 1);
+    // Update note status
+    noteToCancel.status = 'cancelled';
 
-    return { success: true };
+    // Create cancellation note
+    const cancellationNoteId = getNextIdForYear('ANN-BS');
+    const newCancellationNote: CancellationNote = {
+        id: cancellationNoteId,
+        date: new Date(),
+        originalNoteId: noteToCancel.id,
+        warehouseId: noteToCancel.warehouseId,
+        reason: reason,
+        itemsReturned: noteToCancel.items,
+        beneficiary: noteToCancel.beneficiary,
+    };
+    db.cancellationNotes.push(newCancellationNote);
+
+    return { success: true, cancellationNote: newCancellationNote, message: "Bon de sortie annulé et un bon d'annulation a été créé." };
 }
-
 
 export async function savePurchaseOrder(orderData: Partial<PurchaseOrder>): Promise<PurchaseOrder> {
     // If ID exists and is in the DB, it's an update. Otherwise, it's a creation.
@@ -601,6 +641,9 @@ export async function savePurchaseOrder(orderData: Partial<PurchaseOrder>): Prom
             // This case should not be reached if the `some` check passes, but for type safety.
             throw new Error('Purchase order not found for update.');
         }
+        if (db.purchaseOrders[orderIndex].status === 'completed') {
+            throw new Error('Cannot edit a completed purchase order.');
+        }
         const updatedOrder: PurchaseOrder = {
             ...db.purchaseOrders[orderIndex],
             ...orderData
@@ -608,7 +651,10 @@ export async function savePurchaseOrder(orderData: Partial<PurchaseOrder>): Prom
         db.purchaseOrders[orderIndex] = updatedOrder;
         return updatedOrder;
     } else {
-        const newId = getNextIdForYear();
+        const newId = getNextIdForYear('BC');
+        if (db.purchaseOrders.some(n => n.id === newId)) {
+            throw new Error('A purchase order with this ID already exists.');
+        }
         const newOrder: PurchaseOrder = {
             ...(orderData as Omit<PurchaseOrder, 'id' | 'status'>),
             id: newId,
@@ -638,7 +684,7 @@ export async function getConsumptionReport(options: {
 
   const notesInDateRange = db.deliveryNotes.filter(note => {
     const noteDate = new Date(note.date);
-    return noteDate >= startOfDay && noteDate <= endOfDay;
+    return noteDate >= startOfDay && noteDate <= endOfDay && note.status === 'valid';
   });
   
   for (const note of notesInDateRange) {

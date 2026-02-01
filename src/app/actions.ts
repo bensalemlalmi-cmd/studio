@@ -3,11 +3,11 @@
 
 import { redirect } from 'next/navigation';
 import { createSession, deleteSession } from '@/lib/auth';
-import { getUser, addStore, deleteStore, addUser, deleteUser, editUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate, addSupplier, deleteSupplier, savePurchaseOrder, getConsumptionReport, getStoreByName, addUnit, deleteUnit, addMultipleInventoryItems, updateDeliveryNote, cancelDeliveryNote } from '@/lib/data';
+import { getUser, addStore, deleteStore, addUser, deleteUser, editUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate, addSupplier, deleteSupplier, savePurchaseOrder, getConsumptionReport, getStoreByName, addUnit, deleteUnit, addMultipleInventoryItems, updateDeliveryNote, createCancellationNote } from '@/lib/data';
 import { z } from 'zod';
 import { generateItemDescription } from '@/ai/flows/generate-item-description';
 import { revalidatePath } from 'next/cache';
-import type { DeliveryNoteItem, PurchaseOrderItem, Report, InventoryItem, User, DeliveryNote, PurchaseOrder } from '@/lib/types';
+import type { DeliveryNoteItem, PurchaseOrderItem, Report, InventoryItem, User, DeliveryNote, PurchaseOrder, CancellationNote } from '@/lib/types';
 
 const loginSchema = z.object({
   username: z.string().min(1, 'Username is required'),
@@ -421,35 +421,42 @@ export async function deleteUnitAction(unitId: number, warehouseId: string) {
 
 
 // Delivery Note Actions
-export async function saveDeliveryNoteAction(data: Omit<DeliveryNote, 'id'>): Promise<{success: boolean, message: string, note?: DeliveryNote}> {
+export async function saveDeliveryNoteAction(data: Omit<DeliveryNote, 'id' | 'status'>): Promise<{success: boolean, message: string, note?: DeliveryNote}> {
     try {
         const savedNote = await saveDeliveryNote(data);
+        revalidatePath(`/warehouse/${data.warehouseId}/search-delivery-notes`, 'page');
+        revalidatePath(`/warehouse/${data.warehouseId}`, 'page');
+        revalidatePath(`/warehouse/${data.warehouseId}/history`, 'page');
+        revalidatePath(`/warehouse/${data.warehouseId}/statistics`, 'page');
         return { success: true, message: 'Bon de sortie enregistré avec succès !', note: savedNote };
     } catch (e: any) {
         return { success: false, message: e.message || 'Failed to save delivery note.' };
     }
 }
 
-export async function editDeliveryNoteAction(data: { noteId: string } & Omit<DeliveryNote, 'id'>): Promise<{success: boolean, message: string, note?: DeliveryNote | null}> {
+export async function editDeliveryNoteAction(data: { noteId: string } & Omit<DeliveryNote, 'id' | 'status'>): Promise<{success: boolean, message: string, note?: DeliveryNote | null}> {
     try {
         const {noteId, ...updateData} = data;
         const updatedNote = await updateDeliveryNote(noteId, updateData);
-        
+        revalidatePath(`/warehouse/${data.warehouseId}/search-delivery-notes`, 'page');
+        revalidatePath(`/warehouse/${data.warehouseId}`, 'page');
+        revalidatePath(`/warehouse/${data.warehouseId}/history`, 'page');
+        revalidatePath(`/warehouse/${data.warehouseId}/statistics`, 'page');
         return { success: true, message: 'Bon de sortie modifié avec succès !', note: updatedNote };
     } catch (e: any) {
         return { success: false, message: e.message || 'Échec de la modification du bon de sortie.' };
     }
 }
 
-export async function cancelDeliveryNoteAction(noteId: string, warehouseId: string): Promise<{success: boolean, message: string}> {
+export async function createCancellationNoteAction(noteId: string, warehouseId: string, reason: string): Promise<{success: boolean, message: string, cancellationNote?: CancellationNote}> {
     try {
-        const result = await cancelDeliveryNote(noteId);
+        const result = await createCancellationNote(noteId, reason);
         if (result.success) {
             revalidatePath(`/warehouse/${warehouseId}/search-delivery-notes`, 'page');
             revalidatePath(`/warehouse/${warehouseId}`, 'page');
             revalidatePath(`/warehouse/${warehouseId}/history`, 'page');
             revalidatePath(`/warehouse/${warehouseId}/statistics`, 'page');
-            return { success: true, message: 'Bon de sortie annulé avec succès. Le stock a été mis à jour.' };
+            return { success: true, message: result.message!, cancellationNote: result.cancellationNote };
         }
         return { success: false, message: result.message || 'Échec de l\'annulation du bon de sortie.'};
     } catch (e: any) {

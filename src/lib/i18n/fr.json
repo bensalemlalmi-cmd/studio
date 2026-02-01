@@ -318,6 +318,8 @@
     "allStatuses": "Tous les statuts",
     "statusPending": "En attente",
     "statusCompleted": "Terminé",
+    "statusValid": "Valide",
+    "statusCancelled": "Annulé",
     "editPO": "Modifier le Bon de Commande",
     "editPODesc": "Changez les articles ou les quantités sur ce bon de commande en attente.",
     "confirmEditTitle": "Confirmer les modifications ?",
@@ -327,8 +329,12 @@
     "editDNDesc": "Mettez à jour les informations de ce bon de sortie.",
     "cancelDN": "Annuler",
     "cancelDNTitle": "Annuler le bon de sortie ?",
-    "cancelDNDesc": "Cette action est irréversible. Elle supprimera le bon de sortie et réintégrera les articles dans le stock. Êtes-vous sûr de vouloir annuler le bon",
-    "confirmCancel": "Confirmer l'annulation"
+    "cancelDNDesc": "Cette action est irréversible. Elle va annuler le bon de sortie et réintégrer les articles au stock. Êtes-vous sûr de vouloir annuler le bon",
+    "confirmCancellation": "Confirmer l'Annulation",
+    "cancelReason": "Motif de l'annulation",
+    "cancelReasonPlaceholder": "Veuillez spécifier un motif...",
+    "cancellationNotePreviewTitle": "Aperçu du Bon d'Annulation",
+    "cancelReasonRequired": "Le motif de l'annulation est obligatoire."
   },
   "import": {
     "button": "Importer depuis Excel",
@@ -354,5 +360,3 @@
     "missingHeaders": "Les en-têtes de colonne requis suivants sont manquants :"
   }
 }
-
-    

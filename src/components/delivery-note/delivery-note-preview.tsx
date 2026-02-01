@@ -50,10 +50,13 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
           right: 0;
           bottom: 0;
           pointer-events: none;
-          background: linear-gradient(to bottom right, transparent calc(50% - 0.5px), black 50%, transparent calc(50% + 0.5px));
+          background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3e%3cline x1='0' y1='0' x2='100%25' y2='100%25' stroke='black' stroke-width='1'/%3e%3c/svg%3e");
+          background-repeat: no-repeat;
+          background-position: center;
+          background-size: 100% 100%;
         }
         @media print {
-            body { -webkit-print-color-adjust: exact; }
+            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             #print-button { display: none; }
         }
       </style>

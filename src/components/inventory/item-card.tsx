@@ -137,7 +137,7 @@ export function ItemCard({ item, warehouseName, userRole, units, allItems }: Ite
                 </Button>
               </ItemFormDialog>
               
-              {userRole === 'Admin' && (
+              <div hidden={userRole !== 'Admin'}>
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
                     <Button variant="destructive" size="icon">
@@ -160,7 +160,7 @@ export function ItemCard({ item, warehouseName, userRole, units, allItems }: Ite
                     </AlertDialogFooter>
                   </AlertDialogContent>
                 </AlertDialog>
-              )}
+              </div>
             </div>
           </div>
         </div>

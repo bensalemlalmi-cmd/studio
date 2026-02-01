@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { LanguageSwitcher } from '../language-switcher';
 import { useLanguage } from '@/context/language-provider';
 import { usePathname } from 'next/navigation';
+import { cn } from '@/lib/utils';
 
 export function DashboardHeader({ user, storeName }: { user: Omit<User, 'password'>, storeName: string }) {
   const { t } = useLanguage();
@@ -31,12 +32,7 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
     { href: purchaseOrderUrl, icon: ShoppingCart, label: t('sidebar.addPurchaseOrder') },
     { href: searchDeliveryNoteUrl, icon: FileSearch, label: t('sidebar.searchDeliveryNote'), role: 'Admin' },
     { href: searchPurchaseOrderUrl, icon: FileSearch, label: t('sidebar.searchPurchaseOrder'), role: 'Admin' },
-  ].map(link => ({...link, current: pathname === link.href}));
-
-  const visibleNavLinks = navLinks.filter(link => {
-    if (!link.role) return true; // Show if no specific role is required
-    return link.role === user.role; // Show if user role matches
-  });
+  ];
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
@@ -59,22 +55,29 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
                   <Building className="h-5 w-5 transition-all group-hover:scale-110" />
                   <span className="sr-only">DTP Inventory</span>
                 </Link>
-                {visibleNavLinks.map((link) => (
-                    <Link
-                        key={link.label}
-                        href={link.href}
-                        className={`flex items-center gap-4 px-2.5 ${link.current ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-                    >
-                        <link.icon className="h-5 w-5" />
-                        {link.label}
-                    </Link>
-                ))}
-                {user.role === 'Admin' && (
+                {navLinks.map((link) => {
+                    const isVisible = !link.role || link.role === user.role;
+                    return (
+                        <div key={link.href} hidden={!isVisible}>
+                            <Link
+                                href={link.href}
+                                className={cn(
+                                    'flex items-center gap-4 px-2.5 hover:text-foreground',
+                                    pathname === link.href ? 'text-foreground' : 'text-muted-foreground'
+                                )}
+                            >
+                                <link.icon className="h-5 w-5" />
+                                {link.label}
+                            </Link>
+                        </div>
+                    )
+                })}
+                <div hidden={user.role !== 'Admin'}>
                     <Link href="/" className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
                         <ArrowLeft className="h-5 w-5" />
                         {t('warehouse.backToAdmin')}
                     </Link>
-                )}
+                </div>
               </nav>
             </SheetContent>
           </Sheet>

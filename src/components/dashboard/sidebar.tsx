@@ -9,6 +9,7 @@ import { ItemFormDialog } from '../inventory/item-form';
 import { useLanguage } from '@/context/language-provider';
 import React from 'react';
 import type { Unit, InventoryItem } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 interface DashboardSidebarProps {
   warehouseName: string;
@@ -38,12 +39,7 @@ export function DashboardSidebar({ warehouseName, userRole, units, allItems }: D
     { href: purchaseOrderUrl, icon: ShoppingCart, label: t('sidebar.addPurchaseOrder') },
     { href: searchDeliveryNoteUrl, icon: FileSearch, label: t('sidebar.searchDeliveryNote'), role: 'Admin' },
     { href: searchPurchaseOrderUrl, icon: FileSearch, label: t('sidebar.searchPurchaseOrder'), role: 'Admin' },
-  ].map(link => ({...link, current: pathname === link.href}));
-
-  const visibleNavLinks = navLinks.filter(link => {
-    if (!link.role) return true; // Show if no specific role is required
-    return link.role === userRole; // Show if user role matches
-  });
+  ];
   
   return (
     <aside className="hidden border-r bg-background sm:flex sm:flex-col">
@@ -67,39 +63,45 @@ export function DashboardSidebar({ warehouseName, userRole, units, allItems }: D
               </TooltipTrigger>
               <TooltipContent side="right">{t('sidebar.addItem')}</TooltipContent>
             </Tooltip>
-            {visibleNavLinks.map((link) => (
-                <Tooltip key={link.label}>
-                    <TooltipTrigger asChild>
-                        <Link
-                            href={link.href}
-                            className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:text-foreground md:h-8 md:w-8 ${
-                                link.current ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'
-                            }`}
-                        >
-                            <link.icon className="h-5 w-5" />
-                            <span className="sr-only">{link.label}</span>
-                        </Link>
-                    </TooltipTrigger>
-                    <TooltipContent side="right">{link.label}</TooltipContent>
-                </Tooltip>
-            ))}
+            {navLinks.map((link) => {
+                const isVisible = !link.role || link.role === userRole;
+                return (
+                    <div key={link.href} hidden={!isVisible}>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Link
+                                    href={link.href}
+                                    className={cn(
+                                        'flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:text-foreground md:h-8 md:w-8',
+                                        pathname === link.href ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'
+                                    )}
+                                >
+                                    <link.icon className="h-5 w-5" />
+                                    <span className="sr-only">{link.label}</span>
+                                </Link>
+                            </TooltipTrigger>
+                            <TooltipContent side="right">{link.label}</TooltipContent>
+                        </Tooltip>
+                    </div>
+                )
+            })}
           </nav>
-          {userRole === 'Admin' && (
-            <nav className="mt-auto flex flex-col items-center gap-4 px-2 py-4">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Link
-                    href="/"
-                    className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8"
-                  >
-                    <ArrowLeft className="h-5 w-5" />
-                    <span className="sr-only">{t('warehouse.backToAdmin')}</span>
-                  </Link>
-                </TooltipTrigger>
-                <TooltipContent side="right">{t('warehouse.backToAdmin')}</TooltipContent>
-              </Tooltip>
-            </nav>
-          )}
+          <div className="mt-auto" hidden={userRole !== 'Admin'}>
+              <nav className="flex flex-col items-center gap-4 px-2 py-4">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Link
+                      href="/"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8"
+                    >
+                      <ArrowLeft className="h-5 w-5" />
+                      <span className="sr-only">{t('warehouse.backToAdmin')}</span>
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">{t('warehouse.backToAdmin')}</TooltipContent>
+                </Tooltip>
+              </nav>
+          </div>
         </TooltipProvider>
     </aside>
   );

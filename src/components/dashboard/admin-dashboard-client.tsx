@@ -5,6 +5,7 @@ import type { Store, User } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { useToast } from '@/hooks/use-toast';
 import { addStoreAction, deleteStoreAction, addUserAction, editUserAction, deleteUserAction } from '@/app/actions';
+import Link from 'next/link';
 
 import { UserNav } from '@/components/dashboard/user-nav';
 import { LanguageSwitcher } from '../language-switcher';
@@ -177,7 +178,7 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                 {stores.map(store => (
                                     <div key={store.id} className="group relative">
-                                        <a
+                                        <Link
                                             href={`/warehouse/${store.store_name.toLowerCase().replace(/ /g, '-')}`}
                                             className="block p-4 border rounded-lg hover:bg-accent hover:text-accent-foreground transition-colors no-underline h-full"
                                             prefetch={false}
@@ -189,7 +190,7 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
                                                 <span className="font-semibold text-card-foreground">{store.store_name}</span>
                                             </div>
                                             <p className="text-sm text-muted-foreground mt-2">Accéder au magasin</p>
-                                        </a>
+                                        </Link>
                                         <AlertDialog>
                                             <AlertDialogTrigger asChild>
                                                 <Button variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity">
@@ -283,7 +284,7 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
                     </Card>
                 </div>
 
-                <Dialog open={editUserDialogOpen} onOpenChange={(isOpen) => {
+                 <Dialog open={editUserDialogOpen} onOpenChange={(isOpen) => {
                     setEditUserDialogOpen(isOpen);
                     if (!isOpen) {
                         setSelectedUser(undefined);
@@ -299,5 +300,4 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
                 </Dialog>
             </main>
         </div>
-    )
-}
+    

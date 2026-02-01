@@ -133,7 +133,8 @@
     "addPurchaseOrder": "Ajouter Bon de Commande",
     "searchDeliveryNote": "Rechercher Bon de Sortie",
     "searchPurchaseOrder": "Rechercher Bon de Commande",
-    "statistics": "Statistiques"
+    "statistics": "Statistiques",
+    "inventoryCount": "Inventaire"
   },
   "units": {
     "pièce": "Pièce",
@@ -279,6 +280,7 @@
     "noEvents": "Aucun mouvement de stock n'a encore été enregistré.",
     "entry": "Entrée",
     "exit": "Sortie",
+    "adjustment": "Ajustement",
     "searchPlaceholder": "Rechercher par description, détails, type..."
   },
   "statistics": {
@@ -365,5 +367,23 @@
     "downloadTemplate": "Télécharger le modèle",
     "requiredHeaders_desc": "Les colonnes obligatoires sont :",
     "missingHeaders": "Les en-têtes de colonne requis suivants sont manquants :"
+  },
+  "inventoryCount": {
+    "title": "Inventaire du Stock",
+    "description": "Saisissez les quantités réelles des articles en stock. Le système calculera les écarts et mettra à jour l'inventaire.",
+    "searchPlaceholder": "Rechercher par nom ou catégorie...",
+    "confirmButton": "Confirmer et Enregistrer l'Inventaire",
+    "alertTitle": "Êtes-vous sûr ?",
+    "alertDescription": "Cette action mettra à jour les quantités en stock pour correspondre aux quantités comptées. Cette opération est irréversible et sera enregistrée.",
+    "noItemsError": "Veuillez saisir au moins une quantité comptée.",
+    "thDesignation": "Désignation",
+    "thSystemQty": "Qté Système",
+    "thCountedQty": "Qté Comptée",
+    "thDifference": "Écart",
+    "noItems": "Aucun article trouvé.",
+    "previewTitle": "Procès-verbal de l'inventaire",
+    "previewWarehouse": "Magasin",
+    "previewDate": "Date",
+    "previewNoDifference": "Aucun écart constaté lors de l'inventaire."
   }
 }

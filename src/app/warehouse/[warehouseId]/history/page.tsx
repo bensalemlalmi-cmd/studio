@@ -1,4 +1,4 @@
-import { getInventoryByWarehouse, getStoreByName, getDeliveryNotes, getCancellationNotes } from "@/lib/data";
+import { getInventoryByWarehouse, getStoreByName, getDeliveryNotes, getCancellationNotes, getInventoryCounts } from "@/lib/data";
 import { EventHistoryClient } from "@/components/history/event-history-client";
 import { notFound } from "next/navigation";
 import type { DeliveryNoteItem, WarehouseEvent } from "@/lib/types";
@@ -11,14 +11,16 @@ export default async function HistoryPage({ params }: { params: { warehouseId: s
   const inventoryForWarehouse = await getInventoryByWarehouse(params.warehouseId);
   const allDeliveryNotes = await getDeliveryNotes();
   const allCancellationNotes = await getCancellationNotes();
+  const allInventoryCounts = await getInventoryCounts();
   
   const warehouseSlug = store.store_name.toLowerCase().replace(/ /g, '-');
+  const warehouseName = store.store_name;
 
   const events: WarehouseEvent[] = [];
 
   // "Sortie" events from delivery notes for the current warehouse
   allDeliveryNotes.forEach(note => {
-    if (note.status === 'valid') {
+    if (note.status === 'valid' || note.status === 'partially-cancelled') {
         note.items.forEach((item: DeliveryNoteItem) => {
             if (item.inventoryItem.warehouse.toLowerCase().replace(/ /g, '-') === warehouseSlug) {
                 events.push({
@@ -40,6 +42,18 @@ export default async function HistoryPage({ params }: { params: { warehouseId: s
             type: 'Entrée',
             description: `Annulation du Bon de Sortie N°: ${note.originalNoteId}`,
             details: `Motif: ${note.reason}`,
+        });
+    }
+  });
+  
+  // "Ajustement" events from inventory counts
+  allInventoryCounts.forEach(count => {
+    if (count.warehouseName === warehouseName) {
+         events.push({
+            date: new Date(count.date),
+            type: 'Ajustement',
+            description: `Ajustement d'inventaire N°: ${count.id}`,
+            details: `${count.items.length} article(s) ajusté(s).`,
         });
     }
   });

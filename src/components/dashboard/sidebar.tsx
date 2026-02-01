@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Building, History, FilePieChart, FileText, ArrowLeft, PlusCircle, ShoppingCart, FileSearch, BarChart3 } from 'lucide-react';
+import { Building, History, FilePieChart, FileText, ArrowLeft, PlusCircle, ShoppingCart, FileSearch, BarChart3, FileScan } from 'lucide-react';
 import { Button } from '../ui/button';
 import { ItemFormDialog } from '../inventory/item-form';
 import { useLanguage } from '@/context/language-provider';
@@ -30,11 +30,13 @@ export function DashboardSidebar({ warehouseName, userRole, units, allItems }: D
   const purchaseOrderUrl = `${warehouseUrl}/purchase-order`;
   const searchDeliveryNoteUrl = `${warehouseUrl}/search-delivery-notes`;
   const searchPurchaseOrderUrl = `${warehouseUrl}/search-purchase-orders`;
+  const inventoryCountUrl = `${warehouseUrl}/inventory-count`;
 
   const navLinks = [
     { href: statisticsUrl, icon: BarChart3, label: t('sidebar.statistics'), role: 'Admin' },
     { href: reportsUrl, icon: FilePieChart, label: t('sidebar.reports') },
     { href: historyUrl, icon: History, label: t('sidebar.history') },
+    { href: inventoryCountUrl, icon: FileScan, label: t('sidebar.inventoryCount'), role: 'Admin' },
     { href: deliveryNoteUrl, icon: FileText, label: t('sidebar.addDeliveryNote') },
     { href: purchaseOrderUrl, icon: ShoppingCart, label: t('sidebar.addPurchaseOrder') },
     { href: searchDeliveryNoteUrl, icon: FileSearch, label: t('sidebar.searchDeliveryNote'), role: 'Admin' },

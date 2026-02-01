@@ -1,4 +1,4 @@
-import type { User, Store, InventoryItem, Beneficiary, Vehicle, DeliveryNote, DeliveryNoteItem, Supplier, PurchaseOrder, Report, ConsumptionReportItem, Unit, PurchaseOrderItem, CancellationNote } from '@/lib/types';
+import type { User, Store, InventoryItem, Beneficiary, Vehicle, DeliveryNote, DeliveryNoteItem, Supplier, PurchaseOrder, Report, ConsumptionReportItem, Unit, PurchaseOrderItem, CancellationNote, InventoryCountReport } from '@/lib/types';
 import { PlaceHolderImages } from './placeholder-images';
 
 // Use a global object to persist the in-memory database across hot reloads in development.
@@ -14,6 +14,7 @@ const g = global as typeof globalThis & {
     deliveryNotes: DeliveryNote[];
     purchaseOrders: PurchaseOrder[];
     cancellationNotes: CancellationNote[];
+    inventoryCounts: (InventoryCountReport & { id: string })[];
   }
 };
 
@@ -155,6 +156,7 @@ if (!g.db) {
         deliveryNotes: [],
         purchaseOrders: [],
         cancellationNotes: [],
+        inventoryCounts: [],
     };
 }
 const db = g.db!;
@@ -323,6 +325,10 @@ export async function getStockAnalysis(warehouseName: string): Promise<{
     const outOfStock = warehouseInventory.filter(item => item.qty === 0);
 
     return { mostConsumed, lowStock, outOfStock };
+}
+
+export async function getInventoryCounts(): Promise<(InventoryCountReport & {id: string})[]> {
+    return db.inventoryCounts || [];
 }
 
 
@@ -807,4 +813,10 @@ export async function getConsumptionReport(options: {
   };
 }
 
+export async function saveInventoryCount(report: InventoryCountReport): Promise<InventoryCountReport & {id: string}> {
+    const newId = `INV-${new Date().getFullYear()}-${(db.inventoryCounts.length + 1).toString().padStart(4, '0')}`;
+    const newCountRecord = { ...report, id: newId };
+    db.inventoryCounts.push(newCountRecord);
+    return newCountRecord;
+}
     

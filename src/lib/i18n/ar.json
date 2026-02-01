@@ -133,7 +133,8 @@
     "addPurchaseOrder": "إضافة طلب شراء",
     "searchDeliveryNote": "بحث عن إذن خروج",
     "searchPurchaseOrder": "بحث عن طلب شراء",
-    "statistics": "الإحصائيات"
+    "statistics": "الإحصائيات",
+    "inventoryCount": "جرد المخزون"
   },
   "units": {
     "pièce": "قطعة",
@@ -279,6 +280,7 @@
     "noEvents": "لم يتم تسجيل أي حركة للمخزون بعد.",
     "entry": "إدخال",
     "exit": "إخراج",
+    "adjustment": "تسوية",
     "searchPlaceholder": "البحث بالوصف، التفاصيل، النوع..."
   },
   "statistics": {
@@ -289,9 +291,9 @@
     "mostConsumed": "الأصناف الأكثر استهلاكًا",
     "mostConsumed_desc": "أكثر الأصناف خروجًا من المخزون.",
     "selectAll": "تحديد الكل",
-    "generateButton": "إنشاء الطلب",
-    "outOfStock": "نفاد المخزون",
-    "lowStock": "مخزون منخفض",
+    "generateButton": "Générer le Bon",
+    "outOfStock": "En Rupture de Stock",
+    "lowStock": "Stock Faible",
     "healthyInventory": "المخزون في حالة جيدة!",
     "healthyInventory_desc": "لا توجد أصناف ذات مخزون منخفض أو نافدة.",
     "consumed": "مستهلك",
@@ -365,5 +367,23 @@
     "downloadTemplate": "تنزيل القالب",
     "requiredHeaders_desc": "الأعمدة الإلزامية هي:",
     "missingHeaders": "ترويسات الأعمدة المطلوبة التالية مفقودة:"
+  },
+  "inventoryCount": {
+    "title": "جرد المخزون",
+    "description": "أدخل الكميات الفعلية للمواد في المخزن. سيقوم النظام بحساب الفروقات وتحديث المخزون.",
+    "searchPlaceholder": "ابحث بالاسم أو الفئة...",
+    "confirmButton": "تأكيد وحفظ الجرد",
+    "alertTitle": "هل أنت متأكد؟",
+    "alertDescription": "سيقوم هذا الإجراء بتحديث كميات المخزون لتتوافق مع الكميات المعدودة. هذه العملية لا رجعة فيها وسيتم تسجيلها.",
+    "noItemsError": "يرجى إدخال كمية معدودة واحدة على الأقل.",
+    "thDesignation": "التسمية",
+    "thSystemQty": "كمية النظام",
+    "thCountedQty": "الكمية المعدودة",
+    "thDifference": "الفرق",
+    "noItems": "لم يتم العثور على مواد.",
+    "previewTitle": "محضر الجرد",
+    "previewWarehouse": "المخزن",
+    "previewDate": "التاريخ",
+    "previewNoDifference": "لم يتم العثور على فرق أثناء الجرد."
   }
 }

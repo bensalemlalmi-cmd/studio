@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { ArrowDownCircle, ArrowUpCircle, Search } from 'lucide-react';
+import { ArrowDownCircle, ArrowUpCircle, Search, SlidersHorizontal } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import type { WarehouseEvent } from '@/lib/types';
@@ -70,8 +70,10 @@ export function EventHistoryClient({ events }: EventHistoryClientProps) {
                                     <div className="absolute left-[35px] top-2.5 z-10 flex h-4 w-4 -translate-x-1/2 items-center justify-center rounded-full bg-background">
                                         {event.type === 'Entrée' ? (
                                             <ArrowDownCircle className="h-5 w-5 text-green-500" />
-                                        ) : (
+                                        ) : event.type === 'Sortie' ? (
                                             <ArrowUpCircle className="h-5 w-5 text-red-500" />
+                                        ) : (
+                                            <SlidersHorizontal className="h-5 w-5 text-blue-500" />
                                         )}
                                     </div>
                                     <div className="text-right w-20 flex-shrink-0 pt-1">
@@ -85,8 +87,8 @@ export function EventHistoryClient({ events }: EventHistoryClientProps) {
                                     <div className="flex-grow rounded-lg border bg-card p-4">
                                         <div className="flex items-center justify-between">
                                             <p className="font-semibold">{event.description}</p>
-                                            <Badge variant={event.type === 'Entrée' ? 'secondary' : 'destructive'} className={event.type === 'Entrée' ? 'bg-green-500/10 text-green-700 border-green-500/20' : 'bg-red-500/10 text-red-700 border-red-500/20'}>
-                                                {event.type === 'Entrée' ? t('history.entry') : t('history.exit')}
+                                            <Badge variant={event.type === 'Entrée' ? 'secondary' : event.type === 'Sortie' ? 'destructive' : 'default'} className={event.type === 'Entrée' ? 'bg-green-500/10 text-green-700 border-green-500/20' : event.type === 'Sortie' ? 'bg-red-500/10 text-red-700 border-red-500/20' : 'bg-blue-500/10 text-blue-700 border-blue-500/20'}>
+                                                {event.type === 'Entrée' ? t('history.entry') : event.type === 'Sortie' ? t('history.exit') : t('history.adjustment')}
                                             </Badge>
                                         </div>
                                         <p className="mt-1 text-sm text-muted-foreground">{event.details}</p>

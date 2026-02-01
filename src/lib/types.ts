@@ -128,7 +128,23 @@ export type Report = {
 
 export type WarehouseEvent = {
   date: Date;
-  type: 'Entrée' | 'Sortie';
+  type: 'Entrée' | 'Sortie' | 'Ajustement';
   description: string;
   details: string;
+};
+
+export type CountedItemForReport = {
+    id: number;
+    name: string;
+    category: string;
+    unit: string;
+    systemQty: number;
+    countedQty: number;
+    difference: number;
+};
+
+export type InventoryCountReport = {
+    date: Date;
+    warehouseName: string;
+    items: CountedItemForReport[];
 };

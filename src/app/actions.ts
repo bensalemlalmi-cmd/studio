@@ -1,13 +1,12 @@
-
 'use server';
 
 import { redirect } from 'next/navigation';
 import { createSession, deleteSession } from '@/lib/auth';
-import { getUser, addStore, deleteStore, addUser, deleteUser, editUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate, addSupplier, deleteSupplier, savePurchaseOrder, getConsumptionReport, getStoreByName, addUnit, deleteUnit, addMultipleInventoryItems, updateDeliveryNote, createCancellationNote } from '@/lib/data';
+import { getUser, addStore, deleteStore, addUser, deleteUser, editUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate, addSupplier, deleteSupplier, savePurchaseOrder, getConsumptionReport, getStoreByName, addUnit, deleteUnit, addMultipleInventoryItems, updateDeliveryNote, createCancellationNote, saveInventoryCount } from '@/lib/data';
 import { z } from 'zod';
 import { generateItemDescription } from '@/ai/flows/generate-item-description';
 import { revalidatePath } from 'next/cache';
-import type { DeliveryNoteItem, PurchaseOrderItem, Report, InventoryItem, User, DeliveryNote, PurchaseOrder, CancellationNote } from '@/lib/types';
+import type { DeliveryNoteItem, PurchaseOrderItem, Report, InventoryItem, User, DeliveryNote, PurchaseOrder, CancellationNote, InventoryCountReport, CountedItemForReport } from '@/lib/types';
 
 const loginSchema = z.object({
   username: z.string().min(1, 'Username is required'),
@@ -540,4 +539,37 @@ export async function generateConsumptionReportAction(prevState: any, formData: 
     }
 }
 
+export async function saveInventoryCountAction(itemsToUpdate: CountedItemForReport[]): Promise<{success: boolean, message: string, report?: InventoryCountReport}> {
+    try {
+        if (!itemsToUpdate || itemsToUpdate.length === 0) {
+            return { success: false, message: 'Aucun article à mettre à jour.' };
+        }
+
+        let warehouseName = '';
+        for (const itemData of itemsToUpdate) {
+            const updatedItem = await updateInventoryItem(itemData.id, { qty: itemData.countedQty });
+            if (updatedItem && !warehouseName) {
+                warehouseName = updatedItem.warehouse;
+            }
+        }
+        
+        const warehouseSlug = warehouseName.toLowerCase().replace(/ /g, '-');
+        revalidatePath(`/warehouse/${warehouseSlug}`);
+        revalidatePath(`/warehouse/${warehouseSlug}/inventory-count`);
+        revalidatePath(`/warehouse/${warehouseSlug}/history`);
+
+        const report: InventoryCountReport = {
+            date: new Date(),
+            warehouseName: warehouseName,
+            items: itemsToUpdate,
+        };
+
+        await saveInventoryCount(report);
+
+        return { success: true, message: "L'inventaire a été mis à jour avec succès.", report };
+
+    } catch (e: any) {
+        return { success: false, message: e.message || "Échec de la mise à jour de l'inventaire." };
+    }
+}
     

@@ -4,7 +4,7 @@ import type { User } from '@/lib/types';
 import { UserNav } from '@/components/dashboard/user-nav';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
-import { PanelLeft, Building, FileText, ArrowLeft, ShoppingCart, FileSearch, History, FilePieChart, BarChart3 } from 'lucide-react';
+import { PanelLeft, Building, FileText, ArrowLeft, ShoppingCart, FileSearch, History, FilePieChart, BarChart3, FileScan } from 'lucide-react';
 import Link from 'next/link';
 import { LanguageSwitcher } from '../language-switcher';
 import { useLanguage } from '@/context/language-provider';
@@ -24,11 +24,13 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
   const purchaseOrderUrl = `${warehouseUrl}/purchase-order`;
   const searchDeliveryNoteUrl = `${warehouseUrl}/search-delivery-notes`;
   const searchPurchaseOrderUrl = `${warehouseUrl}/search-purchase-orders`;
+  const inventoryCountUrl = `${warehouseUrl}/inventory-count`;
 
   const navLinks = [
     { href: statisticsUrl, icon: BarChart3, label: t('sidebar.statistics'), role: 'Admin' },
     { href: reportsUrl, icon: FilePieChart, label: t('sidebar.reports') },
     { href: historyUrl, icon: History, label: t('sidebar.history') },
+    { href: inventoryCountUrl, icon: FileScan, label: t('sidebar.inventoryCount'), role: 'Admin' },
     { href: deliveryNoteUrl, icon: FileText, label: t('sidebar.addDeliveryNote') },
     { href: purchaseOrderUrl, icon: ShoppingCart, label: t('sidebar.addPurchaseOrder') },
     { href: searchDeliveryNoteUrl, icon: FileSearch, label: t('sidebar.searchDeliveryNote'), role: 'Admin' },

@@ -39,7 +39,10 @@
     "editUserTitle": "تعديل المستخدم",
     "editUserDesc": "قم بتعديل معلومات المستخدم. اترك حقل كلمة المرور فارغًا لعدم تغييرها.",
     "passwordOptional": "اختياري",
-    "passwordPlaceholder": "اتركه فارغًا للحفاظ على الحالي"
+    "passwordPlaceholder": "اتركه فارغًا للحفاظ على الحالي",
+    "noWarehouses": "لم يتم العثور على مستودعات.",
+    "items": "{count} مواد",
+    "totalStockValue": "القيمة الإجمالية للمخزون"
   },
   "warehouse": {
     "headerTitle": "مستودع",
@@ -344,7 +347,11 @@
     "cancelReason": "سبب الإلغاء",
     "cancelReasonPlaceholder": "يرجى تحديد سبب...",
     "cancellationNotePreviewTitle": "معاينة بون الإلغاء",
-    "cancelReasonRequired": "سبب الإلغاء إلزامي."
+    "cancelReasonRequired": "سبب الإلغاء إلزامي.",
+    "receiveOrder": "استلام",
+    "confirmReceptionTitle": "تأكيد الاستلام؟",
+    "confirmReceptionDesc": "سيؤدي هذا الإجراء إلى تحديث المخزون بالمواد والأسعار من طلب الشراء هذا ({id}). ستتحول حالة الطلب إلى 'مكتمل'. هذا الإجراء لا رجعة فيه.",
+    "confirmReception": "تأكيد الاستلام"
   },
   "import": {
     "button": "استيراد من Excel",
@@ -360,7 +367,7 @@
     "success_title": "نجح الاستيراد",
     "error_title": "فشل الاستيراد",
     "fileError": "ملف غير صالح. يرجى تحميل ملف .xlsx، .xls أو .csv.",
-    "parseError": "حدث خطأ أثناء تحليل الملف. تحقق من التنسيق.",
+    "parseError": "حدث خطأ أثناء تحليل الملف. Vérifiez le format.",
     "fileReadError": "حدث خطأ أثناء قراءة الملف.",
     "noValidItems": "لم يتم العثور على أصناف صالحة في الملف. تأكد من أن عمود 'item_name' مملوء.",
     "instructions_title": "تعليمات",

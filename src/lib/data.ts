@@ -217,6 +217,10 @@ export async function getStoreByName(name: string): Promise<Store | undefined> {
     return db.stores.find(s => s.store_name.toUpperCase() === normalizedName);
 }
 
+export async function getInventory(): Promise<InventoryItem[]> {
+    return db.inventory || [];
+}
+
 export async function getInventoryByWarehouse(warehouseName: string): Promise<InventoryItem[]> {
   const decodedWarehouseName = decodeURIComponent(warehouseName);
   const normalizedName = decodedWarehouseName.replace(/-/g, ' ').toUpperCase();
@@ -717,6 +721,69 @@ export async function savePurchaseOrder(orderData: Partial<PurchaseOrder>): Prom
         db.purchaseOrders.push(newOrder);
         return newOrder;
     }
+}
+
+export async function receivePurchaseOrder(orderId: string): Promise<{ success: boolean; message?: string; updatedOrder?: PurchaseOrder }> {
+    const orderIndex = db.purchaseOrders.findIndex(o => o.id === orderId);
+    if (orderIndex === -1) {
+        return { success: false, message: 'Purchase order not found.' };
+    }
+    const order = db.purchaseOrders[orderIndex];
+    if (order.status !== 'pending') {
+        return { success: false, message: 'Order is not pending and cannot be received.' };
+    }
+
+    const store = await getStoreByName(order.warehouseId);
+    if (!store) {
+         return { success: false, message: `Warehouse ${order.warehouseId} not found.` };
+    }
+    const warehouseName = store.store_name;
+
+    for (const poItem of order.items) {
+        const inventoryItem = db.inventory.find(i => 
+            i.item_name.toLowerCase() === poItem.itemName.toLowerCase() && 
+            i.category.toLowerCase() === poItem.category.toLowerCase() && 
+            i.warehouse === warehouseName
+        );
+
+        if (inventoryItem) {
+            const oldQty = inventoryItem.qty;
+            const oldPmp = inventoryItem.pmp;
+            const newQtyAdded = poItem.quantity;
+            const newStockPrice = poItem.unitPrice;
+            const newTotalQty = oldQty + newQtyAdded;
+            
+            const newPmp = newTotalQty > 0 
+                ? (oldQty * oldPmp + newQtyAdded * newStockPrice) / newTotalQty 
+                : newStockPrice;
+            
+            inventoryItem.qty = newTotalQty;
+            inventoryItem.pmp = newPmp;
+            inventoryItem.entry_date = new Date().toISOString(); // Update entry date
+        } else {
+            // Item not found, create it
+            const newItem: InventoryItem = {
+                id: db.inventory.length > 0 ? Math.max(...db.inventory.map(i => i.id)) + 1 : 1,
+                item_name: poItem.itemName,
+                category: poItem.category,
+                ref: poItem.reference,
+                barcode: `BC${Date.now().toString().slice(-8)}${Math.random().toString().slice(2, 5)}`,
+                qty: poItem.quantity,
+                pmp: poItem.unitPrice,
+                warehouse: warehouseName,
+                supplier: '', // Supplier info is not on PO item
+                entry_date: new Date().toISOString(),
+                min_stock: 10, // Default value
+                unit: poItem.unit,
+            };
+            db.inventory.push(newItem);
+        }
+    }
+
+    order.status = 'completed';
+    db.purchaseOrders[orderIndex] = order;
+
+    return { success: true, message: 'Order received and inventory updated.', updatedOrder: order };
 }
 
 export async function getConsumptionReport(options: {

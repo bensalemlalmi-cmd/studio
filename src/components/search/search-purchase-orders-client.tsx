@@ -10,11 +10,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { Search, Eye, Edit } from 'lucide-react';
+import { Search, Eye, Edit, PackageCheck } from 'lucide-react';
 import type { PurchaseOrder } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { format } from 'date-fns';
 import { PurchaseOrderPreview } from '../purchase-order/purchase-order-preview';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { receivePurchaseOrderAction } from '@/app/actions';
+import { useToast } from '@/hooks/use-toast';
+
 
 interface SearchPurchaseOrdersClientProps {
   initialOrders: PurchaseOrder[];
@@ -27,6 +31,7 @@ export function SearchPurchaseOrdersClient({ initialOrders, warehouseId }: Searc
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'completed'>('all');
   const [selectedOrder, setSelectedOrder] = useState<PurchaseOrder | null>(null);
+  const { toast } = useToast();
 
   const filteredOrders = useMemo(() => {
     return initialOrders
@@ -48,6 +53,15 @@ export function SearchPurchaseOrdersClient({ initialOrders, warehouseId }: Searc
 
   const handleEdit = (orderId: string) => {
     router.push(`/warehouse/${warehouseId}/purchase-order?id=${orderId}`);
+  };
+
+  const handleReceiveOrder = async (orderId: string) => {
+    const result = await receivePurchaseOrderAction(orderId, warehouseId);
+    if (result.success) {
+        toast({ title: t('adminDashboard.success'), description: result.message });
+    } else {
+        toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
+    }
   };
 
   return (
@@ -110,10 +124,32 @@ export function SearchPurchaseOrdersClient({ initialOrders, warehouseId }: Searc
                             </Button>
                           </DialogTrigger>
                           {order.status === 'pending' && (
-                            <Button variant="secondary" size="sm" onClick={() => handleEdit(order.id)}>
-                              <Edit className="mr-2 h-4 w-4" />
-                              {t('search.edit')}
-                            </Button>
+                            <>
+                                <Button variant="secondary" size="sm" onClick={() => handleEdit(order.id)}>
+                                    <Edit className="mr-2 h-4 w-4" />
+                                    {t('search.edit')}
+                                </Button>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button size="sm">
+                                            <PackageCheck className="mr-2 h-4 w-4" />
+                                            {t('search.receiveOrder')}
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>{t('search.confirmReceptionTitle')}</AlertDialogTitle>
+                                            <AlertDialogDescription>{t('search.confirmReceptionDesc', { id: order.id })}</AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
+                                            <AlertDialogAction onClick={() => handleReceiveOrder(order.id)}>
+                                                {t('search.confirmReception')}
+                                            </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                            </>
                           )}
                         </div>
                       </TableCell>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useActionState, useEffect, useRef } from 'react';
-import type { Store, User } from '@/lib/types';
+import type { Store, User, InventoryItem } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { useToast } from '@/hooks/use-toast';
 import { addStoreAction, deleteStoreAction, addUserAction, editUserAction, deleteUserAction } from '@/app/actions';
@@ -19,7 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Building, MoreHorizontal, PlusCircle, Trash2 } from 'lucide-react';
+import { Building, MoreHorizontal, PlusCircle, Trash2, ArrowRight, Package, DollarSign } from 'lucide-react';
 
 function UserForm({ stores, user, onFinished }: { stores: Store[], user?: User, onFinished: () => void }) {
     const { t } = useLanguage();
@@ -112,8 +112,8 @@ function AdminDashboardSkeleton() {
                         </CardHeader>
                         <CardContent>
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                <Skeleton className="h-24 rounded-lg" />
-                                <Skeleton className="h-24 rounded-lg" />
+                                <Skeleton className="h-32 rounded-lg" />
+                                <Skeleton className="h-32 rounded-lg" />
                             </div>
                         </CardContent>
                     </Card>
@@ -140,9 +140,10 @@ interface AdminDashboardClientProps {
     sessionUser: Omit<User, 'password'>;
     stores: Store[];
     users: User[];
+    inventory: InventoryItem[];
 }
 
-export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashboardClientProps) {
+export function AdminDashboardClient({ sessionUser, stores, users, inventory }: AdminDashboardClientProps) {
     const { t } = useLanguage();
     const { toast } = useToast();
     const [addStoreDialogOpen, setAddStoreDialogOpen] = useState(false);
@@ -157,6 +158,10 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
     
     const [addStoreState, addStoreFormAction] = useActionState(addStoreAction, { success: false, message: '', errors: {} });
     const addStoreFormRef = useRef<HTMLFormElement>(null);
+
+    const inventoryByStore = (storeName: string) => {
+        return inventory.filter(item => item.warehouse === storeName);
+    }
 
     useEffect(() => {
         if (addStoreState?.success) {
@@ -238,45 +243,67 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                {stores.map(store => (
-                                    <div key={store.id} className="group relative">
-                                        <Link
-                                            href={`/warehouse/${store.store_name.toLowerCase().replace(/ /g, '-')}`}
-                                            className="block p-4 border rounded-lg hover:bg-accent hover:text-accent-foreground transition-colors no-underline h-full"
-                                            prefetch={false}
-                                        >
-                                        <div className="flex items-center gap-3">
-                                                <div className="p-2 bg-primary/10 rounded-md">
-                                                    <Building className="h-5 w-5 text-primary" />
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                {stores.map(store => {
+                                     const storeInventory = inventoryByStore(store.store_name);
+                                     const itemCount = storeInventory.length;
+                                     const totalValue = storeInventory.reduce((acc, item) => acc + (item.qty * item.pmp), 0);
+
+                                    return (
+                                        <div key={store.id} className="group relative">
+                                            <Link
+                                                href={`/warehouse/${store.store_name.toLowerCase().replace(/ /g, '-')}`}
+                                                className="block rounded-lg border bg-card text-card-foreground shadow-sm hover:border-primary/50 transition-all duration-300 no-underline h-full"
+                                                prefetch={false}
+                                            >
+                                                <div className="p-4">
+                                                    <div className="flex items-center justify-between">
+                                                         <div className="p-3 bg-primary/10 rounded-full">
+                                                            <Building className="h-6 w-6 text-primary" />
+                                                        </div>
+                                                         <div className="text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity">
+                                                            <ArrowRight className="h-5 w-5" />
+                                                         </div>
+                                                    </div>
+                                                    <h3 className="text-lg font-bold mt-4">{store.store_name}</h3>
                                                 </div>
-                                                <span className="font-semibold text-card-foreground">{store.store_name}</span>
-                                            </div>
-                                            <p className="text-sm text-muted-foreground mt-2">Accéder au magasin</p>
-                                        </Link>
-                                        <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                                <Button variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity">
-                                                    <Trash2 className="h-4 w-4" />
-                                                </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                                <AlertDialogHeader>
-                                                    <AlertDialogTitle>{t('adminDashboard.deleteWarehouseTitle')}</AlertDialogTitle>
-                                                    <AlertDialogDescription>
-                                                        {t('adminDashboard.deleteWarehouseDesc')} <strong>{store.store_name}</strong>?
-                                                    </AlertDialogDescription>
-                                                </AlertDialogHeader>
-                                                <AlertDialogFooter>
-                                                    <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => handleDeleteStore(store.id)} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
-                                    </div>
-                                ))}
+                                                <div className="border-t px-4 py-3">
+                                                    <div className="flex justify-between items-center text-sm">
+                                                        <div className="flex items-center gap-2 text-muted-foreground">
+                                                            <Package className="h-4 w-4" />
+                                                            <span>{t('adminDashboard.items', { count: itemCount })}</span>
+                                                        </div>
+                                                         <div className="flex items-center gap-2 text-muted-foreground">
+                                                            <DollarSign className="h-4 w-4" />
+                                                            <span>{totalValue.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} DA</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </Link>
+                                            <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity">
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </Button>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                        <AlertDialogTitle>{t('adminDashboard.deleteWarehouseTitle')}</AlertDialogTitle>
+                                                        <AlertDialogDescription>
+                                                            {t('adminDashboard.deleteWarehouseDesc')} <strong>{store.store_name}</strong>?
+                                                        </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={() => handleDeleteStore(store.id)} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
+                                        </div>
+                                    )
+                                })}
                                 {stores.length === 0 && (
-                                    <p className="text-sm text-muted-foreground col-span-full">Aucun entrepôt trouvé.</p>
+                                    <p className="text-sm text-muted-foreground col-span-full">{t('adminDashboard.noWarehouses')}</p>
                                 )}
                             </div>
                         </CardContent>

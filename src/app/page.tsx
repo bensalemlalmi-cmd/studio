@@ -1,6 +1,6 @@
-import { getStores, getUsers } from '@/lib/data';
+import { getStores, getUsers, getInventory } from '@/lib/data';
 import { AdminDashboardClient } from '@/components/dashboard/admin-dashboard-client';
-import type { User } from '@/lib/types';
+import type { User, InventoryItem } from '@/lib/types';
 import { getSession } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 
@@ -15,8 +15,9 @@ export default async function Home() {
 
   const stores = await getStores();
   const users = await getUsers();
+  const inventory = await getInventory();
 
   return (
-    <AdminDashboardClient sessionUser={session.user} stores={stores} users={users} />
+    <AdminDashboardClient sessionUser={session.user} stores={stores} users={users} inventory={inventory} />
   );
 }

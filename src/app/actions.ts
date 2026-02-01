@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { createSession, deleteSession } from '@/lib/auth';
-import { getUser, addStore, deleteStore, addUser, deleteUser, editUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate, addSupplier, deleteSupplier, savePurchaseOrder, getConsumptionReport, getStoreByName, addUnit, deleteUnit, addMultipleInventoryItems, updateDeliveryNote, createCancellationNote, saveInventoryCount } from '@/lib/data';
+import { getUser, addStore, deleteStore, addUser, deleteUser, editUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate, addSupplier, deleteSupplier, savePurchaseOrder, getConsumptionReport, getStoreByName, addUnit, deleteUnit, addMultipleInventoryItems, updateDeliveryNote, createCancellationNote, saveInventoryCount, receivePurchaseOrder } from '@/lib/data';
 import { z } from 'zod';
 import { generateItemDescription } from '@/ai/flows/generate-item-description';
 import { revalidatePath } from 'next/cache';
@@ -479,6 +479,23 @@ export async function savePurchaseOrderAction(data: Partial<PurchaseOrder>): Pro
         return { success: false, message: e.message || 'Failed to save purchase order.' };
     }
 }
+
+export async function receivePurchaseOrderAction(orderId: string, warehouseId: string): Promise<{success: boolean, message: string}> {
+    try {
+        const result = await receivePurchaseOrder(orderId);
+        if (result.success) {
+            revalidatePath(`/warehouse/${warehouseId}/search-purchase-orders`);
+            revalidatePath(`/warehouse/${warehouseId}`);
+            revalidatePath(`/warehouse/${warehouseId}/statistics`);
+            revalidatePath(`/warehouse/${warehouseId}/history`);
+            return { success: true, message: result.message! };
+        }
+        return { success: false, message: result.message! };
+    } catch (e: any) {
+        return { success: false, message: e.message || 'Failed to receive purchase order.' };
+    }
+}
+
 
 export async function checkLastConsumptionAction(itemId: number, vehicleRegistration: string) {
     try {

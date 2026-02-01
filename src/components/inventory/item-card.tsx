@@ -84,7 +84,7 @@ export function ItemCard({ item, warehouseName, userRole, units, allItems }: Ite
             data-ai-hint={item.image_hint || "product image"}
           />
         </div>
-        <div className="flex-grow">
+        <div className="flex-grow flex flex-col">
           <div className="flex justify-between items-start">
             <div>
               <h3 className="text-lg font-bold">{item.item_name}</h3>
@@ -104,19 +104,21 @@ export function ItemCard({ item, warehouseName, userRole, units, allItems }: Ite
             {item.supplier && <div className="flex items-center gap-1"><Building className="h-3 w-3" /><span>{item.supplier}</span></div>}
           </div>
 
-          <div className="mt-3 flex items-end justify-between">
-            <div className="flex items-baseline gap-4">
+          <div className="mt-auto pt-3 flex items-end justify-between">
+            <div className="flex items-baseline gap-6">
                 <div>
                     <p className="text-xs text-muted-foreground">{t('warehouse.quantity')}</p>
-                    <p className={`text-lg font-bold ${isLowStock ? 'text-destructive' : 'text-primary'}`}>{item.qty} <span className="text-sm font-normal">{t(`units.${item.unit.toLowerCase()}`, item.unit)}</span></p>
+                    <p className={`text-xl font-bold ${isLowStock ? 'text-destructive' : 'text-primary'}`}>{item.qty}</p>
+                    <p className="text-xs text-muted-foreground -mt-1">{t(`units.${item.unit.toLowerCase()}`, item.unit)}</p>
                 </div>
                  <div>
                     <p className="text-xs text-muted-foreground">{t('warehouse.minStock')}</p>
-                    <p className="text-lg font-bold">{item.min_stock}</p>
+                    <p className="text-xl font-bold">{item.min_stock}</p>
                 </div>
                 <div>
                     <p className="text-xs text-muted-foreground">{t('warehouse.price')}</p>
-                    <p className="text-lg font-bold text-accent">{item.pmp.toFixed(2)} <span className="text-sm font-normal">DA</span></p>
+                    <p className="text-xl font-bold">{item.pmp.toFixed(2)}</p>
+                    <p className="text-xs text-muted-foreground -mt-1">DA</p>
                 </div>
             </div>
             

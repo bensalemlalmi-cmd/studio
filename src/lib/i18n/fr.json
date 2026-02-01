@@ -39,7 +39,10 @@
     "editUserTitle": "Modifier l'utilisateur",
     "editUserDesc": "Modifiez les informations de l'utilisateur. Laissez le mot de passe vide pour ne pas le changer.",
     "passwordOptional": "Optionnel",
-    "passwordPlaceholder": "Laissez vide pour garder l'actuel"
+    "passwordPlaceholder": "Laissez vide pour garder l'actuel",
+    "noWarehouses": "Aucun entrepôt trouvé.",
+    "items": "{count} articles",
+    "totalStockValue": "Valeur totale du stock"
   },
   "warehouse": {
     "headerTitle": "Entrepôt",
@@ -344,7 +347,11 @@
     "cancelReason": "Motif de l'annulation",
     "cancelReasonPlaceholder": "Veuillez spécifier un motif...",
     "cancellationNotePreviewTitle": "Aperçu du Bon d'Annulation",
-    "cancelReasonRequired": "Le motif de l'annulation est obligatoire."
+    "cancelReasonRequired": "Le motif de l'annulation est obligatoire.",
+    "receiveOrder": "Réceptionner",
+    "confirmReceptionTitle": "Confirmer la réception ?",
+    "confirmReceptionDesc": "Cette action mettra à jour l'inventaire avec les articles et les prix de ce bon de commande ({id}). Le statut du bon passera à 'Terminé'. Cette action est irréversible.",
+    "confirmReception": "Confirmer la réception"
   },
   "import": {
     "button": "Importer depuis Excel",

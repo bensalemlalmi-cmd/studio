@@ -54,7 +54,9 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
                 <div className="flex justify-end gap-2">
                     <Skeleton className="h-10 w-36" />
                     <Skeleton className="h-10 w-40" />
-                    <Skeleton className="h-10 w-32" />
+                    <Skeleton className="h-10 w-44" />
+                    <Skeleton className="h-10 w-44" />
+                    <Skeleton className="h-10 w-40" />
                 </div>
             </div>
             <div className="flex-1 min-h-0">

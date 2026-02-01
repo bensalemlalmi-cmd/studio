@@ -9,6 +9,7 @@ import Link from 'next/link';
 
 import { UserNav } from '@/components/dashboard/user-nav';
 import { LanguageSwitcher } from '../language-switcher';
+import { Skeleton } from '@/components/ui/skeleton';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -82,6 +83,59 @@ function UserForm({ stores, user, onFinished }: { stores: Store[], user?: User, 
     )
 }
 
+function AdminDashboardSkeleton() {
+    return (
+        <div className="flex min-h-screen w-full flex-col bg-muted/40">
+            <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+                <div className="flex items-center gap-2">
+                    <Skeleton className="h-6 w-6" />
+                    <Skeleton className="h-6 w-48" />
+                </div>
+                <div className="ml-auto flex items-center gap-4">
+                    <Skeleton className="h-8 w-20" />
+                    <Skeleton className="h-10 w-10 rounded-full" />
+                </div>
+            </header>
+            <main className="flex-1 p-4 sm:px-6 sm:py-0">
+                <div className="mb-8">
+                    <Skeleton className="h-8 w-64" />
+                    <Skeleton className="h-4 w-96 mt-2" />
+                </div>
+                
+                <div className="space-y-8">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center justify-between">
+                                <Skeleton className="h-7 w-48" />
+                                <Skeleton className="h-10 w-40" />
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                <Skeleton className="h-24 rounded-lg" />
+                                <Skeleton className="h-24 rounded-lg" />
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                             <CardTitle className="flex items-center justify-between">
+                                <Skeleton className="h-7 w-48" />
+                                <Skeleton className="h-10 w-40" />
+                            </CardTitle>
+                            <CardDescription><Skeleton className="h-4 w-80" /></CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <Skeleton className="h-48 w-full rounded-md" />
+                        </CardContent>
+                    </Card>
+                </div>
+            </main>
+        </div>
+    );
+}
+
 interface AdminDashboardClientProps {
     sessionUser: Omit<User, 'password'>;
     stores: Store[];
@@ -131,6 +185,10 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
             toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
         }
     };
+
+    if (!isClient) {
+        return <AdminDashboardSkeleton />;
+    }
 
     return (
         <div className="flex min-h-screen w-full flex-col bg-muted/40">

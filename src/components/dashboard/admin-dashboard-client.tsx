@@ -300,4 +300,5 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
                 </Dialog>
             </main>
         </div>
-    
+    );
+}

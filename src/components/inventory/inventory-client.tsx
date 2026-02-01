@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { InventoryItem, Vehicle, Unit } from '@/lib/types';
 import { Input } from '@/components/ui/input';
@@ -12,7 +12,6 @@ import { useLanguage } from '@/context/language-provider';
 import { VehicleManagementDialog } from '@/components/vehicle/vehicle-management-dialog';
 import { UnitManagementDialog } from '../inventory/unit-management-dialog';
 import { ImportDialog } from './import-dialog';
-import { Skeleton } from '@/components/ui/skeleton';
 
 interface InventoryClientProps {
   initialItems: InventoryItem[];
@@ -24,15 +23,10 @@ interface InventoryClientProps {
 }
 
 export function InventoryClient({ initialItems, warehouseName, userRole, vehicles, units, warehouseId }: InventoryClientProps) {
-  const [isClient, setIsClient] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const { t } = useLanguage();
   const [showLowStockOnly, setShowLowStockOnly] = useState(false);
   const router = useRouter();
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
 
   const baseFilteredItems = initialItems.filter(item =>
     item.item_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -45,25 +39,6 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
   const filteredItems = showLowStockOnly 
     ? baseFilteredItems.filter(item => item.qty <= item.min_stock)
     : baseFilteredItems;
-
-  if (!isClient) {
-    return (
-        <div className="flex flex-col gap-4 h-full">
-            <div className="space-y-4">
-                <Skeleton className="w-full h-14" />
-                <div className="flex justify-end gap-2">
-                    <Skeleton className="h-10 w-32" />
-                    <Skeleton className="h-10 w-32" />
-                </div>
-            </div>
-            <div className="flex-1 min-h-0">
-                <div className="flex h-full items-center justify-center rounded-lg border border-dashed shadow-sm p-4">
-                     <Skeleton className="h-full w-full" />
-                </div>
-            </div>
-        </div>
-    );
-  }
 
   return (
     <div className="flex flex-col gap-4 h-full">
@@ -88,8 +63,7 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
               {t('warehouse.lowStockFilter')}
             </Button>
             
-            {userRole === 'Admin' && (
-              <>
+            <div style={{ display: userRole === 'Admin' ? 'flex' : 'none', gap: '0.5rem' }}>
                 <UnitManagementDialog units={units} warehouseId={warehouseId}>
                     <Button variant="outline" className="items-center gap-2">
                         <Ruler className="h-4 w-4" />
@@ -103,8 +77,7 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
                     </Button>
                 </VehicleManagementDialog>
                 <ImportDialog warehouseName={warehouseName} onImportSuccess={() => router.refresh()} />
-              </>
-            )}
+            </div>
             
             <ItemFormDialog warehouseName={warehouseName} userRole={userRole} units={units} allItems={initialItems}>
                 <Button className="items-center gap-2 bg-accent hover:bg-accent/90">

@@ -385,6 +385,6 @@
     "previewWarehouse": "المخزن",
     "previewDate": "التاريخ",
     "previewNoDifference": "لم يتم العثور على فرق أثناء الجرد.",
-    "printWorksheet": "طباعة ورقة الجرد"
+    "printWorksheet": "تصدير إلى Excel"
   }
 }

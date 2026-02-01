@@ -385,6 +385,6 @@
     "previewWarehouse": "Magasin",
     "previewDate": "Date",
     "previewNoDifference": "Aucun écart constaté lors de l'inventaire.",
-    "printWorksheet": "Imprimer Fiche d'Inventaire"
+    "printWorksheet": "Exporter vers Excel"
   }
 }

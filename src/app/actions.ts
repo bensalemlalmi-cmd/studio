@@ -432,7 +432,6 @@ export async function saveDeliveryNoteAction(data: { noteNumber: string, date: D
         });
         const warehouseSlug = data.warehouseId.toLowerCase().replace(/ /g, '-');
         revalidatePath(`/warehouse/${warehouseSlug}`);
-        revalidatePath(`/warehouse/${warehouseSlug}/delivery-note`, 'page');
         revalidatePath(`/warehouse/${warehouseSlug}/history`, 'page');
         revalidatePath(`/warehouse/${warehouseSlug}/statistics`, 'page');
         revalidatePath(`/warehouse/${warehouseSlug}/search-delivery-notes`, 'page');
@@ -454,7 +453,6 @@ export async function editDeliveryNoteAction(data: { noteId: string, date: Date,
         
         const warehouseSlug = data.warehouseId.toLowerCase().replace(/ /g, '-');
         revalidatePath(`/warehouse/${warehouseSlug}`);
-        revalidatePath(`/warehouse/${warehouseSlug}/delivery-note`, 'page');
         revalidatePath(`/warehouse/${warehouseSlug}/history`, 'page');
         revalidatePath(`/warehouse/${warehouseSlug}/statistics`, 'page');
         revalidatePath(`/warehouse/${warehouseSlug}/search-delivery-notes`, 'page');

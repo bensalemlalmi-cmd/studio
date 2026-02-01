@@ -52,19 +52,21 @@ export function DashboardSidebar({ warehouseName, userRole, units, allItems }: D
   });
   
   if (!isClient) {
+      const skeletonLinkCount = userRole === 'Admin' ? 6 : 4;
       return (
         <aside className="hidden border-r bg-background sm:flex sm:flex-col">
           <nav className="flex flex-col items-center gap-4 px-2 py-4">
             <Skeleton className="h-8 w-8 rounded-full" />
             <Skeleton className="h-9 w-9" />
-            <Skeleton className="h-8 w-8" />
-            <Skeleton className="h-8 w-8" />
-            <Skeleton className="h-8 w-8" />
-            <Skeleton className="h-8 w-8" />
+            {Array.from({ length: skeletonLinkCount }).map((_, index) => (
+                <Skeleton key={index} className="h-8 w-8" />
+            ))}
           </nav>
-          <nav className="mt-auto flex flex-col items-center gap-4 px-2 py-4">
-            <Skeleton className="h-8 w-8" />
-          </nav>
+          {userRole === 'Admin' && (
+            <nav className="mt-auto flex flex-col items-center gap-4 px-2 py-4">
+              <Skeleton className="h-8 w-8" />
+            </nav>
+          )}
         </aside>
       );
   }

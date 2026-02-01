@@ -1,227 +1,247 @@
 import type { User, Store, InventoryItem, Beneficiary, Vehicle, DeliveryNote, DeliveryNoteItem, Supplier, PurchaseOrder, Report, ConsumptionReportItem, Unit } from '@/lib/types';
 import { PlaceHolderImages } from './placeholder-images';
 
-let users: User[] = [
-  { id: 1, username: 'admin', password: '123', role: 'Admin' },
-  { id: 2, username: 'magasin1', password: '123', role: 'Employé', warehouse: 'MAGASIN PIÈCES' },
-  { id: 3, username: 'magasin2', password: '123', role: 'Employé', warehouse: 'MAGASIN LUBRIFIANTS' },
-];
-
-let stores: Store[] = [
-  { id: 1, store_name: 'MAGASIN PIÈCES' },
-  { id: 2, store_name: 'MAGASIN LUBRIFIANTS' },
-];
-
-let beneficiaries: Beneficiary[] = [
-    { id: 1, name: 'Atelier.stp' },
-    { id: 2, name: 'Laghouat.stp' },
-    { id: 3, name: 'sidi makhlouf' },
-];
-
-let vehicles: Vehicle[] = [
-    { id: 1, registrationNumber: '00213.309.03', type: 'Nissan' },
-    { id: 2, registrationNumber: '12345.111.16', type: 'Toyota' },
-];
-
-let suppliers: Supplier[] = [
-    { id: 1, name: 'Fournisseur A' },
-    { id: 2, name: 'Fournisseur B' },
-    { id: 3, name: 'Fournisseur C' },
-    { id: 4, name: 'Fournisseur D' },
-];
-
-let units: Unit[] = [
-    { id: 1, name: 'Pièce' },
-    { id: 2, name: 'Kg' },
-    { id: 3, name: 'Litre' },
-    { id: 4, name: 'Mètre' },
-    { id: 5, name: 'Jeu' },
-];
-
-let inventory: InventoryItem[] = [
-  {
-    id: 1,
-    item_name: 'Filtre à huile',
-    category: 'Filtres',
-    ref: 'REF-001',
-    barcode: 'BC1721051300001',
-    qty: 50,
-    pmp: 1200.00,
-    warehouse: 'MAGASIN PIÈCES',
-    supplier: 'Fournisseur A',
-    entry_date: '2024-07-15T12:00:00.000Z',
-    image_path: PlaceHolderImages.find(p => p.id === 'item-1')?.imageUrl,
-    image_hint: PlaceHolderImages.find(p => p.id === 'item-1')?.imageHint,
-    min_stock: 10,
-    unit: 'Pièce',
-    notes: 'Filtre à huile standard pour la plupart des modèles de voitures de tourisme.'
-  },
-  {
-    id: 2,
-    item_name: 'Huile moteur 5W-30',
-    category: 'Lubrifiants',
-    barcode: 'BC1721051300002',
-    qty: 100,
-    pmp: 4500.00,
-    warehouse: 'MAGASIN LUBRIFIANTS',
-    supplier: 'Fournisseur B',
-    entry_date: '2024-07-15T12:00:00.000Z',
-    image_path: PlaceHolderImages.find(p => p.id === 'item-2')?.imageUrl,
-    image_hint: PlaceHolderImages.find(p => p.id === 'item-2')?.imageHint,
-    min_stock: 20,
-    unit: 'Litre',
-    notes: 'Huile moteur synthétique haute performance pour moteurs essence et diesel.'
-  },
-  {
-    id: 3,
-    item_name: 'Plaquettes de frein avant',
-    category: 'Freinage',
-    ref: 'REF-002',
-    barcode: 'BC1721051300003',
-    qty: 5,
-    pmp: 3500.00,
-    warehouse: 'MAGASIN PIÈCES',
-    supplier: 'Fournisseur A',
-    entry_date: '2024-07-15T12:00:00.000Z',
-    image_path: PlaceHolderImages.find(p => p.id === 'item-4')?.imageUrl,
-    image_hint: PlaceHolderImages.find(p => p.id === 'item-4')?.imageHint,
-    min_stock: 15,
-    unit: 'Jeu',
-    notes: 'Jeu de plaquettes de frein avant, compatible avec les modèles de 2015 à 2020.'
-  },
-  {
-    id: 4,
-    item_name: 'Bougie d\'allumage',
-    category: 'Moteur',
-    ref: 'REF-003',
-    barcode: 'BC1721051300004',
-    qty: 200,
-    pmp: 500.00,
-    warehouse: 'MAGASIN PIÈCES',
-    supplier: 'Fournisseur C',
-    entry_date: '2024-07-15T12:00:00.000Z',
-    image_path: PlaceHolderImages.find(p => p.id === 'item-5')?.imageUrl,
-    image_hint: PlaceHolderImages.find(p => p.id === 'item-5')?.imageHint,
-    min_stock: 50,
-    unit: 'Pièce',
-  },
-  {
-    id: 5,
-    item_name: 'Liquide de refroidissement',
-    category: 'Lubrifiants',
-    barcode: 'BC1721051300005',
-    qty: 75,
-    pmp: 800.00,
-    warehouse: 'MAGASIN LUBRIFIANTS',
-    supplier: 'Fournisseur B',
-    entry_date: '2024-07-15T12:00:00.000Z',
-    image_path: PlaceHolderImages.find(p => p.id === 'item-7')?.imageUrl,
-    image_hint: PlaceHolderImages.find(p => p.id === 'item-7')?.imageHint,
-    min_stock: 25,
-    unit: 'Litre',
-    notes: 'Liquide de refroidissement longue durée, protection jusqu\'à -25°C.'
-  },
-  {
-    id: 6,
-    item_name: 'Batterie 12V 60Ah',
-    category: 'Électricité',
-    ref: 'REF-004',
-    barcode: 'BC1721051300006',
-    qty: 25,
-    pmp: 9500.00,
-    warehouse: 'MAGASIN PIÈCES',
-    supplier: 'Fournisseur D',
-    entry_date: '2024-07-15T12:00:00.000Z',
-    image_path: PlaceHolderImages.find(p => p.id === 'item-6')?.imageUrl,
-    image_hint: PlaceHolderImages.find(p => p.id === 'item-6')?.imageHint,
-    min_stock: 5,
-    unit: 'Pièce',
-    notes: 'Batterie sans entretien avec une garantie de 2 ans.'
+// Use a global object to persist the in-memory database across hot reloads in development.
+const g = global as typeof globalThis & {
+  db?: {
+    users: User[];
+    stores: Store[];
+    beneficiaries: Beneficiary[];
+    vehicles: Vehicle[];
+    suppliers: Supplier[];
+    units: Unit[];
+    inventory: InventoryItem[];
+    deliveryNotes: DeliveryNote[];
+    purchaseOrders: PurchaseOrder[];
   }
-];
+};
 
-let deliveryNotes: DeliveryNote[] = [];
-let nextDeliveryNoteId = 1;
+const db = g.db || {
+  users: [
+    { id: 1, username: 'admin', password: '123', role: 'Admin' },
+    { id: 2, username: 'magasin1', password: '123', role: 'Employé', warehouse: 'MAGASIN PIÈCES' },
+    { id: 3, username: 'magasin2', password: '123', role: 'Employé', warehouse: 'MAGASIN LUBRIFIANTS' },
+  ],
+  stores: [
+    { id: 1, store_name: 'MAGASIN PIÈCES' },
+    { id: 2, store_name: 'MAGASIN LUBRIFIANTS' },
+  ],
+  beneficiaries: [
+      { id: 1, name: 'Atelier.stp' },
+      { id: 2, name: 'Laghouat.stp' },
+      { id: 3, name: 'sidi makhlouf' },
+  ],
+  vehicles: [
+      { id: 1, registrationNumber: '00213.309.03', type: 'Nissan' },
+      { id: 2, registrationNumber: '12345.111.16', type: 'Toyota' },
+  ],
+  suppliers: [
+      { id: 1, name: 'Fournisseur A' },
+      { id: 2, name: 'Fournisseur B' },
+      { id: 3, name: 'Fournisseur C' },
+      { id: 4, name: 'Fournisseur D' },
+  ],
+  units: [
+      { id: 1, name: 'Pièce' },
+      { id: 2, name: 'Kg' },
+      { id: 3, name: 'Litre' },
+      { id: 4, name: 'Mètre' },
+      { id: 5, name: 'Jeu' },
+  ],
+  inventory: [
+    {
+      id: 1,
+      item_name: 'Filtre à huile',
+      category: 'Filtres',
+      ref: 'REF-001',
+      barcode: 'BC1721051300001',
+      qty: 50,
+      pmp: 1200.00,
+      warehouse: 'MAGASIN PIÈCES',
+      supplier: 'Fournisseur A',
+      entry_date: '2024-07-15T12:00:00.000Z',
+      image_path: PlaceHolderImages.find(p => p.id === 'item-1')?.imageUrl,
+      image_hint: PlaceHolderImages.find(p => p.id === 'item-1')?.imageHint,
+      min_stock: 10,
+      unit: 'Pièce',
+      notes: 'Filtre à huile standard pour la plupart des modèles de voitures de tourisme.'
+    },
+    {
+      id: 2,
+      item_name: 'Huile moteur 5W-30',
+      category: 'Lubrifiants',
+      barcode: 'BC1721051300002',
+      qty: 100,
+      pmp: 4500.00,
+      warehouse: 'MAGASIN LUBRIFIANTS',
+      supplier: 'Fournisseur B',
+      entry_date: '2024-07-15T12:00:00.000Z',
+      image_path: PlaceHolderImages.find(p => p.id === 'item-2')?.imageUrl,
+      image_hint: PlaceHolderImages.find(p => p.id === 'item-2')?.imageHint,
+      min_stock: 20,
+      unit: 'Litre',
+      notes: 'Huile moteur synthétique haute performance pour moteurs essence et diesel.'
+    },
+    {
+      id: 3,
+      item_name: 'Plaquettes de frein avant',
+      category: 'Freinage',
+      ref: 'REF-002',
+      barcode: 'BC1721051300003',
+      qty: 5,
+      pmp: 3500.00,
+      warehouse: 'MAGASIN PIÈCES',
+      supplier: 'Fournisseur A',
+      entry_date: '2024-07-15T12:00:00.000Z',
+      image_path: PlaceHolderImages.find(p => p.id === 'item-4')?.imageUrl,
+      image_hint: PlaceHolderImages.find(p => p.id === 'item-4')?.imageHint,
+      min_stock: 15,
+      unit: 'Jeu',
+      notes: 'Jeu de plaquettes de frein avant, compatible avec les modèles de 2015 à 2020.'
+    },
+    {
+      id: 4,
+      item_name: 'Bougie d\'allumage',
+      category: 'Moteur',
+      ref: 'REF-003',
+      barcode: 'BC1721051300004',
+      qty: 200,
+      pmp: 500.00,
+      warehouse: 'MAGASIN PIÈCES',
+      supplier: 'Fournisseur C',
+      entry_date: '2024-07-15T12:00:00.000Z',
+      image_path: PlaceHolderImages.find(p => p.id === 'item-5')?.imageUrl,
+      image_hint: PlaceHolderImages.find(p => p.id === 'item-5')?.imageHint,
+      min_stock: 50,
+      unit: 'Pièce',
+    },
+    {
+      id: 5,
+      item_name: 'Liquide de refroidissement',
+      category: 'Lubrifiants',
+      barcode: 'BC1721051300005',
+      qty: 75,
+      pmp: 800.00,
+      warehouse: 'MAGASIN LUBRIFIANTS',
+      supplier: 'Fournisseur B',
+      entry_date: '2024-07-15T12:00:00.000Z',
+      image_path: PlaceHolderImages.find(p => p.id === 'item-7')?.imageUrl,
+      image_hint: PlaceHolderImages.find(p => p.id === 'item-7')?.imageHint,
+      min_stock: 25,
+      unit: 'Litre',
+      notes: 'Liquide de refroidissement longue durée, protection jusqu\'à -25°C.'
+    },
+    {
+      id: 6,
+      item_name: 'Batterie 12V 60Ah',
+      category: 'Électricité',
+      ref: 'REF-004',
+      barcode: 'BC1721051300006',
+      qty: 25,
+      pmp: 9500.00,
+      warehouse: 'MAGASIN PIÈCES',
+      supplier: 'Fournisseur D',
+      entry_date: '2024-07-15T12:00:00.000Z',
+      image_path: PlaceHolderImages.find(p => p.id === 'item-6')?.imageUrl,
+      image_hint: PlaceHolderImages.find(p => p.id === 'item-6')?.imageHint,
+      min_stock: 5,
+      unit: 'Pièce',
+      notes: 'Batterie sans entretien avec une garantie de 2 ans.'
+    }
+  ],
+  deliveryNotes: [],
+  purchaseOrders: [],
+};
 
-let purchaseOrders: PurchaseOrder[] = [];
-let nextPurchaseOrderId = 1;
+if (process.env.NODE_ENV !== 'production') {
+  g.db = db;
+}
 
 
 export async function getLastConsumptionDate(itemId: number, vehicleRegistration: string): Promise<Date | null> {
-    // Sort notes by date descending to find the most recent one first
-    const sortedNotes = [...deliveryNotes].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-
+    const sortedNotes = [...db.deliveryNotes].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     for (const note of sortedNotes) {
         for (const item of note.items) {
             if (item.inventoryItem.id === itemId && item.vehicleRegistration === vehicleRegistration) {
-                return note.date; // Found the last consumption, return the date
+                return note.date;
             }
         }
     }
-
-    return null; // No consumption record found
+    return null;
 }
 
-// Data access functions
 export async function getUsers(): Promise<User[]> {
-  return users;
+  return db.users;
 }
 
 export async function getUser(username: string): Promise<User | undefined> {
-  return users.find(u => u.username === username);
+  return db.users.find(u => u.username === username);
 }
 
 export async function getStores(): Promise<Store[]> {
-  return stores;
+  return db.stores;
 }
 
 export async function getStoreByName(name: string): Promise<Store | undefined> {
     const decodedName = decodeURIComponent(name);
     const normalizedName = decodedName.replace(/-/g, ' ').toUpperCase();
-    return stores.find(s => s.store_name.toUpperCase() === normalizedName);
+    return db.stores.find(s => s.store_name.toUpperCase() === normalizedName);
 }
 
 export async function getInventoryByWarehouse(warehouseName: string): Promise<InventoryItem[]> {
   const decodedWarehouseName = decodeURIComponent(warehouseName);
   const normalizedName = decodedWarehouseName.replace(/-/g, ' ').toUpperCase();
-  return inventory.filter(item => item.warehouse.toUpperCase() === normalizedName);
+  return db.inventory.filter(item => item.warehouse.toUpperCase() === normalizedName);
 }
 
 export async function getBeneficiaries(): Promise<Beneficiary[]> {
-  return beneficiaries;
+  return db.beneficiaries;
 }
 
 export async function getVehicles(): Promise<Vehicle[]> {
-    return vehicles;
+    return db.vehicles;
 }
 
 export async function getSuppliers(): Promise<Supplier[]> {
-    return suppliers;
+    return db.suppliers;
 }
 
 export async function getUnits(): Promise<Unit[]> {
-    return units;
+    return db.units;
+}
+
+const getNextIdForYear = (notes: {id: string}[]) => {
+    const year = new Date().getFullYear().toString().slice(-2);
+    const currentYearNotes = notes.filter(note => note.id.endsWith(`/${year}`));
+
+    let maxId = 0;
+    if (currentYearNotes.length > 0) {
+        maxId = Math.max(
+            ...currentYearNotes.map(note => {
+                const idPart = note.id.split('/')[0];
+                const num = parseInt(idPart, 10);
+                return isNaN(num) ? 0 : num;
+            })
+        );
+    }
+    return `${(maxId + 1).toString().padStart(2, '0')}/${year}`;
 }
 
 export async function getNextDeliveryNoteNumber(): Promise<string> {
-    const year = new Date().getFullYear().toString().slice(-2);
-    // In a real app, this would be a transaction-safe sequence.
-    return `${nextDeliveryNoteId.toString().padStart(2, '0')}/${year}`;
+    return getNextIdForYear(db.deliveryNotes);
 }
 
 export async function getNextPurchaseOrderNumber(): Promise<string> {
-    const year = new Date().getFullYear().toString().slice(-2);
-    return `${nextPurchaseOrderId.toString().padStart(2, '0')}/${year}`;
+    return getNextIdForYear(db.purchaseOrders);
 }
 
 export async function isVehicleUsed(vehicleId: number): Promise<boolean> {
-    const vehicle = vehicles.find(v => v.id === vehicleId);
+    const vehicle = db.vehicles.find(v => v.id === vehicleId);
     if (!vehicle) return false;
 
-    // The vehicle registration is stored as "REG - TYPE" in the delivery note
     const vehicleRegString = `${vehicle.registrationNumber} - ${vehicle.type}`;
 
-    for (const note of deliveryNotes) {
+    for (const note of db.deliveryNotes) {
         for (const item of note.items) {
             if (item.vehicleRegistration === vehicleRegString) {
                 return true;
@@ -232,27 +252,27 @@ export async function isVehicleUsed(vehicleId: number): Promise<boolean> {
 }
 
 export async function isUnitUsed(unitId: number): Promise<boolean> {
-    const unit = units.find(u => u.id === unitId);
+    const unit = db.units.find(u => u.id === unitId);
     if (!unit) return false;
 
-    return inventory.some(item => item.unit === unit.name);
+    return db.inventory.some(item => item.unit === unit.name);
 }
 
 export async function getDeliveryNotes(): Promise<DeliveryNote[]> {
-    return deliveryNotes;
+    return db.deliveryNotes;
 }
 
 export async function getDeliveryNoteById(id: string): Promise<DeliveryNote | undefined> {
-    return deliveryNotes.find(note => note.id === id);
+    return db.deliveryNotes.find(note => note.id === id);
 }
 
 export async function getPurchaseOrders(): Promise<PurchaseOrder[]> {
-    return purchaseOrders;
+    return db.purchaseOrders;
 }
 
 export async function getPendingPurchaseOrders(warehouseId: string): Promise<PurchaseOrder[]> {
     const normalizedId = warehouseId.toLowerCase().replace(/ /g, '-');
-    return purchaseOrders.filter(po => po.warehouseId === normalizedId && po.status === 'pending');
+    return db.purchaseOrders.filter(po => po.warehouseId === normalizedId && po.status === 'pending');
 }
 
 export async function getStockAnalysis(warehouseName: string): Promise<{
@@ -261,11 +281,10 @@ export async function getStockAnalysis(warehouseName: string): Promise<{
     outOfStock: InventoryItem[];
 }> {
     const warehouseSlug = warehouseName.toLowerCase().replace(/ /g, '-');
-    const warehouseInventory = inventory.filter(item => item.warehouse.toLowerCase().replace(/ /g, '-') === warehouseSlug);
+    const warehouseInventory = db.inventory.filter(item => item.warehouse.toLowerCase().replace(/ /g, '-') === warehouseSlug);
 
-    // Calculate consumption
     const consumptionMap = new Map<number, number>();
-    deliveryNotes.forEach(note => {
+    db.deliveryNotes.forEach(note => {
         note.items.forEach(item => {
             if (item.inventoryItem.warehouse.toLowerCase().replace(/ /g, '-') === warehouseSlug) {
                 const currentConsumption = consumptionMap.get(item.inventoryItem.id) || 0;
@@ -279,67 +298,62 @@ export async function getStockAnalysis(warehouseName: string): Promise<{
         consumption: consumptionMap.get(item.id) || 0,
     }));
 
-    // Most consumed
     const mostConsumed = [...inventoryWithConsumption]
         .filter(item => item.consumption > 0)
         .sort((a, b) => b.consumption - a.consumption);
 
-    // Low stock
     const lowStock = warehouseInventory.filter(item => item.qty > 0 && item.qty <= item.min_stock);
 
-    // Out of stock
     const outOfStock = warehouseInventory.filter(item => item.qty === 0);
 
     return { mostConsumed, lowStock, outOfStock };
 }
 
 
-// Data mutation functions (mock implementation)
 export async function addUser(data: Omit<User, 'id'>): Promise<User> {
     const newUser: User = {
-        id: users.length > 0 ? Math.max(...users.map(u => u.id)) + 1 : 1,
+        id: db.users.length > 0 ? Math.max(...db.users.map(u => u.id)) + 1 : 1,
         username: data.username,
         password: data.password,
         role: data.role,
         warehouse: data.warehouse,
     };
-    users.push(newUser);
+    db.users.push(newUser);
     return newUser;
 }
 
 export async function editUser(userId: number, data: Partial<Omit<User, 'id'>>): Promise<User | null> {
-    const userIndex = users.findIndex(u => u.id === userId);
+    const userIndex = db.users.findIndex(u => u.id === userId);
     if (userIndex > -1) {
-        const oldUser = users[userIndex];
-        users[userIndex] = { ...oldUser, ...data } as User;
-        return users[userIndex];
+        const oldUser = db.users[userIndex];
+        db.users[userIndex] = { ...oldUser, ...data } as User;
+        return db.users[userIndex];
     }
     return null;
 }
 
 export async function deleteUser(userId: number): Promise<{ success: boolean }> {
-    const initialLength = users.length;
-    users = users.filter(u => u.id !== userId);
-    return { success: users.length < initialLength };
+    const initialLength = db.users.length;
+    db.users = db.users.filter(u => u.id !== userId);
+    return { success: db.users.length < initialLength };
 }
 
 export async function addStore(storeName: string): Promise<Store> {
     const newStore: Store = {
-        id: stores.length > 0 ? Math.max(...stores.map(s => s.id)) + 1 : 1,
+        id: db.stores.length > 0 ? Math.max(...db.stores.map(s => s.id)) + 1 : 1,
         store_name: storeName.toUpperCase(),
     };
-    stores.push(newStore);
+    db.stores.push(newStore);
     return newStore;
 }
 
 export async function deleteStore(storeId: number): Promise<{ success: boolean }> {
-    const storeToDelete = stores.find(s => s.id === storeId);
+    const storeToDelete = db.stores.find(s => s.id === storeId);
     if (!storeToDelete) return { success: false };
 
-    stores = stores.filter(s => s.id !== storeId);
+    db.stores = db.stores.filter(s => s.id !== storeId);
 
-    // Unassign users from the deleted warehouse
-    users = users.map(u => {
+    db.users = db.users.map(u => {
         if (u.warehouse === storeToDelete.store_name) {
             return { ...u, warehouse: undefined };
         }
@@ -351,17 +365,17 @@ export async function deleteStore(storeId: number): Promise<{ success: boolean }
 
 export async function addInventoryItem(item: Omit<InventoryItem, 'id' | 'entry_date'>): Promise<InventoryItem> {
     const newItem: InventoryItem = {
-        id: inventory.length > 0 ? Math.max(...inventory.map(i => i.id)) + 1 : 1,
+        id: db.inventory.length > 0 ? Math.max(...db.inventory.map(i => i.id)) + 1 : 1,
         ...item,
         entry_date: new Date().toISOString(),
     };
-    inventory.push(newItem);
+    db.inventory.push(newItem);
     return newItem;
 }
 
 export async function addMultipleInventoryItems(items: Omit<InventoryItem, 'id' | 'entry_date' | 'warehouse'>[], warehouseName: string): Promise<InventoryItem[]> {
     const newItems: InventoryItem[] = [];
-    let currentMaxId = inventory.length > 0 ? Math.max(...inventory.map(i => i.id)) : 0;
+    let currentMaxId = db.inventory.length > 0 ? Math.max(...db.inventory.map(i => i.id)) : 0;
 
     for (const item of items) {
         currentMaxId++;
@@ -371,7 +385,7 @@ export async function addMultipleInventoryItems(items: Omit<InventoryItem, 'id' 
             entry_date: new Date().toISOString(),
             warehouse: warehouseName,
         };
-        inventory.push(newItem);
+        db.inventory.push(newItem);
         newItems.push(newItem);
     }
 
@@ -379,12 +393,11 @@ export async function addMultipleInventoryItems(items: Omit<InventoryItem, 'id' 
 }
 
 export async function updateInventoryItem(id: number, data: Partial<InventoryItem> & { new_stock_price?: number }): Promise<InventoryItem | null> {
-    const itemIndex = inventory.findIndex(i => i.id === id);
+    const itemIndex = db.inventory.findIndex(i => i.id === id);
     if (itemIndex > -1) {
-        const oldItem = inventory[itemIndex];
+        const oldItem = db.inventory[itemIndex];
         const { new_stock_price, ...restOfData } = data;
 
-        // Case 1: Stock Addition (quantity increases)
         if (restOfData.qty !== undefined && new_stock_price !== undefined && new_stock_price > 0 && restOfData.qty > oldItem.qty) {
             const oldQty = oldItem.qty;
             const oldPmp = oldItem.pmp;
@@ -395,46 +408,45 @@ export async function updateInventoryItem(id: number, data: Partial<InventoryIte
                 ? (oldQty * oldPmp + newQtyAdded * new_stock_price) / newTotalQty
                 : new_stock_price;
             
-            inventory[itemIndex] = { ...oldItem, ...restOfData, pmp: newPmp, entry_date: new Date().toISOString() };
+            db.inventory[itemIndex] = { ...oldItem, ...restOfData, pmp: newPmp, entry_date: new Date().toISOString() };
         } 
-        // Case 2: Regular Edit (no stock addition or no new price provided)
         else {
-             inventory[itemIndex] = { ...oldItem, ...restOfData };
+             db.inventory[itemIndex] = { ...oldItem, ...restOfData };
         }
 
-        return inventory[itemIndex];
+        return db.inventory[itemIndex];
     }
     return null;
 }
 
 export async function deleteInventoryItem(id: number): Promise<{ success: boolean }> {
-    const initialLength = inventory.length;
-    inventory = inventory.filter(i => i.id !== id);
-    return { success: inventory.length < initialLength };
+    const initialLength = db.inventory.length;
+    db.inventory = db.inventory.filter(i => i.id !== id);
+    return { success: db.inventory.length < initialLength };
 }
 
 export async function addBeneficiary(name: string): Promise<Beneficiary> {
     const newBeneficiary: Beneficiary = {
-        id: beneficiaries.length > 0 ? Math.max(...beneficiaries.map(b => b.id)) + 1 : 1,
+        id: db.beneficiaries.length > 0 ? Math.max(...db.beneficiaries.map(b => b.id)) + 1 : 1,
         name,
     };
-    beneficiaries.push(newBeneficiary);
+    db.beneficiaries.push(newBeneficiary);
     return newBeneficiary;
 }
 
 export async function deleteBeneficiary(id: number): Promise<{ success: boolean }> {
-    const initialLength = beneficiaries.length;
-    beneficiaries = beneficiaries.filter(b => b.id !== id);
-    return { success: beneficiaries.length < initialLength };
+    const initialLength = db.beneficiaries.length;
+    db.beneficiaries = db.beneficiaries.filter(b => b.id !== id);
+    return { success: db.beneficiaries.length < initialLength };
 }
 
 export async function addVehicle(data: {registrationNumber: string, type: string}): Promise<Vehicle> {
     const newVehicle: Vehicle = {
-        id: vehicles.length > 0 ? Math.max(...vehicles.map(v => v.id)) + 1 : 1,
+        id: db.vehicles.length > 0 ? Math.max(...db.vehicles.map(v => v.id)) + 1 : 1,
         registrationNumber: data.registrationNumber,
         type: data.type,
     };
-    vehicles.push(newVehicle);
+    db.vehicles.push(newVehicle);
     return newVehicle;
 }
 
@@ -444,9 +456,9 @@ export async function deleteVehicle(id: number): Promise<{ success: boolean; mes
         return { success: false, message: 'Cannot delete a vehicle that is linked to a delivery note.' };
     }
 
-    const initialLength = vehicles.length;
-    vehicles = vehicles.filter(v => v.id !== id);
-    const success = vehicles.length < initialLength;
+    const initialLength = db.vehicles.length;
+    db.vehicles = db.vehicles.filter(v => v.id !== id);
+    const success = db.vehicles.length < initialLength;
 
     if (!success) {
         return { success: false, message: 'Vehicle not found.' };
@@ -456,26 +468,25 @@ export async function deleteVehicle(id: number): Promise<{ success: boolean; mes
 
 export async function addSupplier(name: string): Promise<Supplier> {
     const newSupplier: Supplier = {
-        id: suppliers.length > 0 ? Math.max(...suppliers.map(s => s.id)) + 1 : 1,
+        id: db.suppliers.length > 0 ? Math.max(...db.suppliers.map(s => s.id)) + 1 : 1,
         name,
     };
-    suppliers.push(newSupplier);
+    db.suppliers.push(newSupplier);
     return newSupplier;
 }
 
 export async function deleteSupplier(id: number): Promise<{ success: boolean }> {
-    // In a real app, check if supplier is used in any purchase orders
-    const initialLength = suppliers.length;
-    suppliers = suppliers.filter(s => s.id !== id);
-    return { success: suppliers.length < initialLength };
+    const initialLength = db.suppliers.length;
+    db.suppliers = db.suppliers.filter(s => s.id !== id);
+    return { success: db.suppliers.length < initialLength };
 }
 
 export async function addUnit(name: string): Promise<Unit> {
     const newUnit: Unit = {
-        id: units.length > 0 ? Math.max(...units.map(u => u.id)) + 1 : 1,
+        id: db.units.length > 0 ? Math.max(...db.units.map(u => u.id)) + 1 : 1,
         name,
     };
-    units.push(newUnit);
+    db.units.push(newUnit);
     return newUnit;
 }
 
@@ -485,9 +496,9 @@ export async function deleteUnit(id: number): Promise<{ success: boolean; messag
         return { success: false, message: 'Cannot delete a unit that is in use by an inventory item.' };
     }
 
-    const initialLength = units.length;
-    units = units.filter(u => u.id !== id);
-    const success = units.length < initialLength;
+    const initialLength = db.units.length;
+    db.units = db.units.filter(u => u.id !== id);
+    const success = db.units.length < initialLength;
 
     if (!success) {
         return { success: false, message: 'Unit not found.' };
@@ -496,19 +507,15 @@ export async function deleteUnit(id: number): Promise<{ success: boolean; messag
 }
 
 export async function saveDeliveryNote(noteData: DeliveryNote): Promise<DeliveryNote> {
-    // In a real app, you'd have DB constraints for ID uniqueness.
-    if (deliveryNotes.find(note => note.id === noteData.id)) {
+    if (db.deliveryNotes.find(note => note.id === noteData.id)) {
         throw new Error('A delivery note with this ID already exists.');
     }
     
-    deliveryNotes.push(noteData);
-    nextDeliveryNoteId++; // Increment for the next one
+    db.deliveryNotes.push(noteData);
 
-    // Decrease stock for each item
     for (const item of noteData.items) {
-        const inventoryItem = inventory.find(i => i.id === item.inventoryItem.id);
+        const inventoryItem = db.inventory.find(i => i.id === item.inventoryItem.id);
         if (inventoryItem) {
-            // Ensure stock doesn't go negative
             inventoryItem.qty = Math.max(0, inventoryItem.qty - item.quantity);
         }
     }
@@ -517,35 +524,32 @@ export async function saveDeliveryNote(noteData: DeliveryNote): Promise<Delivery
 }
 
 export async function updateDeliveryNote(id: string, noteData: DeliveryNote): Promise<DeliveryNote | null> {
-    const noteIndex = deliveryNotes.findIndex(note => note.id === id);
+    const noteIndex = db.deliveryNotes.findIndex(note => note.id === id);
     if (noteIndex === -1) {
         return null; // Note not found
     }
-    const originalNote = deliveryNotes[noteIndex];
+    const originalNote = db.deliveryNotes[noteIndex];
 
-    // Create a snapshot of current stock levels in case we need to roll back
     const stockSnapshot = new Map<number, number>();
     const allItemIds = new Set([...originalNote.items.map(i => i.inventoryItem.id), ...noteData.items.map(i => i.inventoryItem.id)]);
     
     allItemIds.forEach(itemId => {
-        const invItem = inventory.find(i => i.id === itemId);
+        const invItem = db.inventory.find(i => i.id === itemId);
         if (invItem) {
             stockSnapshot.set(itemId, invItem.qty);
         }
     });
 
     try {
-        // Step 1: Revert stock changes from the original note
         for (const item of originalNote.items) {
-            const inventoryItem = inventory.find(i => i.id === item.inventoryItem.id);
+            const inventoryItem = db.inventory.find(i => i.id === item.inventoryItem.id);
             if (inventoryItem) {
                 inventoryItem.qty += item.quantity;
             }
         }
 
-        // Step 2: Apply stock changes for the new note data
         for (const item of noteData.items) {
-            const inventoryItem = inventory.find(i => i.id === item.inventoryItem.id);
+            const inventoryItem = db.inventory.find(i => i.id === item.inventoryItem.id);
             if (inventoryItem) {
                 if (inventoryItem.qty < item.quantity) {
                     throw new Error(`Stock insuffisant pour ${inventoryItem.item_name}. Disponible: ${inventoryItem.qty}, Requis: ${item.quantity}`);
@@ -554,20 +558,17 @@ export async function updateDeliveryNote(id: string, noteData: DeliveryNote): Pr
             }
         }
 
-        // Step 3: Replace the old note with the new data
-        deliveryNotes[noteIndex] = noteData;
+        db.deliveryNotes[noteIndex] = noteData;
 
-        return deliveryNotes[noteIndex];
+        return db.deliveryNotes[noteIndex];
 
     } catch (error) {
-        // Rollback stock quantities to their original state before the try block
         stockSnapshot.forEach((originalQty, itemId) => {
-            const invItem = inventory.find(i => i.id === itemId);
+            const invItem = db.inventory.find(i => i.id === itemId);
             if (invItem) {
                 invItem.qty = originalQty;
             }
         });
-        // Re-throw the error to be caught by the server action
         throw error;
     }
 }
@@ -579,19 +580,16 @@ export async function savePurchaseOrder(orderData: Omit<PurchaseOrder, 'status'>
         status: 'pending'
     };
     
-    const existingOrderIndex = purchaseOrders.findIndex(order => order.id === orderData.id);
+    const existingOrderIndex = db.purchaseOrders.findIndex(order => order.id === orderData.id);
 
     if (existingOrderIndex > -1) {
-        // This case might happen if user saves a pre-filled form again.
-        // We'll just update it.
-        purchaseOrders[existingOrderIndex] = {
-            ...purchaseOrders[existingOrderIndex],
+        db.purchaseOrders[existingOrderIndex] = {
+            ...db.purchaseOrders[existingOrderIndex],
             ...orderWithStatus,
         };
-        return purchaseOrders[existingOrderIndex];
+        return db.purchaseOrders[existingOrderIndex];
     } else {
-        purchaseOrders.push(orderWithStatus);
-        nextPurchaseOrderId++;
+        db.purchaseOrders.push(orderWithStatus);
         return orderWithStatus;
     }
 }
@@ -607,20 +605,18 @@ export async function getConsumptionReport(options: {
 
   const reportItems: ConsumptionReportItem[] = [];
 
-  // Set time to start and end of day for accurate date range filtering
   const startOfDay = new Date(startDate);
   startOfDay.setHours(0, 0, 0, 0);
 
   const endOfDay = new Date(endDate);
   endOfDay.setHours(23, 59, 59, 999);
 
-  const notesInDateRange = deliveryNotes.filter(note => {
+  const notesInDateRange = db.deliveryNotes.filter(note => {
     const noteDate = new Date(note.date);
     return noteDate >= startOfDay && noteDate <= endOfDay;
   });
   
   for (const note of notesInDateRange) {
-    // Check if the note itself belongs to the correct warehouse
     if (note.warehouseId !== warehouseName) {
         continue;
     }
@@ -632,7 +628,6 @@ export async function getConsumptionReport(options: {
           match = true;
           break;
         case 'vehicle':
-          // The vehicle registration is stored as "REG - TYPE"
           match = consumedItem.vehicleRegistration.startsWith(filterValue || '');
           break;
         case 'item':
@@ -664,7 +659,7 @@ export async function getConsumptionReport(options: {
 
   let filterDisplayValue = '';
   if (filterType === 'item' && filterValue) {
-      const item = inventory.find(i => i.id === Number(filterValue));
+      const item = db.inventory.find(i => i.id === Number(filterValue));
       filterDisplayValue = item?.item_name || `ID: ${filterValue}`;
   } else {
       filterDisplayValue = filterValue || warehouseName.replace(/-/g, ' ').toUpperCase();

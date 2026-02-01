@@ -41,6 +41,7 @@ export function ReportClient({ inventoryItems, vehicles, beneficiaries, warehous
     const [state, formAction] = useActionState(generateConsumptionReportAction, undefined);
     
     useEffect(() => {
+        // Set initial date range only on client to avoid hydration mismatch
         setDate({
             from: addDays(new Date(), -30),
             to: new Date(),

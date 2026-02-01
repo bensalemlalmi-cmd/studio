@@ -56,9 +56,8 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
                   <span className="sr-only">DTP Inventory</span>
                 </Link>
                 {navLinks.map((link) => {
-                    const isVisible = !link.role || link.role === user.role;
                     return (
-                        <div key={link.href} hidden={!isVisible}>
+                        <div key={link.href} hidden={link.role && link.role !== user.role}>
                             <Link
                                 href={link.href}
                                 className={cn(

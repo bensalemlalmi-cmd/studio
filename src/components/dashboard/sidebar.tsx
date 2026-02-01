@@ -64,9 +64,8 @@ export function DashboardSidebar({ warehouseName, userRole, units, allItems }: D
               <TooltipContent side="right">{t('sidebar.addItem')}</TooltipContent>
             </Tooltip>
             {navLinks.map((link) => {
-                const isVisible = !link.role || link.role === userRole;
                 return (
-                    <div key={link.href} hidden={!isVisible}>
+                    <div key={link.href} hidden={link.role && link.role !== userRole}>
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <Link

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Building, Users, PlusCircle, MoreHorizontal, Trash2 } from 'lucide-react';
 import { UserNav } from '@/components/dashboard/user-nav';
 import {
@@ -42,7 +42,7 @@ import { addStoreAction, deleteStoreAction, addUserAction, deleteUserAction, edi
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
+import { Skeleton } from '../ui/skeleton';
 
 // Add Warehouse Form Component
 function AddWarehouseForm({ setOpen }: { setOpen: (open: boolean) => void }) {
@@ -214,6 +214,11 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
     const [isAddWarehouseOpen, setIsAddWarehouseOpen] = useState(false);
     const [isAddUserOpen, setIsAddUserOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<User | null>(null);
+    const [isClient, setIsClient] = useState(false);
+
+    useEffect(() => {
+        setIsClient(true);
+    }, []);
 
     const handleDeleteStore = async (id: number) => {
         const result = await deleteStoreAction(id);
@@ -232,6 +237,52 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
             toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
         }
     };
+
+    if (!isClient) {
+        return (
+             <div className="flex min-h-screen w-full flex-col bg-muted/40">
+                <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+                    <div className="flex items-center gap-2">
+                        <Building className="h-6 w-6 text-primary" />
+                        <h1 className="text-xl font-bold">DTP Inventory Manager</h1>
+                    </div>
+                    <div className="ml-auto flex items-center gap-4">
+                        <LanguageSwitcher />
+                        <UserNav user={sessionUser} />
+                    </div>
+                </header>
+                <main className="flex-1 p-4 sm:px-6 sm:py-0">
+                    <div className="mb-8">
+                        <Skeleton className="h-8 w-64" />
+                        <Skeleton className="h-4 w-96 mt-2" />
+                    </div>
+                     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                        <Card>
+                             <CardHeader>
+                                <CardTitle><Skeleton className="h-7 w-48" /></CardTitle>
+                            </CardHeader>
+                            <CardContent className="flex flex-col gap-2">
+                                <Skeleton className="h-10 w-full" />
+                                <Skeleton className="h-10 w-full" />
+                                <Skeleton className="h-10 w-full mt-2" />
+                            </CardContent>
+                        </Card>
+                         <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2"><Users className="h-5 w-5" /><Skeleton className="h-7 w-40" /></CardTitle>
+                                <CardDescription><Skeleton className="h-4 w-full" /></CardDescription>
+                            </CardHeader>
+                            <CardContent className="flex flex-col gap-3">
+                                <Skeleton className="h-16 w-full" />
+                                <Skeleton className="h-16 w-full" />
+                                <Skeleton className="h-10 w-full mt-2" />
+                            </CardContent>
+                        </Card>
+                    </div>
+                </main>
+            </div>
+        )
+    }
     
     return (
         <div className="flex min-h-screen w-full flex-col bg-muted/40">
@@ -261,10 +312,9 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
                         <div key={store.id} className="flex items-center gap-2">
                              <Link
                                 href={`/warehouse/${store.store_name.toLowerCase().replace(/ /g, '-')}`}
+                                className="flex-grow rounded-md border bg-background p-2 text-center text-sm font-medium hover:bg-accent hover:text-accent-foreground"
                                 prefetch={false}
-                                className={cn(buttonVariants({ variant: "outline" }), "w-full justify-start gap-2 flex-grow")}
                             >
-                                <Building className="h-4 w-4" />
                                 {store.store_name}
                             </Link>
                             <AlertDialog>

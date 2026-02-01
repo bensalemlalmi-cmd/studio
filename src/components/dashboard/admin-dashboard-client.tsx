@@ -228,17 +228,7 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
                         <CardHeader>
                             <CardTitle className="flex items-center justify-between">
                                 {t('adminDashboard.userManagement')}
-                                <Dialog open={addUserDialogOpen} onOpenChange={setAddUserDialogOpen}>
-                                    <DialogTrigger asChild>
-                                        <Button><PlusCircle className="mr-2 h-4 w-4" />{t('adminDashboard.addNewUser')}</Button>
-                                    </DialogTrigger>
-                                    <DialogContent>
-                                        <DialogHeader>
-                                            <DialogTitle>{t('adminDashboard.addNewUser')}</DialogTitle>
-                                        </DialogHeader>
-                                        {isClient && <UserForm stores={stores} onFinished={() => setAddUserDialogOpen(false)} />}
-                                    </DialogContent>
-                                </Dialog>
+                                <Button onClick={() => setAddUserDialogOpen(true)}><PlusCircle className="mr-2 h-4 w-4" />{t('adminDashboard.addNewUser')}</Button>
                             </CardTitle>
                              <CardDescription>{t('adminDashboard.userManagementDesc')}</CardDescription>
                         </CardHeader>
@@ -289,6 +279,14 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
                     </Card>
                 </div>
             </main>
+             <Dialog open={addUserDialogOpen} onOpenChange={setAddUserDialogOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>{t('adminDashboard.addNewUser')}</DialogTitle>
+                    </DialogHeader>
+                    {isClient && <UserForm stores={stores} onFinished={() => setAddUserDialogOpen(false)} />}
+                </DialogContent>
+            </Dialog>
              <Dialog open={editUserDialogOpen} onOpenChange={(isOpen) => {
                 setEditUserDialogOpen(isOpen);
                 if (!isOpen) {

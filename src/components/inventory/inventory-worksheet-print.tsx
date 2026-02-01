@@ -53,7 +53,7 @@ export function InventoryWorksheetPrint({ items, warehouseName }: { items: Count
 
     return (
         <>
-            <div id="print-area-inventory-worksheet" className="hidden print:block">
+            <div id="print-area-inventory-worksheet" className="absolute -left-[9999px] top-0">
                 <div className="header">
                     <h1>Fiche d'Inventaire</h1>
                     <p>Magasin: {warehouseName}</p>

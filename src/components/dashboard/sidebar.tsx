@@ -7,9 +7,8 @@ import { Building, History, FilePieChart, FileText, ArrowLeft, PlusCircle, Shopp
 import { Button } from '../ui/button';
 import { ItemFormDialog } from '../inventory/item-form';
 import { useLanguage } from '@/context/language-provider';
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import type { Unit, InventoryItem } from '@/lib/types';
-import { Skeleton } from '@/components/ui/skeleton';
 
 interface DashboardSidebarProps {
   warehouseName: string;
@@ -21,11 +20,6 @@ interface DashboardSidebarProps {
 export function DashboardSidebar({ warehouseName, userRole, units, allItems }: DashboardSidebarProps) {
   const { t } = useLanguage();
   const pathname = usePathname();
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
 
   const warehouseUrl = `/warehouse/${warehouseName.toLowerCase().replace(/ /g, '-')}`;
   const statisticsUrl = `${warehouseUrl}/statistics`;
@@ -51,26 +45,6 @@ export function DashboardSidebar({ warehouseName, userRole, units, allItems }: D
     return link.role === userRole; // Show if user role matches
   });
   
-  if (!isClient) {
-      const skeletonLinkCount = userRole === 'Admin' ? 6 : 4;
-      return (
-        <aside className="hidden border-r bg-background sm:flex sm:flex-col">
-          <nav className="flex flex-col items-center gap-4 px-2 py-4">
-            <Skeleton className="h-8 w-8 rounded-full" />
-            <Skeleton className="h-9 w-9" />
-            {Array.from({ length: skeletonLinkCount }).map((_, index) => (
-                <Skeleton key={index} className="h-8 w-8" />
-            ))}
-          </nav>
-          {userRole === 'Admin' && (
-            <nav className="mt-auto flex flex-col items-center gap-4 px-2 py-4">
-              <Skeleton className="h-8 w-8" />
-            </nav>
-          )}
-        </aside>
-      );
-  }
-
   return (
     <aside className="hidden border-r bg-background sm:flex sm:flex-col">
         <TooltipProvider>

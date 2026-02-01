@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { InventoryItem, Vehicle, Unit } from '@/lib/types';
 import { Input } from '@/components/ui/input';
@@ -11,7 +11,6 @@ import { Search, PlusCircle, Truck, Ruler, AlertTriangle, FileUp } from 'lucide-
 import { useLanguage } from '@/context/language-provider';
 import { VehicleManagementDialog } from '@/components/vehicle/vehicle-management-dialog';
 import { UnitManagementDialog } from '../inventory/unit-management-dialog';
-import { Skeleton } from '@/components/ui/skeleton';
 import { ImportDialog } from './import-dialog';
 
 interface InventoryClientProps {
@@ -26,13 +25,8 @@ interface InventoryClientProps {
 export function InventoryClient({ initialItems, warehouseName, userRole, vehicles, units, warehouseId }: InventoryClientProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const { t } = useLanguage();
-  const [isClient, setIsClient] = useState(false);
   const [showLowStockOnly, setShowLowStockOnly] = useState(false);
   const router = useRouter();
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
 
   const baseFilteredItems = initialItems.filter(item =>
     item.item_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -45,35 +39,6 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
   const filteredItems = showLowStockOnly 
     ? baseFilteredItems.filter(item => item.qty <= item.min_stock)
     : baseFilteredItems;
-
-  if (!isClient) {
-    return (
-        <div className="flex flex-col gap-4 h-full">
-            <div className="space-y-4">
-                <Skeleton className="h-14 w-full" />
-                <div className="flex justify-end gap-2">
-                    <Skeleton className="h-10 w-36" />
-                    <Skeleton className="h-10 w-40" />
-                    <Skeleton className="h-10 w-44" />
-                    <Skeleton className="h-10 w-44" />
-                    <Skeleton className="h-10 w-40" />
-                </div>
-            </div>
-            <div className="flex-1 min-h-0">
-                <div className="space-y-2 pr-4">
-                    <Skeleton className="h-12 w-full" />
-                    <div className="p-4 border rounded-lg">
-                        <Skeleton className="h-28 w-full" />
-                    </div>
-                    <Skeleton className="h-12 w-full" />
-                     <div className="p-4 border rounded-lg">
-                        <Skeleton className="h-28 w-full" />
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-  }
 
   return (
     <div className="flex flex-col gap-4 h-full">

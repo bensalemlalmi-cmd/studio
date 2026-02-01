@@ -9,17 +9,10 @@ import Link from 'next/link';
 import { LanguageSwitcher } from '../language-switcher';
 import { useLanguage } from '@/context/language-provider';
 import { usePathname } from 'next/navigation';
-import { useState, useEffect } from 'react';
-import { Skeleton } from '@/components/ui/skeleton';
 
 export function DashboardHeader({ user, storeName }: { user: Omit<User, 'password'>, storeName: string }) {
   const { t } = useLanguage();
   const pathname = usePathname();
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
 
   const warehouseUrl = `/warehouse/${storeName.toLowerCase().replace(/ /g, '-')}`;
   const statisticsUrl = `${warehouseUrl}/statistics`;
@@ -44,21 +37,6 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
     if (!link.role) return true; // Show if no specific role is required
     return link.role === user.role; // Show if user role matches
   });
-
-  if (!isClient) {
-    return (
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
-        <Skeleton className="h-8 w-8 sm:hidden" />
-        <div className="flex-1">
-          <Skeleton className="h-6 w-32" />
-        </div>
-        <div className="ml-auto flex items-center gap-4">
-          <Skeleton className="h-8 w-20" />
-          <Skeleton className="h-10 w-10 rounded-full" />
-        </div>
-      </header>
-    );
-  }
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">

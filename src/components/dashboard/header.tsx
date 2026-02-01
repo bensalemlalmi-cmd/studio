@@ -10,16 +10,11 @@ import { LanguageSwitcher } from '../language-switcher';
 import { useLanguage } from '@/context/language-provider';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 
 export function DashboardHeader({ user, storeName }: { user: Omit<User, 'password'>, storeName: string }) {
   const { t } = useLanguage();
   const pathname = usePathname();
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
 
   const warehouseUrl = `/warehouse/${storeName.toLowerCase().replace(/ /g, '-')}`;
   const statisticsUrl = `${warehouseUrl}/statistics`;
@@ -61,7 +56,7 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
                   <Building className="h-5 w-5 transition-all group-hover:scale-110" />
                   <span className="sr-only">DTP Inventory</span>
                 </Link>
-                {isClient && navLinks.map((link) => (
+                {navLinks.map((link) => (
                     (link.role && link.role !== user.role) ? null : (
                     <Link
                         key={link.href}
@@ -76,7 +71,7 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
                     </Link>
                     )
                 ))}
-                {isClient && user.role === 'Admin' && (
+                {user.role === 'Admin' && (
                     <Link href="/" className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
                         <ArrowLeft className="h-5 w-5" />
                         {t('warehouse.backToAdmin')}

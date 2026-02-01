@@ -7,7 +7,7 @@ import { Building, History, FilePieChart, FileText, ArrowLeft, PlusCircle, Shopp
 import { Button } from '../ui/button';
 import { ItemFormDialog } from '../inventory/item-form';
 import { useLanguage } from '@/context/language-provider';
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import type { Unit, InventoryItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -21,11 +21,6 @@ interface DashboardSidebarProps {
 export function DashboardSidebar({ warehouseName, userRole, units, allItems }: DashboardSidebarProps) {
   const { t } = useLanguage();
   const pathname = usePathname();
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
 
   const warehouseUrl = `/warehouse/${warehouseName.toLowerCase().replace(/ /g, '-')}`;
   const statisticsUrl = `${warehouseUrl}/statistics`;
@@ -68,7 +63,7 @@ export function DashboardSidebar({ warehouseName, userRole, units, allItems }: D
               </TooltipTrigger>
               <TooltipContent side="right">{t('sidebar.addItem')}</TooltipContent>
             </Tooltip>
-            {isClient && navLinks.map((link) => (
+            {navLinks.map((link) => (
                 (link.role && link.role !== userRole) ? null : (
                 <Tooltip key={link.href}>
                     <TooltipTrigger asChild>
@@ -88,7 +83,7 @@ export function DashboardSidebar({ warehouseName, userRole, units, allItems }: D
                 )
             ))}
           </nav>
-          {isClient && userRole === 'Admin' && (
+          {userRole === 'Admin' && (
             <div className="mt-auto">
               <nav className="flex flex-col items-center gap-4 px-2 py-4">
                 <Tooltip>

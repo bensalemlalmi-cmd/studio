@@ -9,12 +9,6 @@ export default async function DeliveryNotePage({ params }: { params: { warehouse
   if (!session) {
     redirect('/login');
   }
-
-  // Admins cannot create delivery notes. Redirect them back to the warehouse page.
-  if (session.user.role === 'Admin') {
-    const warehouseUrl = `/warehouse/${params.warehouseId}`;
-    redirect(warehouseUrl);
-  }
   
   const store = await getStoreByName(params.warehouseId);
 

@@ -29,7 +29,7 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
     { href: statisticsUrl, icon: BarChart3, label: t('sidebar.statistics'), role: 'Admin' },
     { href: reportsUrl, icon: FilePieChart, label: t('sidebar.reports') },
     { href: historyUrl, icon: History, label: t('sidebar.history') },
-    { href: deliveryNoteUrl, icon: FileText, label: t('sidebar.addDeliveryNote'), role: 'Employé' },
+    { href: deliveryNoteUrl, icon: FileText, label: t('sidebar.addDeliveryNote') },
     { href: purchaseOrderUrl, icon: ShoppingCart, label: t('sidebar.addPurchaseOrder') },
     { href: searchDeliveryNoteUrl, icon: FileSearch, label: t('sidebar.searchDeliveryNote'), role: 'Admin' },
     { href: searchPurchaseOrderUrl, icon: FileSearch, label: t('sidebar.searchPurchaseOrder'), role: 'Admin' },

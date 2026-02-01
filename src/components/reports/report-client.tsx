@@ -107,8 +107,8 @@ export function ReportClient({ inventoryItems, vehicles, beneficiaries, warehous
                                     />
                                     </PopoverContent>
                                 </Popover>
-                                <input type="hidden" name="startDate" value={date?.from?.toISOString()} />
-                                <input type="hidden" name="endDate" value={date?.to?.toISOString()} />
+                                <input type="hidden" name="startDate" value={date?.from?.toISOString() || ''} />
+                                <input type="hidden" name="endDate" value={date?.to?.toISOString() || ''} />
                                 <input type="hidden" name="warehouseId" value={warehouseId} />
                             </div>
                             <div className="space-y-2">

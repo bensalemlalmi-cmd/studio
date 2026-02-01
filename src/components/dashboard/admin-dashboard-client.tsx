@@ -95,6 +95,11 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
     const [addUserDialogOpen, setAddUserDialogOpen] = useState(false);
     const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | undefined>(undefined);
+    const [isClient, setIsClient] = useState(false);
+
+    useEffect(() => {
+        setIsClient(true);
+    }, []);
     
     const [addStoreState, addStoreFormAction] = useActionState(addStoreAction, { success: false, message: '', errors: {} });
     const addStoreFormRef = useRef<HTMLFormElement>(null);
@@ -231,7 +236,7 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
                                         <DialogHeader>
                                             <DialogTitle>{t('adminDashboard.addNewUser')}</DialogTitle>
                                         </DialogHeader>
-                                        <UserForm stores={stores} onFinished={() => setAddUserDialogOpen(false)} />
+                                        {isClient && <UserForm stores={stores} onFinished={() => setAddUserDialogOpen(false)} />}
                                     </DialogContent>
                                 </Dialog>
                             </CardTitle>
@@ -283,22 +288,21 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
                         </CardContent>
                     </Card>
                 </div>
-
-                 <Dialog open={editUserDialogOpen} onOpenChange={(isOpen) => {
-                    setEditUserDialogOpen(isOpen);
-                    if (!isOpen) {
-                        setSelectedUser(undefined);
-                    }
-                }}>
-                    <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>{t('adminDashboard.editUserTitle')}</DialogTitle>
-                            <CardDescription>{t('adminDashboard.editUserDesc')}</CardDescription>
-                        </DialogHeader>
-                        {selectedUser && <UserForm stores={stores} user={selectedUser} onFinished={() => { setEditUserDialogOpen(false); setSelectedUser(undefined); }} />}
-                    </DialogContent>
-                </Dialog>
             </main>
+             <Dialog open={editUserDialogOpen} onOpenChange={(isOpen) => {
+                setEditUserDialogOpen(isOpen);
+                if (!isOpen) {
+                    setSelectedUser(undefined);
+                }
+            }}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>{t('adminDashboard.editUserTitle')}</DialogTitle>
+                        <CardDescription>{t('adminDashboard.editUserDesc')}</CardDescription>
+                    </DialogHeader>
+                    {isClient && selectedUser && <UserForm stores={stores} user={selectedUser} onFinished={() => { setEditUserDialogOpen(false); setSelectedUser(undefined); }} />}
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

@@ -6,52 +6,48 @@ export async function middleware(request: NextRequest) {
   const session = await getSession();
   const { pathname } = request.nextUrl;
 
-  // If user is on the login page
-  if (pathname === '/login') {
-    // If they are already logged in, redirect them away from login page
-    if (session) {
-      if (session.user.role === 'Admin') {
+  // User is logged in
+  if (session) {
+    const { user } = session;
+
+    // 1. If logged-in user is on the login page, redirect them away
+    if (pathname === '/login') {
+      if (user.role === 'Admin') {
         return NextResponse.redirect(new URL('/', request.url));
       }
-      if (session.user.role === 'Employé' && session.user.warehouse) {
-        const warehouseSlug = session.user.warehouse.toLowerCase().replace(/ /g, '-');
+      if (user.role === 'Employé' && user.warehouse) {
+        const warehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-');
         return NextResponse.redirect(new URL(`/warehouse/${warehouseSlug}`, request.url));
       }
-      // Fallback for employee with no warehouse
+      // Fallback just in case
       return NextResponse.redirect(new URL('/', request.url));
     }
-    // Allow unauthenticated users to access the login page
-    return NextResponse.next();
-  }
 
-  // For any other page, if there is no session, redirect to login
-  if (!session) {
-    return NextResponse.redirect(new URL('/login', request.url));
-  }
+    // 2. Role-based routing for logged-in users on other pages
+    if (user.role === 'Employé') {
+      if (!user.warehouse) { // Logout employee if no warehouse assigned
+        const response = NextResponse.redirect(new URL('/login', request.url));
+        response.cookies.delete('session');
+        return response;
+      }
+      
+      const assignedWarehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-');
+      const isAccessingTheirWarehouse = pathname.startsWith(`/warehouse/${assignedWarehouseSlug}`);
 
-  const { user } = session;
-
-  // Admin has access to all pages (except what's handled by page-level logic like delivery notes)
-  if (user.role === 'Admin') {
-    return NextResponse.next();
-  }
-
-  // Employee-specific logic
-  if (user.role === 'Employé') {
-    // If an employee has no assigned warehouse, they are logged out.
-    if (!user.warehouse) {
-      const response = NextResponse.redirect(new URL('/login', request.url));
-      response.cookies.delete('session');
-      return response;
+      // If employee is NOT on a path related to their warehouse, redirect them there
+      if (!isAccessingTheirWarehouse) {
+        return NextResponse.redirect(new URL(`/warehouse/${assignedWarehouseSlug}`, request.url));
+      }
     }
-
-    const assignedWarehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-');
-    const isAccessingTheirWarehouse = pathname.startsWith(`/warehouse/${assignedWarehouseSlug}`);
     
-    // If an employee tries to access the root admin page or another warehouse, redirect them to their own.
-    if (pathname === '/' || !isAccessingTheirWarehouse) {
-      return NextResponse.redirect(new URL(`/warehouse/${assignedWarehouseSlug}`, request.url));
-    }
+    // Admin user on any page (other than /login, which is handled above) is allowed.
+    return NextResponse.next();
+  }
+
+  // User is NOT logged in
+  // Allow access to /login, but redirect all other pages to /login
+  if (pathname !== '/login') {
+    return NextResponse.redirect(new URL('/login', request.url));
   }
 
   return NextResponse.next();

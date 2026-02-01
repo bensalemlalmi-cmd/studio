@@ -37,14 +37,8 @@ export async function loginAction(prevState: any, formData: FormData) {
   const { password: _, ...userWithoutPassword } = user;
   await createSession(userWithoutPassword);
   
-  if (user.role === 'Admin') {
-    redirect('/');
-  } else if (user.role === 'Employé' && user.warehouse) {
-    const warehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-');
-    redirect(`/warehouse/${warehouseSlug}`);
-  } else {
-    redirect('/');
-  }
+  // Redirect to the homepage. The middleware will handle role-based redirects.
+  redirect('/');
 }
 
 export async function logoutAction() {
@@ -115,6 +109,7 @@ export async function editItemAction(id: number, data: Partial<InventoryItem> & 
     try {
         await updateInventoryItem(id, data);
         revalidatePath(`/warehouse/${data.warehouse.toLowerCase().replace(/ /g, '-')}`);
+        revalidatePath(`/warehouse/${data.warehouse.toLowerCase().replace(/ /g, '-')}/statistics`);
         return { success: true, message: 'Item updated successfully!' };
     } catch(e) {
         return { success: false, message: 'Failed to update item.' };
@@ -125,6 +120,7 @@ export async function deleteItemAction(id: number, warehouseName: string) {
     try {
         await deleteInventoryItem(id);
         revalidatePath(`/warehouse/${warehouseName.toLowerCase().replace(/ /g, '-')}`);
+        revalidatePath(`/warehouse/${warehouseName.toLowerCase().replace(/ /g, '-')}/statistics`);
         return { success: true, message: 'Item deleted successfully!' };
     } catch(e) {
         return { success: false, message: 'Failed to delete item.' };
@@ -152,7 +148,7 @@ export async function addBeneficiaryAction(prevState: any, formData: FormData) {
   try {
     await addBeneficiary(validatedFields.data.name);
     revalidatePath(`/warehouse/${validatedFields.data.warehouseId}/delivery-note`, 'page');
-    revalidatePath(`/warehouse/${validatedFields.data.warehouseId}/history`, 'page');
+    revalidatePath(`/warehouse/${validatedFields.data.warehouseId}/reports`, 'page');
     return { success: true, message: 'Beneficiary added successfully!' };
   } catch (error) {
     return { success: false, message: 'Failed to add beneficiary.' };
@@ -163,7 +159,7 @@ export async function deleteBeneficiaryAction(beneficiaryId: number, warehouseId
     try {
         await deleteBeneficiary(beneficiaryId);
         revalidatePath(`/warehouse/${warehouseId}/delivery-note`, 'page');
-        revalidatePath(`/warehouse/${warehouseId}/history`, 'page');
+        revalidatePath(`/warehouse/${warehouseId}/reports`, 'page');
         return { success: true, message: 'Beneficiary deleted successfully!' };
     } catch (e) {
         return { success: false, message: 'Failed to delete beneficiary.' };

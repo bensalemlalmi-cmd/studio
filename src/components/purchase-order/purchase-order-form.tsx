@@ -226,24 +226,10 @@ export function PurchaseOrderForm({ units, warehouseName, warehouseId, noteNumbe
       </Card>
 
       <div className="flex justify-end">
-        <AlertDialog>
-            <AlertDialogTrigger asChild>
-                <Button disabled={items.length === 0 || !date}>
-                  <Save className="mr-2 h-4 w-4" />
-                  {existingOrder ? t('itemForm.saveChanges') : t('purchaseOrder.saveAndPreview')}
-                </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>{existingOrder ? t('search.confirmEditTitle') : t('purchaseOrder.confirmSaveTitle')}</AlertDialogTitle>
-                    <AlertDialogDescription>{existingOrder ? t('search.confirmEditDesc') : t('purchaseOrder.confirmSaveDesc')}</AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleSave}>{t('purchaseOrder.confirm')}</AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+        <Button onClick={handleSave} disabled={items.length === 0 || !date}>
+          <Save className="mr-2 h-4 w-4" />
+          {existingOrder ? t('itemForm.saveChanges') : t('purchaseOrder.saveAndPreview')}
+        </Button>
 
         <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
             <DialogContent className="max-w-4xl p-0">

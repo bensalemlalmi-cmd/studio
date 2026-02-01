@@ -281,24 +281,10 @@ export function DeliveryNoteForm({ inventoryItems, beneficiaries, vehicles, ware
       </Card>
 
       <div className="flex justify-end">
-        <AlertDialog>
-            <AlertDialogTrigger asChild>
-                <Button disabled={items.length === 0 || !beneficiary || !date}>
-                  <Save className="mr-2 h-4 w-4" />
-                  {existingNote ? t('itemForm.saveChanges') : t('deliveryNote.saveAndPreview')}
-                </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>{existingNote ? t('search.confirmEditTitle') : t('deliveryNote.confirmSaveTitle')}</AlertDialogTitle>
-                    <AlertDialogDescription>{existingNote ? t('search.confirmEditDesc') : t('deliveryNote.confirmSaveDesc')}</AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleSave}>{t('deliveryNote.confirm')}</AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+        <Button onClick={handleSave} disabled={items.length === 0 || !beneficiary || !date}>
+          <Save className="mr-2 h-4 w-4" />
+          {existingNote ? t('itemForm.saveChanges') : t('deliveryNote.saveAndPreview')}
+        </Button>
 
         <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
             <DialogContent className="max-w-4xl p-0">

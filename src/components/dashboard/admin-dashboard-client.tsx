@@ -261,6 +261,7 @@ export function AdminDashboardClient({ sessionUser, stores, users }: AdminDashbo
                         <div key={store.id} className="flex items-center gap-2">
                              <Link
                                 href={`/warehouse/${store.store_name.toLowerCase().replace(/ /g, '-')}`}
+                                prefetch={false}
                                 className={cn(buttonVariants({ variant: "outline" }), "w-full justify-start gap-2 flex-grow")}
                             >
                                 <Building className="h-4 w-4" />

@@ -165,6 +165,7 @@ const getNextIdForYear = (prefix: 'BS' | 'BC' | 'ANN-BS') => {
     let maxId = 0;
 
     allNotes.forEach(note => {
+        const idPrefix = note.id.startsWith('ANN-') ? `ANN-${note.id.substring(4, 8)}` : note.id.substring(0, 4);
         const [idPart, yearPart] = (note.id.startsWith('ANN-') ? note.id.substring(4) : note.id).split('/');
         
         if (yearPart === year) {
@@ -290,11 +291,19 @@ export async function getStockAnalysis(warehouseName: string): Promise<{
 
     const consumptionMap = new Map<number, number>();
     (db.deliveryNotes || []).forEach(note => {
-        if (note.status === 'valid') { // Only count valid notes
+        if (note.status === 'valid' || note.status === 'partially-cancelled') {
             note.items.forEach(item => {
                 if (item.inventoryItem.warehouse.toLowerCase().replace(/ /g, '-') === warehouseSlug) {
                     const currentConsumption = consumptionMap.get(item.inventoryItem.id) || 0;
-                    consumptionMap.set(item.inventoryItem.id, currentConsumption + item.quantity);
+                    
+                    const returnedQty = db.cancellationNotes
+                        .filter(cn => cn.originalNoteId === note.id)
+                        .flatMap(cn => cn.itemsReturned)
+                        .filter(ri => ri.inventoryItem.id === item.inventoryItem.id)
+                        .reduce((sum, ri) => sum + ri.quantity, 0);
+
+                    const netConsumption = item.quantity - returnedQty;
+                    consumptionMap.set(item.inventoryItem.id, currentConsumption + netConsumption);
                 }
             });
         }
@@ -592,7 +601,7 @@ export async function updateDeliveryNote(id: string, noteData: Omit<DeliveryNote
     }
 }
 
-export async function createCancellationNote(noteId: string, reason: string): Promise<{ success: boolean; message?: string, cancellationNote?: CancellationNote }> {
+export async function createCancellationNote(noteId: string, reason: string, itemsToReturn: { inventoryItemId: number, quantity: number }[]): Promise<{ success: boolean; message?: string, cancellationNote?: CancellationNote }> {
     const noteIndex = db.deliveryNotes.findIndex(note => note.id === noteId);
     if (noteIndex === -1) {
         return { success: false, message: 'Bon de sortie non trouvé.' };
@@ -601,23 +610,62 @@ export async function createCancellationNote(noteId: string, reason: string): Pr
     const noteToCancel = db.deliveryNotes[noteIndex];
 
     if (noteToCancel.status === 'cancelled') {
-        return { success: false, message: 'Ce bon de sortie est déjà annulé.' };
+        return { success: false, message: 'Ce bon de sortie est déjà entièrement annulé.' };
     }
 
-    // Restore stock quantities
-    for (const item of noteToCancel.items) {
-        const inventoryItem = db.inventory.find(i => i.id === item.inventoryItem.id);
+    if (itemsToReturn.length === 0 || itemsToReturn.every(i => i.quantity === 0)) {
+        return { success: false, message: 'Aucun article sélectionné pour le retour.' };
+    }
+
+    const returnedItemsForNote: DeliveryNoteItem[] = [];
+    
+    const allPreviouslyReturnedItems = db.cancellationNotes
+        .filter(cn => cn.originalNoteId === noteId)
+        .flatMap(cn => cn.itemsReturned);
+
+    for (const itemToReturn of itemsToReturn) {
+        if (itemToReturn.quantity === 0) continue;
+
+        const originalItem = noteToCancel.items.find(i => i.inventoryItem.id === itemToReturn.inventoryItemId);
+        if (!originalItem) {
+            return { success: false, message: `L'article avec l'ID ${itemToReturn.inventoryItemId} n'existe pas dans le bon de sortie original.` };
+        }
+
+        const alreadyReturnedQty = allPreviouslyReturnedItems
+            .filter(i => i.inventoryItem.id === itemToReturn.inventoryItemId)
+            .reduce((sum, i) => sum + i.quantity, 0);
+
+        if (itemToReturn.quantity > (originalItem.quantity - alreadyReturnedQty)) {
+            return { success: false, message: `Impossible de retourner ${itemToReturn.quantity} de "${originalItem.inventoryItem.item_name}". Quantité maximale autorisée pour le retour : ${originalItem.quantity - alreadyReturnedQty}.` };
+        }
+
+        const inventoryItem = db.inventory.find(i => i.id === itemToReturn.inventoryItemId);
         if (inventoryItem) {
-            inventoryItem.qty += item.quantity;
+            inventoryItem.qty += itemToReturn.quantity;
+            returnedItemsForNote.push({
+                inventoryItem: inventoryItem,
+                quantity: itemToReturn.quantity,
+                vehicleRegistration: originalItem.vehicleRegistration,
+            });
         } else {
-            console.warn(`Item with ID ${item.inventoryItem.id} not found in inventory while cancelling delivery note ${noteId}. Stock not restored for this item.`);
+             console.warn(`Item with ID ${itemToReturn.inventoryItemId} not found in inventory while cancelling delivery note ${noteId}. Stock not restored for this item.`);
         }
     }
 
-    // Update note status
-    noteToCancel.status = 'cancelled';
+    if (returnedItemsForNote.length === 0) {
+      return { success: false, message: "Aucune quantité valide à retourner." };
+    }
+    
+    const totalPreviouslyReturnedQty = allPreviouslyReturnedItems.reduce((sum, item) => sum + item.quantity, 0);
+    const totalReturnedInThisTx = itemsToReturn.reduce((sum, item) => sum + item.quantity, 0);
+    const totalOriginalQty = noteToCancel.items.reduce((sum, item) => sum + item.quantity, 0);
 
-    // Create cancellation note
+    if ((totalPreviouslyReturnedQty + totalReturnedInThisTx) >= totalOriginalQty) {
+        noteToCancel.status = 'cancelled';
+    } else {
+        noteToCancel.status = 'partially-cancelled';
+    }
+    
     const cancellationNoteId = getNextIdForYear('ANN-BS');
     const newCancellationNote: CancellationNote = {
         id: cancellationNoteId,
@@ -625,12 +673,12 @@ export async function createCancellationNote(noteId: string, reason: string): Pr
         originalNoteId: noteToCancel.id,
         warehouseId: noteToCancel.warehouseId,
         reason: reason,
-        itemsReturned: noteToCancel.items,
+        itemsReturned: returnedItemsForNote,
         beneficiary: noteToCancel.beneficiary,
     };
     db.cancellationNotes.push(newCancellationNote);
 
-    return { success: true, cancellationNote: newCancellationNote, message: "Bon de sortie annulé et un bon d'annulation a été créé." };
+    return { success: true, cancellationNote: newCancellationNote, message: "Bon d'annulation créé et stock mis à jour." };
 }
 
 export async function savePurchaseOrder(orderData: Partial<PurchaseOrder>): Promise<PurchaseOrder> {
@@ -684,7 +732,7 @@ export async function getConsumptionReport(options: {
 
   const notesInDateRange = db.deliveryNotes.filter(note => {
     const noteDate = new Date(note.date);
-    return noteDate >= startOfDay && noteDate <= endOfDay && note.status === 'valid';
+    return noteDate >= startOfDay && noteDate <= endOfDay && (note.status === 'valid' || note.status === 'partially-cancelled');
   });
   
   for (const note of notesInDateRange) {
@@ -710,18 +758,28 @@ export async function getConsumptionReport(options: {
       }
       
       if (match) {
-        reportItems.push({
-          itemName: consumedItem.inventoryItem.item_name,
-          category: consumedItem.inventoryItem.category,
-          quantity: consumedItem.quantity,
-          price: consumedItem.inventoryItem.pmp,
-          totalPrice: consumedItem.quantity * consumedItem.inventoryItem.pmp,
-          unit: consumedItem.inventoryItem.unit,
-          deliveryNoteId: note.id,
-          deliveryNoteDate: note.date,
-          vehicleRegistration: consumedItem.vehicleRegistration,
-          beneficiary: note.beneficiary,
-        });
+        const returnedQty = db.cancellationNotes
+            .filter(cn => cn.originalNoteId === note.id)
+            .flatMap(cn => cn.itemsReturned)
+            .filter(ri => ri.inventoryItem.id === consumedItem.inventoryItem.id)
+            .reduce((sum, ri) => sum + ri.quantity, 0);
+
+        const netQuantity = consumedItem.quantity - returnedQty;
+
+        if (netQuantity > 0) {
+            reportItems.push({
+              itemName: consumedItem.inventoryItem.item_name,
+              category: consumedItem.inventoryItem.category,
+              quantity: netQuantity,
+              price: consumedItem.inventoryItem.pmp,
+              totalPrice: netQuantity * consumedItem.inventoryItem.pmp,
+              unit: consumedItem.inventoryItem.unit,
+              deliveryNoteId: note.id,
+              deliveryNoteDate: note.date,
+              vehicleRegistration: consumedItem.vehicleRegistration,
+              beneficiary: note.beneficiary,
+            });
+        }
       }
     }
   }

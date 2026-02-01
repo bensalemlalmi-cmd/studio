@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -21,6 +21,115 @@ import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
 import { CancellationNotePreview } from './cancellation-note-preview';
 
+function CancellationDialog({ note, warehouseId, onOpenChange, onCancelSuccess }: { note: DeliveryNote; warehouseId: string; onOpenChange: (open: boolean) => void; onCancelSuccess: (note: CancellationNote) => void; }) {
+    const { t } = useLanguage();
+    const { toast } = useToast();
+    const [reason, setReason] = useState('');
+    const [returnedQuantities, setReturnedQuantities] = useState<Record<number, number>>({});
+
+    useEffect(() => {
+        const initialQtys: Record<number, number> = {};
+        note.items.forEach(item => {
+            initialQtys[item.inventoryItem.id] = 0;
+        });
+        setReturnedQuantities(initialQtys);
+        setReason('');
+    }, [note]);
+
+    const handleQuantityChange = (itemId: number, value: string, maxQuantity: number) => {
+        const newQuantity = parseInt(value, 10);
+        if (isNaN(newQuantity) || newQuantity < 0) {
+             setReturnedQuantities(prev => ({ ...prev, [itemId]: 0 }));
+        } else if (newQuantity > maxQuantity) {
+            setReturnedQuantities(prev => ({ ...prev, [itemId]: maxQuantity }));
+        } else {
+            setReturnedQuantities(prev => ({ ...prev, [itemId]: newQuantity }));
+        }
+    };
+
+    const handleConfirm = async () => {
+        if (!reason.trim()) {
+            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: t('search.cancelReasonRequired') });
+            return;
+        }
+
+        const itemsToReturn = Object.entries(returnedQuantities)
+            .map(([itemId, quantity]) => ({
+                inventoryItemId: Number(itemId),
+                quantity,
+            }))
+            .filter(item => item.quantity > 0);
+
+        if (itemsToReturn.length === 0) {
+            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: t('search.noItemsToReturnError') });
+            return;
+        }
+        
+        const itemsToReturnJSON = JSON.stringify(itemsToReturn);
+        
+        const result = await createCancellationNoteAction(note.id, warehouseId, reason, itemsToReturnJSON);
+        
+        if (result.success && result.cancellationNote) {
+            toast({ title: t('adminDashboard.success'), description: result.message });
+            onOpenChange(false);
+            onCancelSuccess(result.cancellationNote);
+        } else {
+            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
+        }
+    };
+
+    return (
+        <DialogContent className="sm:max-w-2xl">
+            <DialogHeader>
+                <DialogTitle>{t('search.cancelDNTitle')}</DialogTitle>
+                <DialogDescription>{t('search.cancelDNDescPartial')} <strong>{note.id}</strong>.</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                    <Label htmlFor="cancel-reason">{t('search.cancelReason')}</Label>
+                    <Textarea id="cancel-reason" placeholder={t('search.cancelReasonPlaceholder')} value={reason} onChange={(e) => setReason(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                    <Label>{t('search.itemsToReturn')}</Label>
+                    <ScrollArea className="h-[250px] border rounded-md p-0">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>{t('search.item')}</TableHead>
+                                    <TableHead className="text-center">{t('search.quantityIssued')}</TableHead>
+                                    <TableHead className="text-center">{t('search.quantityToReturn')}</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {note.items.map(item => (
+                                    <TableRow key={item.inventoryItem.id}>
+                                        <TableCell>{item.inventoryItem.item_name}</TableCell>
+                                        <TableCell className="text-center">{item.quantity}</TableCell>
+                                        <TableCell className="text-center">
+                                            <Input
+                                                type="number"
+                                                value={returnedQuantities[item.inventoryItem.id] ?? 0}
+                                                onChange={(e) => handleQuantityChange(item.inventoryItem.id, e.target.value, item.quantity)}
+                                                min="0"
+                                                max={item.quantity}
+                                                className="w-24 mx-auto"
+                                            />
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </ScrollArea>
+                </div>
+            </div>
+            <DialogFooter>
+                <Button variant="outline" onClick={() => onOpenChange(false)}>{t('warehouse.cancel')}</Button>
+                <Button variant="destructive" onClick={handleConfirm}>{t('search.confirmCancellation')}</Button>
+            </DialogFooter>
+        </DialogContent>
+    );
+}
+
 interface SearchDeliveryNotesClientProps {
   initialNotes: DeliveryNote[];
   beneficiaries: Beneficiary[];
@@ -30,12 +139,10 @@ interface SearchDeliveryNotesClientProps {
 export function SearchDeliveryNotesClient({ initialNotes, beneficiaries, warehouseId }: SearchDeliveryNotesClientProps) {
   const { t } = useLanguage();
   const router = useRouter();
-  const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [beneficiaryFilter, setBeneficiaryFilter] = useState('all');
   const [selectedNote, setSelectedNote] = useState<DeliveryNote | null>(null);
 
-  const [cancellationReason, setCancellationReason] = useState('');
   const [noteToCancel, setNoteToCancel] = useState<DeliveryNote | null>(null);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [cancellationNotePreview, setCancellationNotePreview] = useState<CancellationNote | null>(null);
@@ -64,30 +171,10 @@ export function SearchDeliveryNotesClient({ initialNotes, beneficiaries, warehou
     router.push(`/warehouse/${warehouseId}/delivery-note?id=${noteId}`);
   };
 
-  const handleCancel = async () => {
-    if (!noteToCancel || !cancellationReason.trim()) {
-        toast({ variant: 'destructive', title: t('adminDashboard.error'), description: t('search.cancelReasonRequired') });
-        return;
-    }
-    const result = await createCancellationNoteAction(noteToCancel.id, warehouseId, cancellationReason);
-    if (result.success) {
-      toast({
-        title: t('adminDashboard.success'),
-        description: result.message,
-      });
-      setShowCancelDialog(false);
-      setNoteToCancel(null);
-      setCancellationReason('');
-      if (result.cancellationNote) {
-        setCancellationNotePreview(result.cancellationNote);
-      }
-    } else {
-      toast({
-        variant: 'destructive',
-        title: t('adminDashboard.error'),
-        description: result.message,
-      });
-    }
+  const statusMap: Record<DeliveryNote['status'], { text: string; variant: 'secondary' | 'outline' | 'destructive'; className: string; }> = {
+    valid: { text: t('search.statusValid'), variant: 'secondary', className: 'bg-green-500/20 text-green-700 border-green-500/30' },
+    cancelled: { text: t('search.statusCancelled'), variant: 'outline', className: '' },
+    'partially-cancelled': { text: t('search.statusPartiallyCancelled'), variant: 'destructive', className: 'bg-yellow-500/20 text-yellow-700 border-yellow-500/30' }
   };
 
   return (
@@ -137,36 +224,39 @@ export function SearchDeliveryNotesClient({ initialNotes, beneficiaries, warehou
                       </TableHeader>
                       <TableBody>
                       {filteredNotes.length > 0 ? (
-                          filteredNotes.map((note) => (
-                          <TableRow key={note.id} className={note.status === 'cancelled' ? 'bg-muted/50 text-muted-foreground' : ''}>
-                              <TableCell className="font-mono">{note.id}</TableCell>
-                              <TableCell>{format(new Date(note.date), 'dd/MM/yyyy')}</TableCell>
-                              <TableCell>{note.beneficiary}</TableCell>
-                              <TableCell>
-                                <Badge variant={note.status === 'valid' ? 'secondary' : 'outline'} className={note.status === 'valid' ? 'bg-green-500/20 text-green-700 border-green-500/30' : ''}>
-                                    {note.status === 'valid' ? t('search.statusValid') : t('search.statusCancelled')}
-                                </Badge>
-                              </TableCell>
-                              <TableCell className="text-right">
-                              <div className="flex gap-2 justify-end">
-                                  <DialogTrigger asChild>
-                                      <Button variant="outline" size="sm" onClick={() => setSelectedNote(note)}>
-                                      <Eye className="mr-2 h-4 w-4" />
-                                      {t('search.view')}
-                                      </Button>
-                                  </DialogTrigger>
-                                  <Button variant="secondary" size="sm" onClick={() => handleEdit(note.id)} disabled={note.status === 'cancelled'}>
-                                      <Edit className="mr-2 h-4 w-4" />
-                                      {t('search.edit')}
-                                  </Button>
-                                  <Button variant="destructive" size="sm" disabled={note.status === 'cancelled'} onClick={() => { setNoteToCancel(note); setShowCancelDialog(true); }}>
-                                    <Ban className="mr-2 h-4 w-4" />
-                                    {t('search.cancelDN')}
-                                  </Button>
-                              </div>
-                              </TableCell>
-                          </TableRow>
-                          ))
+                          filteredNotes.map((note) => {
+                            const statusInfo = statusMap[note.status];
+                            return (
+                                <TableRow key={note.id} className={note.status === 'cancelled' ? 'bg-muted/50 text-muted-foreground' : ''}>
+                                    <TableCell className="font-mono">{note.id}</TableCell>
+                                    <TableCell>{format(new Date(note.date), 'dd/MM/yyyy')}</TableCell>
+                                    <TableCell>{note.beneficiary}</TableCell>
+                                    <TableCell>
+                                        <Badge variant={statusInfo.variant} className={statusInfo.className}>
+                                            {statusInfo.text}
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell className="text-right">
+                                    <div className="flex gap-2 justify-end">
+                                        <DialogTrigger asChild>
+                                            <Button variant="outline" size="sm" onClick={() => setSelectedNote(note)}>
+                                            <Eye className="mr-2 h-4 w-4" />
+                                            {t('search.view')}
+                                            </Button>
+                                        </DialogTrigger>
+                                        <Button variant="secondary" size="sm" onClick={() => handleEdit(note.id)} disabled={note.status === 'cancelled'}>
+                                            <Edit className="mr-2 h-4 w-4" />
+                                            {t('search.edit')}
+                                        </Button>
+                                        <Button variant="destructive" size="sm" disabled={note.status === 'cancelled'} onClick={() => { setNoteToCancel(note); setShowCancelDialog(true); }}>
+                                            <Ban className="mr-2 h-4 w-4" />
+                                            {t('search.cancelDN')}
+                                        </Button>
+                                    </div>
+                                    </TableCell>
+                                </TableRow>
+                            )
+                          })
                       ) : (
                           <TableRow>
                           <TableCell colSpan={5} className="h-24 text-center">
@@ -191,28 +281,16 @@ export function SearchDeliveryNotesClient({ initialNotes, beneficiaries, warehou
       </Dialog>
       
       <Dialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
-        <DialogContent>
-            <DialogHeader>
-            <DialogTitle>{t('search.cancelDNTitle')}</DialogTitle>
-            <DialogDescription>{t('search.cancelDNDesc')} <strong>{noteToCancel?.id}</strong>?</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-2 py-4">
-              <Label htmlFor="cancel-reason" className="text-right">
-                {t('search.cancelReason')}
-              </Label>
-              <Textarea
-                id="cancel-reason"
-                placeholder={t('search.cancelReasonPlaceholder')}
-                value={cancellationReason}
-                onChange={(e) => setCancellationReason(e.target.value)}
-                className="col-span-3"
-              />
-            </div>
-            <DialogFooter>
-                <Button variant="outline" onClick={() => setShowCancelDialog(false)}>{t('warehouse.cancel')}</Button>
-                <Button variant="destructive" onClick={handleCancel}>{t('search.confirmCancellation')}</Button>
-            </DialogFooter>
-        </DialogContent>
+        {noteToCancel && (
+            <CancellationDialog 
+                note={noteToCancel}
+                warehouseId={warehouseId}
+                onOpenChange={setShowCancelDialog}
+                onCancelSuccess={(cancellationNote) => {
+                    setCancellationNotePreview(cancellationNote);
+                }}
+            />
+        )}
       </Dialog>
 
       <Dialog open={!!cancellationNotePreview} onOpenChange={() => setCancellationNotePreview(null)}>

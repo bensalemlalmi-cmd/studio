@@ -448,9 +448,15 @@ export async function editDeliveryNoteAction(data: { noteId: string } & Omit<Del
     }
 }
 
-export async function createCancellationNoteAction(noteId: string, warehouseId: string, reason: string): Promise<{success: boolean, message: string, cancellationNote?: CancellationNote}> {
+export async function createCancellationNoteAction(noteId: string, warehouseId: string, reason: string, itemsToReturnJSON: string): Promise<{success: boolean, message: string, cancellationNote?: CancellationNote}> {
     try {
-        const result = await createCancellationNote(noteId, reason);
+        const itemsToReturn: { inventoryItemId: number, quantity: number }[] = JSON.parse(itemsToReturnJSON);
+        if (!Array.isArray(itemsToReturn) || itemsToReturn.some(item => typeof item.inventoryItemId !== 'number' || typeof item.quantity !== 'number')) {
+            return { success: false, message: 'Format des articles à retourner invalide.' };
+        }
+
+        const result = await createCancellationNote(noteId, reason, itemsToReturn);
+        
         if (result.success) {
             revalidatePath(`/warehouse/${warehouseId}/search-delivery-notes`, 'page');
             revalidatePath(`/warehouse/${warehouseId}`, 'page');
@@ -458,9 +464,9 @@ export async function createCancellationNoteAction(noteId: string, warehouseId: 
             revalidatePath(`/warehouse/${warehouseId}/statistics`, 'page');
             return { success: true, message: result.message!, cancellationNote: result.cancellationNote };
         }
-        return { success: false, message: result.message || 'Échec de l\'annulation du bon de sortie.'};
+        return { success: false, message: result.message || 'Échec de la création du bon d\'annulation.'};
     } catch (e: any) {
-        return { success: false, message: e.message || 'Échec de l\'annulation du bon de sortie.' };
+        return { success: false, message: e.message || 'Échec de la création du bon d\'annulation.' };
     }
 }
 

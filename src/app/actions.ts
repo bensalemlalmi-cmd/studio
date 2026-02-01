@@ -2,11 +2,11 @@
 
 import { redirect } from 'next/navigation';
 import { createSession, deleteSession } from '@/lib/auth';
-import { getUser, addStore, deleteStore, addUser, deleteUser, editUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate, addSupplier, deleteSupplier, savePurchaseOrder, getConsumptionReport, getStoreByName, addUnit, deleteUnit, addMultipleInventoryItems } from '@/lib/data';
+import { getUser, addStore, deleteStore, addUser, deleteUser, editUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate, addSupplier, deleteSupplier, savePurchaseOrder, getConsumptionReport, getStoreByName, addUnit, deleteUnit, addMultipleInventoryItems, updateDeliveryNote } from '@/lib/data';
 import { z } from 'zod';
 import { generateItemDescription } from '@/ai/flows/generate-item-description';
 import { revalidatePath } from 'next/cache';
-import type { DeliveryNoteItem, PurchaseOrderItem, Report, InventoryItem, User } from '@/lib/types';
+import type { DeliveryNoteItem, PurchaseOrderItem, Report, InventoryItem, User, DeliveryNote } from '@/lib/types';
 
 const loginSchema = z.object({
   username: z.string().min(1, 'Username is required'),
@@ -82,11 +82,11 @@ export async function importItemsAction(items: any[], warehouseName: string) {
     }
     
     // Basic validation on the received data
-    const validatedItems = items.map(item => ({
+    const validatedItems = items.map((item, index) => ({
         item_name: String(item.item_name || ''),
         category: String(item.category || 'Non catégorisé'),
         ref: String(item.ref || ''),
-        barcode: String(item.barcode || `BC${Date.now()}`),
+        barcode: String(item.barcode || `BC${Date.now()}${index}`),
         qty: Number(item.qty || 0),
         pmp: Number(item.pmp || 0),
         supplier: String(item.supplier || ''),
@@ -430,16 +430,40 @@ export async function saveDeliveryNoteAction(data: { noteNumber: string, date: D
             items: data.items,
             warehouseId: data.warehouseId,
         });
-        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}`);
-        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/delivery-note`, 'page');
-        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/history`, 'page');
-        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/statistics`, 'page');
-        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/search-delivery-notes`, 'page');
-        return { success: true };
+        const warehouseSlug = data.warehouseId.toLowerCase().replace(/ /g, '-');
+        revalidatePath(`/warehouse/${warehouseSlug}`);
+        revalidatePath(`/warehouse/${warehouseSlug}/delivery-note`, 'page');
+        revalidatePath(`/warehouse/${warehouseSlug}/history`, 'page');
+        revalidatePath(`/warehouse/${warehouseSlug}/statistics`, 'page');
+        revalidatePath(`/warehouse/${warehouseSlug}/search-delivery-notes`, 'page');
+        return { success: true, message: 'Bon de sortie enregistré avec succès !' };
     } catch (e: any) {
-        return { success: false, message: e.message || 'Failed to save delivery note.' };
+        return { success: false, message: e.message || 'Échec de l\'enregistrement du bon de sortie.' };
     }
 }
+
+export async function editDeliveryNoteAction(data: { noteId: string, date: Date, beneficiary: string, items: DeliveryNoteItem[], warehouseId: string }) {
+    try {
+        await updateDeliveryNote(data.noteId, {
+            id: data.noteId,
+            date: data.date,
+            beneficiary: data.beneficiary,
+            items: data.items,
+            warehouseId: data.warehouseId,
+        });
+        
+        const warehouseSlug = data.warehouseId.toLowerCase().replace(/ /g, '-');
+        revalidatePath(`/warehouse/${warehouseSlug}`);
+        revalidatePath(`/warehouse/${warehouseSlug}/delivery-note`, 'page');
+        revalidatePath(`/warehouse/${warehouseSlug}/history`, 'page');
+        revalidatePath(`/warehouse/${warehouseSlug}/statistics`, 'page');
+        revalidatePath(`/warehouse/${warehouseSlug}/search-delivery-notes`, 'page');
+        return { success: true, message: 'Bon de sortie modifié avec succès !' };
+    } catch (e: any) {
+        return { success: false, message: e.message || 'Échec de la modification du bon de sortie.' };
+    }
+}
+
 
 // Purchase Order Actions
 export async function savePurchaseOrderAction(data: { noteNumber: string, date: Date, items: PurchaseOrderItem[], warehouseId: string }) {

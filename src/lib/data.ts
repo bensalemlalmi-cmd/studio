@@ -242,6 +242,10 @@ export async function getDeliveryNotes(): Promise<DeliveryNote[]> {
     return deliveryNotes;
 }
 
+export async function getDeliveryNoteById(id: string): Promise<DeliveryNote | undefined> {
+    return deliveryNotes.find(note => note.id === id);
+}
+
 export async function getPurchaseOrders(): Promise<PurchaseOrder[]> {
     return purchaseOrders;
 }
@@ -511,6 +515,63 @@ export async function saveDeliveryNote(noteData: DeliveryNote): Promise<Delivery
     
     return noteData;
 }
+
+export async function updateDeliveryNote(id: string, noteData: DeliveryNote): Promise<DeliveryNote | null> {
+    const noteIndex = deliveryNotes.findIndex(note => note.id === id);
+    if (noteIndex === -1) {
+        return null; // Note not found
+    }
+    const originalNote = deliveryNotes[noteIndex];
+
+    // Create a snapshot of current stock levels in case we need to roll back
+    const stockSnapshot = new Map<number, number>();
+    const allItemIds = new Set([...originalNote.items.map(i => i.inventoryItem.id), ...noteData.items.map(i => i.inventoryItem.id)]);
+    
+    allItemIds.forEach(itemId => {
+        const invItem = inventory.find(i => i.id === itemId);
+        if (invItem) {
+            stockSnapshot.set(itemId, invItem.qty);
+        }
+    });
+
+    try {
+        // Step 1: Revert stock changes from the original note
+        for (const item of originalNote.items) {
+            const inventoryItem = inventory.find(i => i.id === item.inventoryItem.id);
+            if (inventoryItem) {
+                inventoryItem.qty += item.quantity;
+            }
+        }
+
+        // Step 2: Apply stock changes for the new note data
+        for (const item of noteData.items) {
+            const inventoryItem = inventory.find(i => i.id === item.inventoryItem.id);
+            if (inventoryItem) {
+                if (inventoryItem.qty < item.quantity) {
+                    throw new Error(`Stock insuffisant pour ${inventoryItem.item_name}. Disponible: ${inventoryItem.qty}, Requis: ${item.quantity}`);
+                }
+                inventoryItem.qty -= item.quantity;
+            }
+        }
+
+        // Step 3: Replace the old note with the new data
+        deliveryNotes[noteIndex] = noteData;
+
+        return deliveryNotes[noteIndex];
+
+    } catch (error) {
+        // Rollback stock quantities to their original state before the try block
+        stockSnapshot.forEach((originalQty, itemId) => {
+            const invItem = inventory.find(i => i.id === itemId);
+            if (invItem) {
+                invItem.qty = originalQty;
+            }
+        });
+        // Re-throw the error to be caught by the server action
+        throw error;
+    }
+}
+
 
 export async function savePurchaseOrder(orderData: Omit<PurchaseOrder, 'status'>): Promise<PurchaseOrder> {
     const orderWithStatus: PurchaseOrder = {

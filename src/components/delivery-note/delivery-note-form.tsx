@@ -19,7 +19,8 @@ import { DeliveryNotePreview } from './delivery-note-preview';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { addBeneficiaryAction, deleteBeneficiaryAction, saveDeliveryNoteAction } from '@/app/actions';
+import { addBeneficiaryAction, deleteBeneficiaryAction, saveDeliveryNoteAction, editDeliveryNoteAction } from '@/app/actions';
+import { Skeleton } from '../ui/skeleton';
 
 function ManageBeneficiariesDialog({ beneficiaries, warehouseId }: { beneficiaries: Beneficiary[], warehouseId: string }) {
   const { t } = useLanguage();
@@ -101,23 +102,31 @@ interface DeliveryNoteFormProps {
   warehouseName: string;
   warehouseId: string;
   noteNumber: string;
+  existingNote?: DeliveryNote | null;
 }
 
-export function DeliveryNoteForm({ inventoryItems, beneficiaries, vehicles, warehouseName, warehouseId, noteNumber }: DeliveryNoteFormProps) {
+export function DeliveryNoteForm({ inventoryItems, beneficiaries, vehicles, warehouseName, warehouseId, noteNumber, existingNote }: DeliveryNoteFormProps) {
   const { t, language } = useLanguage();
   const { toast } = useToast();
   
-  const [date, setDate] = useState<Date>();
+  const [date, setDate] = useState<Date | undefined>(undefined);
   const [beneficiary, setBeneficiary] = useState<string>('');
   const [items, setItems] = useState<DeliveryNoteItem[]>([]);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isManageBeneficiariesOpen, setIsManageBeneficiariesOpen] = useState(false);
   const [savedNote, setSavedNote] = useState<DeliveryNote | null>(null);
+  const [isClient, setIsClient] = useState(false);
   
   useEffect(() => {
-    // Set date only on the client side to avoid hydration mismatch.
-    setDate(new Date());
-  }, []);
+    setIsClient(true);
+    if (existingNote) {
+        setDate(new Date(existingNote.date));
+        setBeneficiary(existingNote.beneficiary);
+        setItems(existingNote.items);
+    } else {
+        setDate(new Date());
+    }
+  }, [existingNote]);
 
   const handleAddItem = (item: DeliveryNoteItem) => {
     setItems((prevItems) => [...prevItems, item]);
@@ -130,32 +139,56 @@ export function DeliveryNoteForm({ inventoryItems, beneficiaries, vehicles, ware
   const handleSave = async () => {
     if (!date || !beneficiary || items.length === 0) return;
 
-    const result = await saveDeliveryNoteAction({
-        noteNumber: noteNumber,
+    const payload = {
+        noteId: noteNumber,
         date,
         beneficiary,
         items,
         warehouseId,
-    });
+    };
+    
+    const result = existingNote 
+        ? await editDeliveryNoteAction(payload) 
+        : await saveDeliveryNoteAction({ ...payload, noteNumber: noteNumber });
 
     if (result.success) {
-        toast({ title: t('adminDashboard.success'), description: t('deliveryNote.saveSuccess') });
-        setSavedNote({ id: noteNumber, date, beneficiary, items });
+        toast({ title: t('adminDashboard.success'), description: result.message });
+        setSavedNote({ id: noteNumber, date, beneficiary, items, warehouseId });
         setIsPreviewOpen(true);
-        // Form is not reset automatically, user can navigate away or refresh for a new note.
-        // This prevents accidental data loss if they want to print again.
     } else {
         toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message || t('deliveryNote.saveError') });
     }
   };
 
+  if (!isClient) {
+    return (
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-8 w-1/2" />
+            <Skeleton className="h-4 w-3/4 mt-2" />
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="space-y-2"><Skeleton className="h-5 w-24" /><Skeleton className="h-10 w-full" /></div>
+              <div className="space-y-2"><Skeleton className="h-5 w-16" /><Skeleton className="h-10 w-full" /></div>
+              <div className="space-y-2"><Skeleton className="h-5 w-32" /><Skeleton className="h-10 w-full" /></div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card><CardHeader><Skeleton className="h-7 w-48" /></CardHeader><CardContent><Skeleton className="h-12 w-full" /></CardContent></Card>
+        <Card><CardHeader><Skeleton className="h-7 w-48" /></CardHeader><CardContent><div className="h-24 border-2 border-dashed rounded-md flex items-center justify-center"><p className="text-muted-foreground">{t('deliveryNote.emptyNote')}</p></div></CardContent></Card>
+        <div className="flex justify-end"><Skeleton className="h-10 w-48" /></div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>{t('deliveryNote.title')}</CardTitle>
-          <CardDescription>{t('deliveryNote.description')}</CardDescription>
+          <CardTitle>{existingNote ? t('search.editDN') : t('deliveryNote.title')}</CardTitle>
+          <CardDescription>{existingNote ? t('search.editDNDesc') : t('deliveryNote.description')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -252,13 +285,13 @@ export function DeliveryNoteForm({ inventoryItems, beneficiaries, vehicles, ware
             <AlertDialogTrigger asChild>
                 <Button disabled={items.length === 0 || !beneficiary || !date}>
                   <Save className="mr-2 h-4 w-4" />
-                  {t('deliveryNote.saveAndPreview')}
+                  {existingNote ? t('itemForm.saveChanges') : t('deliveryNote.saveAndPreview')}
                 </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>{t('deliveryNote.confirmSaveTitle')}</AlertDialogTitle>
-                    <AlertDialogDescription>{t('deliveryNote.confirmSaveDesc')}</AlertDialogDescription>
+                    <AlertDialogTitle>{existingNote ? t('search.confirmEditTitle') : t('deliveryNote.confirmSaveTitle')}</AlertDialogTitle>
+                    <AlertDialogDescription>{existingNote ? t('search.confirmEditDesc') : t('deliveryNote.confirmSaveDesc')}</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>

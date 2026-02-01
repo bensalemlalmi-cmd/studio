@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -8,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Search, Eye, FileText, X } from 'lucide-react';
+import { Search, Eye, Edit } from 'lucide-react';
 import type { DeliveryNote, Beneficiary } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { format } from 'date-fns';
@@ -17,10 +18,12 @@ import { DeliveryNotePreview } from '../delivery-note/delivery-note-preview';
 interface SearchDeliveryNotesClientProps {
   initialNotes: DeliveryNote[];
   beneficiaries: Beneficiary[];
+  warehouseId: string;
 }
 
-export function SearchDeliveryNotesClient({ initialNotes, beneficiaries }: SearchDeliveryNotesClientProps) {
+export function SearchDeliveryNotesClient({ initialNotes, beneficiaries, warehouseId }: SearchDeliveryNotesClientProps) {
   const { t } = useLanguage();
+  const router = useRouter();
   const [searchTerm, setSearchTerm] = useState('');
   const [beneficiaryFilter, setBeneficiaryFilter] = useState('all');
   const [selectedNote, setSelectedNote] = useState<DeliveryNote | null>(null);
@@ -43,6 +46,10 @@ export function SearchDeliveryNotesClient({ initialNotes, beneficiaries }: Searc
       })
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [initialNotes, searchTerm, beneficiaryFilter]);
+
+  const handleEdit = (noteId: string) => {
+    router.push(`/warehouse/${warehouseId}/delivery-note?id=${noteId}`);
+  };
 
   return (
     <Dialog onOpenChange={(isOpen) => !isOpen && setSelectedNote(null)}>
@@ -95,12 +102,18 @@ export function SearchDeliveryNotesClient({ initialNotes, beneficiaries }: Searc
                             <TableCell>{format(new Date(note.date), 'dd/MM/yyyy')}</TableCell>
                             <TableCell>{note.beneficiary}</TableCell>
                             <TableCell className="text-right">
-                            <DialogTrigger asChild>
-                                <Button variant="outline" size="sm" onClick={() => setSelectedNote(note)}>
-                                <Eye className="mr-2 h-4 w-4" />
-                                {t('search.view')}
+                            <div className="flex gap-2 justify-end">
+                                <DialogTrigger asChild>
+                                    <Button variant="outline" size="sm" onClick={() => setSelectedNote(note)}>
+                                    <Eye className="mr-2 h-4 w-4" />
+                                    {t('search.view')}
+                                    </Button>
+                                </DialogTrigger>
+                                <Button variant="secondary" size="sm" onClick={() => handleEdit(note.id)}>
+                                    <Edit className="mr-2 h-4 w-4" />
+                                    {t('search.edit')}
                                 </Button>
-                            </DialogTrigger>
+                            </div>
                             </TableCell>
                         </TableRow>
                         ))

@@ -1,10 +1,10 @@
 
-import { getInventoryByWarehouse, getBeneficiaries, getStoreByName, getNextDeliveryNoteNumber, getVehicles } from "@/lib/data";
+import { getInventoryByWarehouse, getBeneficiaries, getStoreByName, getNextDeliveryNoteNumber, getVehicles, getDeliveryNoteById } from "@/lib/data";
 import { notFound, redirect } from "next/navigation";
 import { DeliveryNoteForm } from "@/components/delivery-note/delivery-note-form";
 import { getSession } from "@/lib/auth";
 
-export default async function DeliveryNotePage({ params }: { params: { warehouseId: string } }) {
+export default async function DeliveryNotePage({ params, searchParams }: { params: { warehouseId: string }, searchParams: { id?: string } }) {
   const session = await getSession();
   if (!session) {
     redirect('/login');
@@ -15,11 +15,22 @@ export default async function DeliveryNotePage({ params }: { params: { warehouse
   if (!store) {
     notFound();
   }
+  
+  let existingNote = null;
+  if (searchParams.id) {
+    // Only admins can edit
+    if (session.user.role !== 'Admin') {
+      redirect(`/warehouse/${params.warehouseId}/delivery-note`);
+    }
+    existingNote = await getDeliveryNoteById(searchParams.id);
 
-  // The line below calls a function with side-effects. This is not ideal in a Server Component
-  // but for this mock prototype, it will demonstrate the sequential number feature.
-  // In a real app, this would be a transaction in a database when the note is saved.
-  const noteNumber = await getNextDeliveryNoteNumber();
+    if (!existingNote || existingNote.warehouseId !== params.warehouseId) {
+        notFound();
+    }
+  }
+
+
+  const noteNumber = existingNote ? existingNote.id : await getNextDeliveryNoteNumber();
   const inventoryItems = await getInventoryByWarehouse(params.warehouseId);
   const beneficiaries = await getBeneficiaries();
   const vehicles = await getVehicles();
@@ -32,6 +43,7 @@ export default async function DeliveryNotePage({ params }: { params: { warehouse
       warehouseName={store.store_name}
       warehouseId={params.warehouseId}
       noteNumber={noteNumber}
+      existingNote={existingNote}
     />
   );
 }

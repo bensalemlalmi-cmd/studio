@@ -31,6 +31,7 @@ export default async function SearchDeliveryNotesPage({ params }: { params: { wa
     <SearchDeliveryNotesClient 
       initialNotes={warehouseDeliveryNotes}
       beneficiaries={beneficiaries}
+      warehouseId={params.warehouseId}
     />
   );
 }

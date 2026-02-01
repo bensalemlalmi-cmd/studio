@@ -320,7 +320,9 @@
     "editPODesc": "Changez les articles ou les quantités sur ce bon de commande en attente.",
     "confirmEditTitle": "Confirmer les modifications ?",
     "confirmEditDesc": "Êtes-vous sûr de vouloir enregistrer les modifications apportées à ce bon de commande ?",
-    "editSuccess": "Bon de commande modifié avec succès !"
+    "editSuccess": "Bon de commande modifié avec succès !",
+    "editDN": "Modifier le Bon de Sortie",
+    "editDNDesc": "Mettez à jour les informations de ce bon de sortie."
   },
   "import": {
     "button": "Importer depuis Excel",

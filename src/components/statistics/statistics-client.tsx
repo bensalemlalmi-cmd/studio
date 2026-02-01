@@ -97,6 +97,7 @@ export function StatisticsClient({ analysis, units, vehicles, warehouseId, pendi
                 reference: item.ref || '',
                 quantity: Math.ceil(quantityToOrder),
                 unit: item.unit,
+                unitPrice: 0, // Initialize with 0, to be filled in PO form
             };
         }).filter((item): item is Omit<PurchaseOrderItem, 'id'> => item !== null);
         

@@ -101,6 +101,8 @@ export function PurchaseOrderForm({ units, warehouseName, warehouseId, existingO
         toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message || t('purchaseOrder.saveError') });
     }
   };
+  
+  const totalValue = items.reduce((sum, item) => sum + (item.quantity * (item.unitPrice || 0)), 0);
 
   if (!isClient) {
     return (
@@ -193,36 +195,48 @@ export function PurchaseOrderForm({ units, warehouseName, warehouseId, existingO
           {items.length === 0 ? (
              <p className="text-muted-foreground text-center py-4">{t('purchaseOrder.emptyNote')}</p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('purchaseOrder.designation')}</TableHead>
-                  <TableHead className="text-center">{t('purchaseOrder.quantity')}</TableHead>
-                  <TableHead className="w-[80px] text-right"></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell className="font-medium">
-                        {item.itemName}
-                        <p className="text-xs text-muted-foreground">{item.category} / {item.reference}</p>
-                    </TableCell>
-                    <TableCell className="text-center">{item.quantity} {item.unit}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex gap-1 justify-end">
-                        <POItemForm item={item} onSave={handleSaveItem} units={units}>
-                          <Button variant="ghost" size="icon"><Edit className="h-4 w-4" /></Button>
-                        </POItemForm>
-                        <Button variant="ghost" size="icon" className="text-destructive" onClick={() => handleRemoveItem(item.id)}>
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
+            <>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('purchaseOrder.designation')}</TableHead>
+                    <TableHead className="text-center">{t('purchaseOrder.quantity')}</TableHead>
+                    <TableHead className="text-right">{t('purchaseOrder.unitPrice')}</TableHead>
+                    <TableHead className="text-right">{t('purchaseOrder.total')}</TableHead>
+                    <TableHead className="w-[80px] text-right"></TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {items.map((item) => (
+                    <TableRow key={item.id}>
+                      <TableCell className="font-medium">
+                          {item.itemName}
+                          <p className="text-xs text-muted-foreground">{item.category} / {item.reference}</p>
+                      </TableCell>
+                      <TableCell className="text-center">{item.quantity} {item.unit}</TableCell>
+                      <TableCell className="text-right">{(item.unitPrice || 0).toFixed(2)}</TableCell>
+                      <TableCell className="text-right font-medium">{(item.quantity * (item.unitPrice || 0)).toFixed(2)}</TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex gap-1 justify-end">
+                          <POItemForm item={item} onSave={handleSaveItem} units={units}>
+                            <Button variant="ghost" size="icon"><Edit className="h-4 w-4" /></Button>
+                          </POItemForm>
+                          <Button variant="ghost" size="icon" className="text-destructive" onClick={() => handleRemoveItem(item.id)}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <div className="flex justify-end mt-4 pt-4 border-t">
+                  <div className="text-right">
+                      <p className="text-muted-foreground">{t('purchaseOrder.grandTotal')}</p>
+                      <p className="text-2xl font-bold">{totalValue.toFixed(2)} DA</p>
+                  </div>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

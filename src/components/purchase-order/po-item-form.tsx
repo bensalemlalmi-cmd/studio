@@ -27,6 +27,7 @@ const itemSchema = z.object({
   reference: z.string().optional(),
   quantity: z.coerce.number().min(1, 'Quantity must be positive'),
   unit: z.string().min(1, 'Unit is required'),
+  unitPrice: z.coerce.number().min(0, "Unit price can't be negative"),
 });
 
 type ItemFormValues = z.infer<typeof itemSchema>;
@@ -50,6 +51,7 @@ export function POItemForm({ item, units, onSave, children }: POItemFormProps) {
       reference: item?.reference || '',
       quantity: item?.quantity || 1,
       unit: item?.unit || 'Pièce',
+      unitPrice: item?.unitPrice || 0,
     },
   });
 
@@ -61,12 +63,14 @@ export function POItemForm({ item, units, onSave, children }: POItemFormProps) {
         reference: item.reference,
         quantity: item.quantity,
         unit: item.unit,
+        unitPrice: item.unitPrice,
       } : {
         itemName: '',
         category: '',
         reference: '',
         quantity: 1,
         unit: 'Pièce',
+        unitPrice: 0,
       });
     }
   }, [open, form, item]);
@@ -84,7 +88,7 @@ export function POItemForm({ item, units, onSave, children }: POItemFormProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
             <DialogTitle>{item ? 'Modifier l\'article' : t('purchaseOrder.addItem')}</DialogTitle>
             <DialogDescription>{item ? 'Mettez à jour les détails de l\'article.' : 'Remplissez le formulaire pour ajouter un nouvel article à la commande.'}</DialogDescription>
@@ -130,7 +134,7 @@ export function POItemForm({ item, units, onSave, children }: POItemFormProps) {
                         </FormItem>
                     )}
                 />
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-3 gap-4">
                     <FormField
                     control={form.control}
                     name="quantity"
@@ -165,6 +169,19 @@ export function POItemForm({ item, units, onSave, children }: POItemFormProps) {
                             <FormMessage />
                         </FormItem>
                       )}
+                    />
+                    <FormField
+                    control={form.control}
+                    name="unitPrice"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>{t('purchaseOrder.unitPrice')}</FormLabel>
+                        <FormControl>
+                            <Input type="number" min="0" step="0.01" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
                     />
                 </div>
                 

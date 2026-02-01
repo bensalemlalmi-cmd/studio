@@ -477,7 +477,7 @@ export async function savePurchaseOrderAction(data: { noteNumber: string, date: 
         revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/purchase-order`, 'page');
         revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/statistics`, 'page');
         revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/search-purchase-orders`, 'page');
-        return { success: true };
+        return { success: true, message: 'Bon de commande enregistré avec succès !' };
     } catch (e: any) {
         return { success: false, message: e.message || 'Failed to save purchase order.' };
     }

@@ -28,6 +28,7 @@ function UserForm({ stores, user, onFinished }: { stores: Store[], user?: User, 
     const [state, formAction] = useActionState(action, undefined);
     const formRef = useRef<HTMLFormElement>(null);
     const [selectedRole, setSelectedRole] = useState(user?.role || '');
+    const [selectedWarehouse, setSelectedWarehouse] = useState(user?.warehouse || '');
 
     useEffect(() => {
         if (state?.success) {
@@ -41,6 +42,7 @@ function UserForm({ stores, user, onFinished }: { stores: Store[], user?: User, 
     return (
         <form action={formAction} ref={formRef} className="space-y-4">
             {user && <input type="hidden" name="userId" value={user.id} />}
+             <input type="hidden" name="role" value={selectedRole} />
             <div className="space-y-2">
                 <label htmlFor="username">{t('login.usernameLabel')}</label>
                 <Input id="username" name="username" defaultValue={user?.username || ''} required />
@@ -53,7 +55,7 @@ function UserForm({ stores, user, onFinished }: { stores: Store[], user?: User, 
             </div>
             <div className="space-y-2">
                 <label htmlFor="role">{t('adminDashboard.role')}</label>
-                <Select name="role" defaultValue={user?.role} onValueChange={setSelectedRole} required>
+                <Select value={selectedRole} onValueChange={setSelectedRole}>
                     <SelectTrigger id="role"><SelectValue placeholder={t('adminDashboard.selectRole')} /></SelectTrigger>
                     <SelectContent>
                         <SelectItem value="Admin">{t('adminDashboard.admin')}</SelectItem>
@@ -64,8 +66,9 @@ function UserForm({ stores, user, onFinished }: { stores: Store[], user?: User, 
             </div>
             {selectedRole === 'Employé' && (
                 <div className="space-y-2">
+                    <input type="hidden" name="warehouse" value={selectedWarehouse} />
                     <label htmlFor="warehouse">{t('adminDashboard.assignWarehouse')}</label>
-                    <Select name="warehouse" defaultValue={user?.warehouse}>
+                    <Select value={selectedWarehouse} onValueChange={setSelectedWarehouse}>
                         <SelectTrigger id="warehouse"><SelectValue placeholder={t('adminDashboard.selectWarehouse')} /></SelectTrigger>
                         <SelectContent>
                             {stores.map(store => (

@@ -430,11 +430,10 @@ export async function saveDeliveryNoteAction(data: { noteNumber: string, date: D
             items: data.items,
             warehouseId: data.warehouseId,
         });
-        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}`);
-        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/delivery-note`, 'page');
-        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/history`, 'page');
-        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/statistics`, 'page');
-        revalidatePath(`/warehouse/${data.warehouseId.toLowerCase().replace(/ /g, '-')}/search-delivery-notes`, 'page');
+        const warehouseSlug = data.warehouseId.toLowerCase().replace(/ /g, '-');
+        revalidatePath(`/warehouse/${warehouseSlug}/history`, 'page');
+        revalidatePath(`/warehouse/${warehouseSlug}/statistics`, 'page');
+        revalidatePath(`/warehouse/${warehouseSlug}/search-delivery-notes`, 'page');
         return { success: true, message: 'Bon de sortie enregistré avec succès !' };
     } catch (e: any) {
         return { success: false, message: e.message || 'Failed to save delivery note.' };
@@ -452,8 +451,6 @@ export async function editDeliveryNoteAction(data: { noteId: string, date: Date,
         });
         
         const warehouseSlug = data.warehouseId.toLowerCase().replace(/ /g, '-');
-        revalidatePath(`/warehouse/${warehouseSlug}`);
-        revalidatePath(`/warehouse/${warehouseSlug}/delivery-note`, 'page');
         revalidatePath(`/warehouse/${warehouseSlug}/history`, 'page');
         revalidatePath(`/warehouse/${warehouseSlug}/statistics`, 'page');
         revalidatePath(`/warehouse/${warehouseSlug}/search-delivery-notes`, 'page');

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import type { InventoryItem, Vehicle, Unit } from '@/lib/types';
 import { Input } from '@/components/ui/input';
@@ -27,6 +27,11 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
   const { t } = useLanguage();
   const [showLowStockOnly, setShowLowStockOnly] = useState(false);
   const router = useRouter();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const baseFilteredItems = initialItems.filter(item =>
     item.item_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -63,21 +68,23 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
               {t('warehouse.lowStockFilter')}
             </Button>
             
-            <div style={{ display: userRole === 'Admin' ? 'flex' : 'none', gap: '0.5rem' }}>
-                <UnitManagementDialog units={units} warehouseId={warehouseId}>
-                    <Button variant="outline" className="items-center gap-2">
-                        <Ruler className="h-4 w-4" />
-                        {t('unitManagement.title')}
-                    </Button>
-                </UnitManagementDialog>
-                <VehicleManagementDialog vehicles={vehicles} warehouseId={warehouseId}>
-                    <Button variant="outline" className="items-center gap-2">
-                        <Truck className="h-4 w-4" />
-                        {t('warehouse.manageVehicles')}
-                    </Button>
-                </VehicleManagementDialog>
-                <ImportDialog warehouseName={warehouseName} onImportSuccess={() => router.refresh()} />
-            </div>
+            {isClient && userRole === 'Admin' && (
+                <div className="flex items-center gap-2">
+                    <UnitManagementDialog units={units} warehouseId={warehouseId}>
+                        <Button variant="outline" className="items-center gap-2">
+                            <Ruler className="h-4 w-4" />
+                            {t('unitManagement.title')}
+                        </Button>
+                    </UnitManagementDialog>
+                    <VehicleManagementDialog vehicles={vehicles} warehouseId={warehouseId}>
+                        <Button variant="outline" className="items-center gap-2">
+                            <Truck className="h-4 w-4" />
+                            {t('warehouse.manageVehicles')}
+                        </Button>
+                    </VehicleManagementDialog>
+                    <ImportDialog warehouseName={warehouseName} onImportSuccess={() => router.refresh()} />
+                </div>
+            )}
             
             <ItemFormDialog warehouseName={warehouseName} userRole={userRole} units={units} allItems={initialItems}>
                 <Button className="items-center gap-2 bg-accent hover:bg-accent/90">

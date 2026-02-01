@@ -7,7 +7,7 @@ import { Building, History, FilePieChart, FileText, ArrowLeft, PlusCircle, Shopp
 import { Button } from '../ui/button';
 import { ItemFormDialog } from '../inventory/item-form';
 import { useLanguage } from '@/context/language-provider';
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import type { Unit, InventoryItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -21,6 +21,11 @@ interface DashboardSidebarProps {
 export function DashboardSidebar({ warehouseName, userRole, units, allItems }: DashboardSidebarProps) {
   const { t } = useLanguage();
   const pathname = usePathname();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const warehouseUrl = `/warehouse/${warehouseName.toLowerCase().replace(/ /g, '-')}`;
   const statisticsUrl = `${warehouseUrl}/statistics`;
@@ -63,27 +68,28 @@ export function DashboardSidebar({ warehouseName, userRole, units, allItems }: D
               </TooltipTrigger>
               <TooltipContent side="right">{t('sidebar.addItem')}</TooltipContent>
             </Tooltip>
-            {navLinks.map((link) => (
-                <div key={link.href} style={{display: (link.role && link.role !== userRole) ? 'none' : 'block'}}>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Link
-                                href={link.href}
-                                className={cn(
-                                    'flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:text-foreground md:h-8 md:w-8',
-                                    pathname === link.href ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'
-                                )}
-                            >
-                                <link.icon className="h-5 w-5" />
-                                <span className="sr-only">{link.label}</span>
-                            </Link>
-                        </TooltipTrigger>
-                        <TooltipContent side="right">{link.label}</TooltipContent>
-                    </Tooltip>
-                </div>
+            {isClient && navLinks.map((link) => (
+                (link.role && link.role !== userRole) ? null : (
+                <Tooltip key={link.href}>
+                    <TooltipTrigger asChild>
+                        <Link
+                            href={link.href}
+                            className={cn(
+                                'flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:text-foreground md:h-8 md:w-8',
+                                pathname === link.href ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'
+                            )}
+                        >
+                            <link.icon className="h-5 w-5" />
+                            <span className="sr-only">{link.label}</span>
+                        </Link>
+                    </TooltipTrigger>
+                    <TooltipContent side="right">{link.label}</TooltipContent>
+                </Tooltip>
+                )
             ))}
           </nav>
-          <div style={{display: userRole !== 'Admin' ? 'none' : 'block'}} className="mt-auto">
+          {isClient && userRole === 'Admin' && (
+            <div className="mt-auto">
               <nav className="flex flex-col items-center gap-4 px-2 py-4">
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -98,7 +104,8 @@ export function DashboardSidebar({ warehouseName, userRole, units, allItems }: D
                   <TooltipContent side="right">{t('warehouse.backToAdmin')}</TooltipContent>
                 </Tooltip>
               </nav>
-          </div>
+            </div>
+          )}
         </TooltipProvider>
     </aside>
   );

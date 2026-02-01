@@ -10,11 +10,16 @@ import { LanguageSwitcher } from '../language-switcher';
 import { useLanguage } from '@/context/language-provider';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 
 export function DashboardHeader({ user, storeName }: { user: Omit<User, 'password'>, storeName: string }) {
   const { t } = useLanguage();
   const pathname = usePathname();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const warehouseUrl = `/warehouse/${storeName.toLowerCase().replace(/ /g, '-')}`;
   const statisticsUrl = `${warehouseUrl}/statistics`;
@@ -56,26 +61,27 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
                   <Building className="h-5 w-5 transition-all group-hover:scale-110" />
                   <span className="sr-only">DTP Inventory</span>
                 </Link>
-                {navLinks.map((link) => (
-                    <div key={link.href} style={{display: (link.role && link.role !== user.role) ? 'none' : 'block'}}>
-                        <Link
-                            href={link.href}
-                            className={cn(
-                                'flex items-center gap-4 px-2.5 hover:text-foreground',
-                                pathname === link.href ? 'text-foreground' : 'text-muted-foreground'
-                            )}
-                        >
-                            <link.icon className="h-5 w-5" />
-                            {link.label}
-                        </Link>
-                    </div>
+                {isClient && navLinks.map((link) => (
+                    (link.role && link.role !== user.role) ? null : (
+                    <Link
+                        key={link.href}
+                        href={link.href}
+                        className={cn(
+                            'flex items-center gap-4 px-2.5 hover:text-foreground',
+                            pathname === link.href ? 'text-foreground' : 'text-muted-foreground'
+                        )}
+                    >
+                        <link.icon className="h-5 w-5" />
+                        {link.label}
+                    </Link>
+                    )
                 ))}
-                <div style={{display: user.role !== 'Admin' ? 'none' : 'block'}}>
+                {isClient && user.role === 'Admin' && (
                     <Link href="/" className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
                         <ArrowLeft className="h-5 w-5" />
                         {t('warehouse.backToAdmin')}
                     </Link>
-                </div>
+                )}
               </nav>
             </SheetContent>
           </Sheet>

@@ -30,7 +30,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useLanguage } from '@/context/language-provider';
 import { ItemDetails } from './item-details';
 import { cn } from '@/lib/utils';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 interface ItemCardProps {
   item: InventoryItem;
@@ -44,6 +44,11 @@ export function ItemCard({ item, warehouseName, userRole, units, allItems }: Ite
   const { t } = useLanguage();
   const isLowStock = item.qty <= item.min_stock;
   const { toast } = useToast();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const handleDelete = async () => {
     const result = await deleteItemAction(item.id, warehouseName);
@@ -138,7 +143,7 @@ export function ItemCard({ item, warehouseName, userRole, units, allItems }: Ite
                 </Button>
               </ItemFormDialog>
               
-              <div style={{display: userRole === 'Admin' ? 'block' : 'none'}}>
+              {isClient && userRole === 'Admin' && (
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
                     <Button variant="destructive" size="icon">
@@ -161,7 +166,7 @@ export function ItemCard({ item, warehouseName, userRole, units, allItems }: Ite
                     </AlertDialogFooter>
                   </AlertDialogContent>
                 </AlertDialog>
-              </div>
+              )}
             </div>
           </div>
         </div>

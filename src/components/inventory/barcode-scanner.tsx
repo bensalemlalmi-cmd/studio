@@ -23,18 +23,21 @@ export function BarcodeScanner({ onScan, children }: BarcodeScannerProps) {
 
   useEffect(() => {
     const getCameraStream = async (): Promise<MediaStream | null> => {
-      // First, try for the environment camera (rear camera)
       try {
+        // First, try for the environment camera (rear camera)
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
         return stream;
-      } catch (err: any) {
-         // If environment camera fails, try for any camera
-        console.warn("Could not get environment camera, falling back to default.", err.name);
+      } catch (err) {
+        // If environment camera fails, it's not a critical error, just try the next option.
+        console.log("Could not get environment camera, falling back to default camera.");
         try {
+            // Fallback to any camera
             const stream = await navigator.mediaDevices.getUserMedia({ video: true });
             return stream;
-        } catch (error: any) {
-            console.error('Error accessing any camera:', error.name, error.message);
+        } catch (error) {
+            // This error means no camera is available or permissions are denied.
+            // This is a handled state, so we don't need to log it as a critical error.
+            console.log("No camera device found or permission denied.");
             return null;
         }
       }

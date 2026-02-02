@@ -339,5 +339,3 @@ export function AdminDashboardClient({ sessionUser, stores, users, inventory }: 
         </div>
     );
 }
-
-    

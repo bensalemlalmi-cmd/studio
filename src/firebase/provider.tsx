@@ -74,8 +74,6 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       return;
     }
 
-    setUserAuthState({ user: null, isUserLoading: true, userError: null }); // Reset on auth instance change
-
     const unsubscribe = onAuthStateChanged(
       auth,
       (firebaseUser) => { // Auth state determined
@@ -102,6 +100,12 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       userError: userAuthState.userError,
     };
   }, [firebaseApp, firestore, auth, userAuthState]);
+
+  // While the initial authentication check is running, don't render children
+  // who might depend on the auth state and try to fetch data.
+  if (contextValue.isUserLoading) {
+    return null; // Returning null prevents child components from rendering prematurely.
+  }
 
   return (
     <FirebaseContext.Provider value={contextValue}>

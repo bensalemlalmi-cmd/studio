@@ -1,16 +1,21 @@
 'use client';
 
-import React, { useState, useEffect, useActionState, useRef } from 'react';
-import type { Vehicle } from '@/lib/types';
+import React, { useState, useEffect } from 'react';
+import type { Vehicle, DeliveryNote } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { useToast } from '@/hooks/use-toast';
-import { addVehicleAction, deleteVehicleAction } from '@/app/actions';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { PlusCircle, Trash2, Search } from 'lucide-react';
+import { useFirestore, addDocumentNonBlocking, deleteDocumentNonBlocking, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
+import { z } from 'zod';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
 
 interface VehicleManagementDialogProps {
     vehicles: Vehicle[];
@@ -18,40 +23,64 @@ interface VehicleManagementDialogProps {
     children: React.ReactNode;
 }
 
+const addVehicleSchema = z.object({
+    registrationNumber: z.string().min(1, 'Registration number is required'),
+    type: z.string().min(1, 'Type is required'),
+});
+type AddVehicleFormValues = z.infer<typeof addVehicleSchema>;
+
 export function VehicleManagementDialog({ vehicles, warehouseId, children }: VehicleManagementDialogProps) {
     const { t } = useLanguage();
     const { toast } = useToast();
+    const firestore = useFirestore();
     const [open, setOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
-    const [addState, addAction] = useActionState(addVehicleAction, { success: false, message: '', errors: {} });
-    const addFormRef = useRef<HTMLFormElement>(null);
+    
+    const form = useForm<AddVehicleFormValues>({
+        resolver: zodResolver(addVehicleSchema),
+        defaultValues: { registrationNumber: '', type: '' },
+    });
+    
+    const deliveryNotesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'deliveryNotes') : null, [firestore]);
+    const { data: deliveryNotesData } = useCollection<DeliveryNote>(deliveryNotesQuery);
+    const deliveryNotes = deliveryNotesData || [];
 
     useEffect(() => {
         if (open) {
           setSearchTerm(''); // Reset search on open
+          form.reset();
         }
-    }, [open]);
-
-    useEffect(() => {
-        if (addState?.success) {
-            toast({ title: t('adminDashboard.success'), description: addState.message });
-            addFormRef.current?.reset();
-        } else if (addState?.message && !addState.errors) {
-            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: addState.message });
-        }
-    }, [addState, toast, t]);
+    }, [open, form]);
     
-    const handleDelete = async (id: number) => {
-        const result = await deleteVehicleAction(id, warehouseId);
-        if (result.success) {
-            toast({ title: t('adminDashboard.success'), description: result.message });
-        } else {
-            const errorMessage = result.message === 'Cannot delete a vehicle that is linked to a delivery note.'
-                ? t('vehicleManagement.deleteErrorUsed')
-                : (result.message || t('adminDashboard.error'));
-            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: errorMessage });
+    const handleDelete = async (vehicleId: string, registrationNumber: string) => {
+        if (!firestore) return;
+
+        const isUsed = deliveryNotes.some(note => 
+            note.items.some(item => item.vehicleRegistration.startsWith(registrationNumber))
+        );
+    
+        if (isUsed) {
+            toast({
+                variant: 'destructive',
+                title: t('adminDashboard.error'),
+                description: t('vehicleManagement.deleteErrorUsed')
+            });
+            return;
         }
+
+        const vehicleRef = doc(firestore, 'vehicles', vehicleId);
+        deleteDocumentNonBlocking(vehicleRef);
+        toast({ title: t('adminDashboard.success'), description: "Vehicle deletion initiated." });
     };
+
+    const handleAddVehicle = (values: AddVehicleFormValues) => {
+        if (!firestore) return;
+        const vehiclesCollection = collection(firestore, 'vehicles');
+        addDocumentNonBlocking(vehiclesCollection, values);
+        toast({ title: t('adminDashboard.success'), description: "Vehicle creation initiated." });
+        form.reset();
+    };
+
 
     const filteredVehicles = vehicles.filter(v =>
         v.registrationNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -101,7 +130,7 @@ export function VehicleManagementDialog({ vehicles, warehouseId, children }: Veh
                                                 </AlertDialogHeader>
                                                 <AlertDialogFooter>
                                                     <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => handleDelete(v.id)} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
+                                                    <AlertDialogAction onClick={() => handleDelete(v.id, v.registrationNumber)} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
                                                 </AlertDialogFooter>
                                             </AlertDialogContent>
                                         </AlertDialog>
@@ -113,18 +142,35 @@ export function VehicleManagementDialog({ vehicles, warehouseId, children }: Veh
                     
                      <div className="border-t pt-4">
                         <p className="text-sm font-medium mb-2">{t('vehicleManagement.addVehicle')}</p>
-                        <form action={addAction} ref={addFormRef} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                            <Input name="registrationNumber" placeholder={t('vehicleManagement.registrationNumber')} required className="sm:col-span-2" />
-                            <Input name="type" placeholder={t('vehicleManagement.type')} required />
-                            <input type="hidden" name="warehouseId" value={warehouseId} />
-                            <Button type="submit" className="sm:col-span-3"><PlusCircle className="mr-2 h-4 w-4" />{t('vehicleManagement.addVehicle')}</Button>
-                        </form>
-                        {(addState?.errors?.registrationNumber || addState?.errors?.type) && (
-                            <div className="mt-2">
-                                {addState?.errors?.registrationNumber && <p className="text-sm text-destructive">{addState.errors.registrationNumber[0]}</p>}
-                                {addState?.errors?.type && <p className="text-sm text-destructive">{addState.errors.type[0]}</p>}
-                            </div>
-                        )}
+                        <Form {...form}>
+                            <form onSubmit={form.handleSubmit(handleAddVehicle)} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <FormField
+                                    control={form.control}
+                                    name="registrationNumber"
+                                    render={({ field }) => (
+                                        <FormItem className="sm:col-span-2">
+                                            <FormControl>
+                                                <Input placeholder={t('vehicleManagement.registrationNumber')} {...field} />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={form.control}
+                                    name="type"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormControl>
+                                                <Input placeholder={t('vehicleManagement.type')} {...field} />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <Button type="submit" className="sm:col-span-3"><PlusCircle className="mr-2 h-4 w-4" />{t('vehicleManagement.addVehicle')}</Button>
+                            </form>
+                        </Form>
                     </div>
                 </div>
             </DialogContent>

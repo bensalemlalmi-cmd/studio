@@ -37,15 +37,10 @@ export async function loginAction(prevState: any, formData: FormData) {
   const { password: _, ...userWithoutPassword } = user;
   await createSession(userWithoutPassword);
   
-  if (user.role === 'Admin') {
-    redirect('/');
-  } else if (user.role === 'Employé' && user.warehouse) {
-    const warehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-');
-    redirect(`/warehouse/${warehouseSlug}`);
-  } else {
-    // Fallback for an employee without a warehouse, though middleware would log them out.
-    redirect('/');
-  }
+  return {
+      success: true,
+      user: userWithoutPassword
+  };
 }
 
 export async function logoutAction() {

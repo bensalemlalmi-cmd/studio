@@ -1,17 +1,14 @@
 'use client';
 
-import { useState, useActionState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Store, User, InventoryItem } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { useToast } from '@/hooks/use-toast';
-import { addStoreAction, deleteStoreAction, deleteUserAction } from '@/app/actions';
-
 import { UserNav } from '@/components/dashboard/user-nav';
 import { LanguageSwitcher } from '../language-switcher';
 import { Skeleton } from '@/components/ui/skeleton';
-
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -21,6 +18,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Building, MoreHorizontal, PlusCircle, Trash2, ArrowRight, Package, DollarSign } from 'lucide-react';
 import { UserForm } from './user-form';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
 
 function AdminDashboardSkeleton() {
     return (
@@ -78,75 +77,52 @@ function AdminDashboardSkeleton() {
 
 interface AdminDashboardClientProps {
     sessionUser: Omit<User, 'password'>;
-    stores: Store[];
-    users: User[];
-    inventory: InventoryItem[];
 }
 
-export function AdminDashboardClient({ sessionUser, stores, users, inventory }: AdminDashboardClientProps) {
+export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps) {
     const { t } = useLanguage();
     const { toast } = useToast();
     const router = useRouter();
+    const firestore = useFirestore();
+
+    const storesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'stores') : null, [firestore]);
+    const { data: storesData, isLoading: isLoadingStores } = useCollection<Store>(storesQuery);
+    const stores = storesData || [];
+
+    const usersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'users') : null, [firestore]);
+    const { data: usersData, isLoading: isLoadingUsers } = useCollection<User>(usersQuery);
+    const users = (usersData as User[]) || [];
+
+    const inventoryQuery = useMemoFirebase(() => firestore ? collection(firestore, 'inventoryItems') : null, [firestore]);
+    const { data: inventoryData, isLoading: isLoadingInventory } = useCollection<InventoryItem>(inventoryQuery);
+    const inventory = inventoryData || [];
+    
     const [addStoreDialogOpen, setAddStoreDialogOpen] = useState(false);
     const [addUserDialogOpen, setAddUserDialogOpen] = useState(false);
     const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | undefined>(undefined);
-    const [isClient, setIsClient] = useState(false);
-
-    useEffect(() => {
-        setIsClient(true);
-    }, []);
     
-    const [addStoreState, addStoreFormAction] = useActionState(addStoreAction, { success: false, message: '', errors: {} });
     const addStoreFormRef = useRef<HTMLFormElement>(null);
 
     const inventoryByStore = (storeName: string) => {
         return inventory.filter(item => item.warehouse === storeName);
     }
-
-    useEffect(() => {
-        if (addStoreState?.success) {
-            toast({ title: t('adminDashboard.success'), description: addStoreState.message });
-            setAddStoreDialogOpen(false);
-            addStoreFormRef.current?.reset();
-            router.refresh();
-        } else if (addStoreState?.message && !addStoreState.errors) {
-            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: addStoreState.message });
-        }
-    }, [addStoreState, toast, t, router]);
-
-    const handleDeleteStore = async (id: number) => {
-        const result = await deleteStoreAction(id);
-        if (result.success) {
-            toast({ title: t('adminDashboard.success'), description: result.message });
-            router.refresh();
-        } else {
-            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
-        }
-    };
     
-    const handleDeleteUser = async (id: number) => {
-        const result = await deleteUserAction(id);
-        if (result.success) {
-            toast({ title: t('adminDashboard.success'), description: result.message });
-            router.refresh();
-        } else {
-            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
-        }
-    };
+    // Actions are not implemented with firebase yet.
+    const handleAddStore = () => toast({ title: 'Not implemented' });
+    const handleDeleteStore = async (id: string) => toast({ title: 'Not implemented' });
+    const handleDeleteUser = async (id: string) => toast({ title: 'Not implemented' });
     
     const handleAddUserFinished = useCallback(() => {
         setAddUserDialogOpen(false);
-        router.refresh();
-    }, [router]);
+    }, []);
 
     const handleEditUserFinished = useCallback(() => {
         setEditUserDialogOpen(false);
         setSelectedUser(undefined);
-        router.refresh();
-    }, [router]);
+    }, []);
 
-    if (!isClient) {
+    if (isLoadingStores || isLoadingUsers || isLoadingInventory) {
         return <AdminDashboardSkeleton />;
     }
 
@@ -181,12 +157,11 @@ export function AdminDashboardClient({ sessionUser, stores, users, inventory }: 
                                         <DialogHeader>
                                             <DialogTitle>{t('adminDashboard.addNewWarehouse')}</DialogTitle>
                                         </DialogHeader>
-                                        <form action={addStoreFormAction} ref={addStoreFormRef}>
+                                        <form ref={addStoreFormRef} onSubmit={(e) => { e.preventDefault(); handleAddStore(); }}>
                                             <div className="space-y-4 py-4">
                                                 <div className="space-y-2">
                                                     <label htmlFor="store_name">{t('adminDashboard.warehouseName')}</label>
                                                     <Input id="store_name" name="store_name" placeholder={t('adminDashboard.warehouseNamePlaceholder')} />
-                                                    {addStoreState?.errors?.store_name && <p className="text-sm text-destructive">{addStoreState.errors.store_name[0]}</p>}
                                                 </div>
                                             </div>
                                             <DialogFooter>
@@ -200,14 +175,14 @@ export function AdminDashboardClient({ sessionUser, stores, users, inventory }: 
                         <CardContent>
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                 {stores.map(store => {
-                                     const storeInventory = inventoryByStore(store.store_name);
+                                     const storeInventory = inventoryByStore(store.storeName);
                                      const itemCount = storeInventory.length;
                                      const totalValue = storeInventory.reduce((acc, item) => acc + (item.qty * item.pmp), 0);
 
                                     return (
                                         <div key={store.id} className="group relative">
                                             <Link
-                                                href={`/warehouse/${store.store_name.toLowerCase().replace(/ /g, '-')}`}
+                                                href={`/warehouse/${store.storeName.toLowerCase().replace(/ /g, '-')}`}
                                                 className="block rounded-lg border bg-card text-card-foreground shadow-sm hover:border-primary/50 transition-all duration-300 no-underline h-full"
                                                 prefetch={false}
                                             >
@@ -220,7 +195,7 @@ export function AdminDashboardClient({ sessionUser, stores, users, inventory }: 
                                                             <ArrowRight className="h-5 w-5" />
                                                          </div>
                                                     </div>
-                                                    <h3 className="text-lg font-bold mt-4">{store.store_name}</h3>
+                                                    <h3 className="text-lg font-bold mt-4">{store.storeName}</h3>
                                                 </div>
                                                 <div className="border-t px-4 py-3">
                                                     <div className="flex justify-between items-center text-sm">
@@ -245,7 +220,7 @@ export function AdminDashboardClient({ sessionUser, stores, users, inventory }: 
                                                     <AlertDialogHeader>
                                                         <AlertDialogTitle>{t('adminDashboard.deleteWarehouseTitle')}</AlertDialogTitle>
                                                         <AlertDialogDescription>
-                                                            {t('adminDashboard.deleteWarehouseDesc')} <strong>{store.store_name}</strong>?
+                                                            {t('adminDashboard.deleteWarehouseDesc')} <strong>{store.storeName}</strong>?
                                                         </AlertDialogDescription>
                                                     </AlertDialogHeader>
                                                     <AlertDialogFooter>
@@ -324,7 +299,7 @@ export function AdminDashboardClient({ sessionUser, stores, users, inventory }: 
                     <DialogHeader>
                         <DialogTitle>{t('adminDashboard.addNewUser')}</DialogTitle>
                     </DialogHeader>
-                    {isClient && addUserDialogOpen && <UserForm stores={stores} onFinished={handleAddUserFinished} />}
+                    {addUserDialogOpen && <UserForm stores={stores} onFinished={handleAddUserFinished} />}
                 </DialogContent>
             </Dialog>
              <Dialog open={editUserDialogOpen} onOpenChange={(isOpen) => {
@@ -338,7 +313,7 @@ export function AdminDashboardClient({ sessionUser, stores, users, inventory }: 
                         <DialogTitle>{t('adminDashboard.editUserTitle')}</DialogTitle>
                         <CardDescription>{t('adminDashboard.editUserDesc')}</CardDescription>
                     </DialogHeader>
-                    {isClient && selectedUser && <UserForm key={selectedUser.id} stores={stores} user={selectedUser} onFinished={handleEditUserFinished} />}
+                    {selectedUser && <UserForm key={selectedUser.id} stores={stores} user={selectedUser} onFinished={handleEditUserFinished} />}
                 </DialogContent>
             </Dialog>
         </div>

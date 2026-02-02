@@ -4,7 +4,7 @@
     "title": "Gestionnaire d'inventaire DTP",
     "description": "Entrez vos identifiants pour accéder à votre compte",
     "usernameLabel": "Email",
-    "usernamePlaceholder": "admin",
+    "usernamePlaceholder": "admin@example.com",
     "passwordLabel": "Mot de passe",
     "signInButton": "Se connecter",
     "signingInButton": "Connexion...",

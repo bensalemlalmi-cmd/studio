@@ -4,7 +4,7 @@
     "title": "مدير المخزون DTP",
     "description": "أدخل بيانات الاعتماد الخاصة بك للوصول إلى حسابك",
     "usernameLabel": "البريد الإلكتروني",
-    "usernamePlaceholder": "admin",
+    "usernamePlaceholder": "admin@example.com",
     "passwordLabel": "كلمة المرور",
     "signInButton": "تسجيل الدخول",
     "signingInButton": "جارٍ تسجيل الدخول...",
@@ -415,6 +415,6 @@
     "noCategories": "لم يتم العثور على فئات.",
     "editTitle": "إعادة تسمية الفئة",
     "editDescription": "أدخل الاسم الجديد للفئة",
-    "newName": "الاسم الجديد للفئة"
+    "newName": "Nouveau nom de la catégorie"
   }
 }

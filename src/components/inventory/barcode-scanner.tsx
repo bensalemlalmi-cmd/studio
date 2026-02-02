@@ -22,47 +22,52 @@ export function BarcodeScanner({ onScan, children }: BarcodeScannerProps) {
   const streamRef = useRef<MediaStream | null>(null);
 
   useEffect(() => {
-    const getCameraPermission = async () => {
-      if (!open) {
-        if (streamRef.current) {
-          streamRef.current.getTracks().forEach(track => track.stop());
-          streamRef.current = null;
-        }
-        return;
-      }
-
-      let stream: MediaStream | null = null;
+    const getCameraStream = async (): Promise<MediaStream | null> => {
+      // First, try for the environment camera (rear camera)
       try {
-        // First, try for the environment camera (rear camera)
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      } catch (e) {
-        console.warn("Could not get environment camera, falling back to default");
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        return stream;
+      } catch (err: any) {
+         // If environment camera fails, try for any camera
+        console.warn("Could not get environment camera, falling back to default.", err.name);
         try {
-            // If that fails, try for any camera
-            stream = await navigator.mediaDevices.getUserMedia({ video: true });
-        } catch (error) {
-            // If both fail, show an error
-            console.error('Error accessing camera:', error);
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            return stream;
+        } catch (error: any) {
+            console.error('Error accessing any camera:', error.name, error.message);
+            return null;
+        }
+      }
+    };
+    
+    const setupCamera = async () => {
+        if (!open) {
+            if (streamRef.current) {
+                streamRef.current.getTracks().forEach(track => track.stop());
+                streamRef.current = null;
+            }
+            return;
+        }
+
+        const stream = await getCameraStream();
+
+        if (stream) {
+            setHasCameraPermission(true);
+            streamRef.current = stream;
+            if (videoRef.current) {
+                videoRef.current.srcObject = stream;
+            }
+        } else {
             setHasCameraPermission(false);
             toast({
               variant: 'destructive',
               title: t('barcodeScanner.cameraErrorTitle'),
               description: t('barcodeScanner.cameraErrorDesc'),
             });
-            return;
         }
-      }
+    }
 
-      if (stream) {
-          setHasCameraPermission(true);
-          streamRef.current = stream;
-          if (videoRef.current) {
-            videoRef.current.srcObject = stream;
-          }
-      }
-    };
-
-    getCameraPermission();
+    setupCamera();
 
     return () => {
       if (streamRef.current) {
@@ -113,7 +118,7 @@ export function BarcodeScanner({ onScan, children }: BarcodeScannerProps) {
             <Alert variant="default" className="text-sm text-muted-foreground mr-auto">
                 <AlertDescription>{t('barcodeScanner.notImplemented')}</AlertDescription>
             </Alert>
-            <Button onClick={handleSimulateScan} disabled={!hasCameraPermission}>{t('barcodeScanner.simulateButton')}</Button>
+            <Button onClick={handleSimulateScan} disabled={hasCameraPermission === false}>{t('barcodeScanner.simulateButton')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

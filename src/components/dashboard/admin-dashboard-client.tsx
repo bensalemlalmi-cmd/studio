@@ -109,17 +109,15 @@ export function AdminDashboardClient({ sessionUser, stores, users, inventory }: 
             toast({ title: t('adminDashboard.success'), description: addStoreState.message });
             setAddStoreDialogOpen(false);
             addStoreFormRef.current?.reset();
-            router.refresh();
         } else if (addStoreState?.message && !addStoreState.errors) {
             toast({ variant: 'destructive', title: t('adminDashboard.error'), description: addStoreState.message });
         }
-    }, [addStoreState, toast, t, router]);
+    }, [addStoreState, toast, t]);
 
     const handleDeleteStore = async (id: number) => {
         const result = await deleteStoreAction(id);
         if (result.success) {
             toast({ title: t('adminDashboard.success'), description: result.message });
-            router.refresh();
         } else {
             toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
         }
@@ -129,7 +127,6 @@ export function AdminDashboardClient({ sessionUser, stores, users, inventory }: 
         const result = await deleteUserAction(id);
         if (result.success) {
             toast({ title: t('adminDashboard.success'), description: result.message });
-            router.refresh();
         } else {
             toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
         }
@@ -137,14 +134,12 @@ export function AdminDashboardClient({ sessionUser, stores, users, inventory }: 
     
     const handleAddUserFinished = useCallback(() => {
         setAddUserDialogOpen(false);
-        router.refresh();
-    }, [router]);
+    }, []);
 
     const handleEditUserFinished = useCallback(() => {
         setEditUserDialogOpen(false);
         setSelectedUser(undefined);
-        router.refresh();
-    }, [router]);
+    }, []);
 
     if (!isClient) {
         return <AdminDashboardSkeleton />;

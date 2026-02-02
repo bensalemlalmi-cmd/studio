@@ -47,10 +47,10 @@ export function InventoryWorksheetPrint({ items, warehouseName }: { items: Count
         items.forEach(item => {
             tableContent += `
                 <tr>
-                    <td style="padding: 8px; border: 1px solid #ddd;">${item.name} (${item.category})</td>
-                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">${item.systemQty} ${item.unit}</td>
-                    <td style="padding: 8px; border: 1px solid #ddd; height: 30px;"></td>
-                    <td style="padding: 8px; border: 1px solid #ddd;"></td>
+                    <td>${item.name} (${item.category})</td>
+                    <td class="center">${item.systemQty} ${item.unit}</td>
+                    <td style="height: 30px;"></td>
+                    <td></td>
                 </tr>
             `;
         });
@@ -60,11 +60,12 @@ export function InventoryWorksheetPrint({ items, warehouseName }: { items: Count
                 <head>
                     <title>Fiche d'Inventaire - ${warehouseName}</title>
                     <style>
-                        body { font-family: sans-serif; font-size: 12px; margin: 20px; text-align: right; direction: rtl; }
-                        table { width: 100%; border-collapse: collapse; }
-                        th, td { border: 1px solid black; padding: 8px; text-align: right; }
+                        body { font-family: sans-serif; font-size: 12px; margin: 20px; direction: ltr; }
+                        table { width: 100%; border-collapse: collapse; text-align: left; }
+                        th, td { border: 1px solid black; padding: 8px; }
                         th { background-color: #f2f2f2; text-align: center; }
                         h1, p { text-align: center; }
+                        .center { text-align: center; }
                     </style>
                 </head>
                 <body>

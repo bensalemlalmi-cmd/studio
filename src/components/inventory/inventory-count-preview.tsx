@@ -24,7 +24,7 @@ export function InventoryCountPreview({ report }: { report: InventoryCountReport
         printWindow.document.write('<html><head><title>Procès-verbal de l\'inventaire</title>');
         printWindow.document.write(`
           <style>
-            body { font-family: 'Times New Roman', Times, serif; margin: 20px; font-size: 12px; }
+            body { font-family: 'Times New Roman', Times, serif; margin: 20px; font-size: 12px; direction: ltr; }
             .header { text-align: center; margin-bottom: 20px; }
             .header h1 { margin: 0; font-size: 20px; font-weight: bold; }
             .header p { margin: 2px 0; }

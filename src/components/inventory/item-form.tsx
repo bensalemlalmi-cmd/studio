@@ -33,6 +33,7 @@ import { BarcodeScanner } from './barcode-scanner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { PrintableBarcodeDialog } from './printable-barcode';
 import { UnitManagementDialog } from './unit-management-dialog';
+import { Label } from '../ui/label';
 
 const createItemSchema = (oldQty: number = 0) => z.object({
   item_name: z.string().min(1, 'Item name is required'),

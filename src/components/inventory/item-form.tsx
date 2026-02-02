@@ -116,7 +116,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
   const [justAddedItem, setJustAddedItem] = useState<InventoryItem | null>(null);
   const [isCategoryPopoverOpen, setIsCategoryPopoverOpen] = useState(false);
   const [categorySearch, setCategorySearch] = useState("");
-
+  const categoryInputRef = useRef<HTMLInputElement>(null);
 
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -431,7 +431,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
               render={({ field }) => (
                 <FormItem className="flex flex-col">
                   <FormLabel>{t('itemForm.categoryLabel')}</FormLabel>
-                  <Popover open={isCategoryPopoverOpen} onOpenChange={setIsCategoryPopoverOpen} modal={true}>
+                   <Popover open={isCategoryPopoverOpen} onOpenChange={setIsCategoryPopoverOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
                         <Button
@@ -445,9 +445,16 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                    <PopoverContent
+                        className="w-[--radix-popover-trigger-width] p-0"
+                        onOpenAutoFocus={(e) => {
+                            e.preventDefault();
+                            categoryInputRef.current?.focus();
+                        }}
+                    >
                       <Command shouldFilter={false}>
                         <CommandInput 
+                          ref={categoryInputRef}
                           placeholder={t('itemForm.searchCategory')} 
                           onValueChange={setCategorySearch}
                           value={categorySearch}

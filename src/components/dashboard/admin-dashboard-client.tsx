@@ -362,5 +362,3 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
         </div>
     );
 }
-
-    

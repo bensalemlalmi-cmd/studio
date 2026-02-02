@@ -67,8 +67,9 @@ export function PrintableBarcodeDialog({ item, open, onOpenChange }: PrintableBa
                   justify-content: center;
                   text-align: center;
                 }
-                h3 { font-family: sans-serif; font-size: 16px; margin: 0 0 10px 0; }
-                p { font-family: monospace; font-size: 14px; letter-spacing: 2px; margin: 0; }
+                h3 { font-family: sans-serif; font-size: 16px; margin: 0 0 4px 0; }
+                .category-text { font-family: sans-serif; font-size: 12px; color: #555; margin: 0 0 10px 0; }
+                .barcode-text { font-family: monospace; font-size: 14px; letter-spacing: 2px; margin: 5px 0 0 0; color: #000; }
                 svg { max-width: 300px; height: 60px; }
               }
             </style>
@@ -92,12 +93,13 @@ export function PrintableBarcodeDialog({ item, open, onOpenChange }: PrintableBa
           <DialogTitle>{t('barcodePrinter.title')}</DialogTitle>
           <DialogDescription>{t('barcodePrinter.description')}</DialogDescription>
         </DialogHeader>
-        <div id="printable-barcode-area" className="py-6 flex flex-col items-center justify-center gap-4 text-center">
+        <div id="printable-barcode-area" className="py-6 flex flex-col items-center justify-center gap-2 text-center">
             <h3 className="text-lg font-semibold">{item.item_name}</h3>
+            <p className="text-sm text-muted-foreground category-text">{item.category}</p>
             <div className="w-full px-4">
               <BarcodeSVG barcode={item.barcode} />
             </div>
-            <p className="font-mono tracking-widest text-xl">{item.barcode}</p>
+            <p className="font-mono tracking-widest text-xl barcode-text">{item.barcode}</p>
         </div>
         <DialogFooter>
           <Button onClick={handlePrint} className="w-full">

@@ -1,32 +1,28 @@
 export type User = {
-  id: number;
+  id: string;
   username: string;
-  password: string;
   role: 'Admin' | 'Employé';
   warehouse?: string;
 };
 
 export type SessionPayload = {
-  user: Omit<User, 'password'>;
+  user: User;
   expires: Date;
 };
 
 export type Store = {
-  id: number;
-  store_name: string;
-  location?: string;
-  manager?: string;
-  phone?: string;
+  id: string;
+  storeName: string;
 };
 
 export type Unit = {
-  id: number;
+  id: string;
   name: string;
 };
 
 export type InventoryItem = {
-  id: number;
-  item_name: string;
+  id: string;
+  itemName: string;
   category: string;
   ref?: string;
   barcode: string;
@@ -34,22 +30,22 @@ export type InventoryItem = {
   pmp: number; // price
   warehouse: string;
   supplier?: string;
-  entry_date: string;
-  image_path?: string;
-  image_hint?: string;
-  min_stock: number;
-  max_stock?: number;
+  entryDate: string;
+  imagePath?: string;
+  imageHint?: string;
+  minStock: number;
+  maxStock?: number;
   unit: string;
   notes?: string;
 };
 
 export type Beneficiary = {
-  id: number;
+  id: string;
   name: string;
 };
 
 export type Vehicle = {
-  id: number;
+  id: string;
   registrationNumber: string;
   type: string;
 };
@@ -80,12 +76,12 @@ export type CancellationNote = {
 };
 
 export type Supplier = {
-  id: number;
+  id: string;
   name: string;
 };
 
 export type PurchaseOrderItem = {
-  id: number;
+  id: string; // This can be a temporary client-side ID
   itemName: string;
   category: string;
   reference: string;
@@ -135,7 +131,7 @@ export type WarehouseEvent = {
 };
 
 export type CountedItemForReport = {
-    id: number;
+    id: string;
     name: string;
     category: string;
     unit: string;
@@ -146,6 +142,7 @@ export type CountedItemForReport = {
 };
 
 export type InventoryCountReport = {
+    id?: string;
     date: Date;
     warehouseName: string;
     items: CountedItemForReport[];

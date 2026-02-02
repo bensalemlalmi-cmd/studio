@@ -1,31 +1,24 @@
 'use client';
 
-import { ReactNode, useState, useEffect } from 'react';
-import { initializeFirebase, FirebaseProvider } from '@/firebase';
+import React, { useMemo, type ReactNode } from 'react';
+import { FirebaseProvider } from '@/firebase/provider';
+import { initializeFirebase } from '@/firebase';
 
-export function FirebaseClientProvider({ children }: { children: ReactNode }) {
-  const [firebaseInstances, setFirebaseInstances] = useState<{
-    app: any;
-    auth: any;
-    db: any;
-  } | null>(null);
+interface FirebaseClientProviderProps {
+  children: ReactNode;
+}
 
-  useEffect(() => {
-    // Initialize Firebase on the client side
-    const instances = initializeFirebase();
-    setFirebaseInstances(instances);
-  }, []);
-
-  if (!firebaseInstances) {
-    // You can return a loader here if you want
-    return null;
-  }
+export function FirebaseClientProvider({ children }: FirebaseClientProviderProps) {
+  const firebaseServices = useMemo(() => {
+    // Initialize Firebase on the client side, once per component mount.
+    return initializeFirebase();
+  }, []); // Empty dependency array ensures this runs only once on mount
 
   return (
     <FirebaseProvider
-      app={firebaseInstances.app}
-      auth={firebaseInstances.auth}
-      db={firebaseInstances.db}
+      firebaseApp={firebaseServices.firebaseApp}
+      auth={firebaseServices.auth}
+      firestore={firebaseServices.firestore}
     >
       {children}
     </FirebaseProvider>

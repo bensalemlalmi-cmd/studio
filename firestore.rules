@@ -1,26 +1,203 @@
-
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper functions
+    /**
+     * Core Philosophy: This ruleset implements a warehouse-scoped, role-based security model
+     * for an inventory management system. The primary goal is "Authorization Independence,"
+     * meaning authorization decisions are made without needing slow, costly, or complex joins.
+     * This is achieved by denormalizing the `warehouse` identifier onto core operational
+     * documents like `inventoryItems` and `transactions`.
+     *
+     * Data Structure: The data is organized into flat, top-level collections for each
+     * major entity: `users`, `stores`, `inventoryItems`, `transactions`, and `suppliers`.
+     * There are no subcollections, which simplifies rule logic.
+     *
+     * Key Security Decisions:
+     * - Admin vs. Employee Roles: A user's role is stored on their `/users/{userId}` document.
+     *   An 'Admin' has broad read/write access across the system. An 'Employé' (Employee)
+     *   has their access strictly limited to the data associated with their assigned warehouse.
+     * - Warehouse Scoping: All access to `inventoryItems` and `transactions` is gated by
+     *   checking if the document's `warehouse` field matches the user's assigned warehouse.
+     *   This requires a single `get` call to the user's own profile document to retrieve their context.
+     * - User Profile Security: Users can create their own profile and update non-critical
+     *   fields. However, changing their own `role` or `warehouse` is forbidden to prevent
+     *   privilege escalation. Only Admins can modify these critical fields.
+     * - No User Listing: To protect user privacy, listing the `/users` collection is restricted
+     *   to Admins only.
+     * - Public Reads on Shared Data: Collections like `/stores` and `/suppliers` contain
+     *   non-sensitive data and are readable by any authenticated user, but are only
+     *   writable by Admins.
+     */
+
+    // ----------------------------------------------------------------------
+    // Helper Functions
+    // ----------------------------------------------------------------------
+
+    /**
+     * Checks if the user is authenticated.
+     */
     function isSignedIn() {
       return request.auth != null;
     }
 
+    /**
+     * Checks if the authenticated user's UID matches the given userId.
+     * Used to verify document ownership.
+     */
     function isOwner(userId) {
-      return request.auth.uid == userId;
+      return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Rules for collections
+    /**
+     * Retrieves the authenticated user's profile data document.
+     * This is the source of truth for the user's role and assigned warehouse.
+     */
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    /**
+     * Checks if the authenticated user has the 'Admin' role.
+     */
+    function isAdmin() {
+      return isSignedIn() && getUserData().role == 'Admin';
+    }
+
+    /**
+     * Checks if the authenticated user is assigned to a specific warehouse.
+     */
+    function isAssignedToWarehouse(warehouseId) {
+      return isSignedIn() && getUserData().warehouse == warehouseId;
+    }
+    
+    /**
+     * Grants access if the user is an Admin OR is assigned to the specific warehouse.
+     * This is the primary logic for accessing warehouse-scoped data.
+     */
+    function canAccessWarehouseData(warehouseId) {
+      return isAdmin() || isAssignedToWarehouse(warehouseId);
+    }
+    
+    /**
+     * Validates a user's update to their own profile.
+     * It allows updates but prevents them from changing their own role or warehouse,
+     * which would be a security risk.
+     */
+    function isUpdatingOwnProfileSafely(userId) {
+      let isExistingOwner = isOwner(userId) && resource != null;
+      let incomingData = request.resource.data;
+      let existingData = resource.data;
+
+      return isExistingOwner
+        && incomingData.role == existingData.role
+        && incomingData.warehouse == existingData.warehouse;
+    }
+
+    // ----------------------------------------------------------------------
+    // Collection Rules
+    // ----------------------------------------------------------------------
+
+    /**
+     * @description Controls access to user profiles. Users can create and read their own
+     *   profile. They can update non-critical fields, but only an Admin can change a
+     *   user's role or warehouse assignment. Listing users is admin-only.
+     * @path /users/{userId}
+     * @allow (get) User 'user_123' reads their own document at `/users/user_123`.
+     * @deny (list) A regular user tries to list all documents in the `/users` collection.
+     * @deny (update) User 'user_123' tries to change their own role from 'Employé' to 'Admin'.
+     * @principle Restricts access to a user's own data tree and enforces administrative control
+     *   over critical authorization fields like 'role' and 'warehouse'.
+     */
     match /users/{userId} {
-      allow read, write: if isSignedIn() && isOwner(userId);
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId);
+      allow update: if isUpdatingOwnProfileSafely(userId) || isAdmin();
+      allow delete: if isAdmin();
     }
-    match /inventory/{itemId} {
-      // For now, allow signed-in users to read/write.
-      // This should be locked down further.
-      allow read, write: if isSignedIn();
+
+    /**
+     * @description Controls access to store information. This is considered shared,
+     *   non-sensitive data. Any authenticated user can read the list of stores,
+     *   but only Admins can create, update, or delete store records.
+     * @path /stores/{storeId}
+     * @allow (get) Any signed-in user reads a store's details.
+     * @allow (create) An Admin creates a new store document.
+     * @deny (create) A regular user ('Employé') tries to create a new store.
+     * @principle Provides read access to shared application data while centralizing
+     *   write control with administrators.
+     */
+    match /stores/{storeId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isAdmin();
+      allow update: if resource != null && isAdmin();
+      allow delete: if resource != null && isAdmin();
     }
+
+    /**
+     * @description Controls access to inventory items. Access is strictly scoped by the
+     *   item's denormalized `warehouse` field. A user must be assigned to that
+     *   warehouse (or be an Admin) to interact with the item.
+     * @path /inventoryItems/{inventoryItemId}
+     * @allow (get) An 'Employé' assigned to 'WH-A' reads an item where `warehouse` is 'WH-A'.
+     * @deny (get) An 'Employé' assigned to 'WH-B' tries to read an item from 'WH-A'.
+     * @deny (update) A user tries to change an item's assigned `warehouse`.
+     * @principle Enforces Attribute-Based Access Control (ABAC) where a user's attributes
+     *   (their assigned warehouse) are checked against the resource's attributes.
+     */
+    match /inventoryItems/{inventoryItemId} {
+      allow get: if canAccessWarehouseData(resource.data.warehouse);
+      // WARNING: `list` is allowed for any signed-in user. The client application MUST
+      // enforce a query filter (e.g., `where('warehouse', '==', user.warehouse)`) to prevent
+      // users from seeing data from other warehouses. Rules alone cannot enforce this.
+      allow list: if isSignedIn();
+      allow create: if canAccessWarehouseData(request.resource.data.warehouse);
+      allow update: if resource != null && canAccessWarehouseData(resource.data.warehouse) && request.resource.data.warehouse == resource.data.warehouse;
+      allow delete: if resource != null && canAccessWarehouseData(resource.data.warehouse);
+    }
+
+    /**
+     * @description Controls access to transaction logs. Similar to inventory, access
+     *   is scoped by the transaction's `warehouse` field. A user must be assigned to that
+     *   warehouse or be an Admin. Additionally, a user can only create transactions
+     *   on behalf of themselves.
+     * @path /transactions/{transactionId}
+     * @allow (create) An 'Employé' assigned to 'WH-A' creates a transaction where `warehouse` is 'WH-A' and the `user` field is their own UID.
+     * @deny (create) An 'Employé' tries to create a transaction log for a different user.
+     * @principle Enforces Attribute-Based Access Control (ABAC) and validates relational
+     *   integrity by ensuring the creator is the user of record.
+     */
+    match /transactions/{transactionId} {
+      allow get: if canAccessWarehouseData(resource.data.warehouse);
+      // WARNING: `list` is allowed for any signed-in user. The client application MUST
+      // enforce a query filter (e.g., `where('warehouse', '==', user.warehouse)`) to prevent
+      // users from seeing data from other warehouses. Rules alone cannot enforce this.
+      allow list: if isSignedIn();
+      allow create: if canAccessWarehouseData(request.resource.data.warehouse) && request.resource.data.user == request.auth.uid;
+      allow update: if resource != null && canAccessWarehouseData(resource.data.warehouse) && request.resource.data.warehouse == resource.data.warehouse && request.resource.data.user == resource.data.user;
+      allow delete: if resource != null && canAccessWarehouseData(resource.data.warehouse);
+    }
+
+    /**
+     * @description Controls access to supplier information. This is considered shared,
+     *   non-sensitive data. Any authenticated user can read the list of suppliers,
+     *   but only Admins can create, update, or delete supplier records.
+     * @path /suppliers/{supplierId}
+     * @allow (list) Any signed-in user reads the list of all suppliers.
+     * @allow (update) An Admin updates a supplier's phone number.
+     * @deny (delete) A regular user ('Employé') tries to delete a supplier.
+     * @principle Provides read access to shared application data while centralizing
+     *   write control with administrators.
+     */
+    match /suppliers/{supplierId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isAdmin();
+      allow update: if resource != null && isAdmin();
+      allow delete: if resource != null && isAdmin();
+    }
+
   }
 }

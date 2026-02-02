@@ -1,59 +1,346 @@
 {
   "entities": {
-    "UserProfile": {
-      "title": "User Profile",
-      "description": "Represents a user's profile information.",
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
       "type": "object",
+      "description": "Represents a user of the application.",
       "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user.",
+          "format": "uuid"
+        },
         "username": {
           "type": "string",
-          "description": "The user's display name."
+          "description": "The username of the user."
         },
         "role": {
           "type": "string",
-          "description": "The user's role.",
-          "enum": ["Admin", "Employé"]
+          "description": "The role of the user (e.g., Admin, Employé)."
         },
         "warehouse": {
           "type": "string",
-          "description": "The name of the warehouse the user is assigned to."
+          "description": "The warehouse the user is assigned to. (Relationship: User 1:N Store)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp when the user was created.",
+          "format": "date-time"
         }
       },
-      "required": ["username", "role"]
+      "required": [
+        "id",
+        "username",
+        "role"
+      ]
+    },
+    "Store": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Store",
+      "type": "object",
+      "description": "Represents a store or warehouse location.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the store.",
+          "format": "uuid"
+        },
+        "storeName": {
+          "type": "string",
+          "description": "The unique name of the store."
+        },
+        "location": {
+          "type": "string",
+          "description": "The physical location of the store."
+        },
+        "manager": {
+          "type": "string",
+          "description": "The name of the store manager."
+        },
+        "phone": {
+          "type": "string",
+          "description": "The phone number of the store."
+        }
+      },
+      "required": [
+        "id",
+        "storeName"
+      ]
     },
     "InventoryItem": {
-      "title": "Inventory Item",
-      "description": "An item in the inventory.",
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "InventoryItem",
       "type": "object",
+      "description": "Represents an item in the inventory.",
       "properties": {
-        "item_name": { "type": "string" },
-        "category": { "type": "string" },
-        "ref": { "type": "string" },
-        "barcode": { "type": "string" },
-        "qty": { "type": "number" },
-        "pmp": { "type": "number" },
-        "warehouse": { "type": "string" },
-        "supplier": { "type": "string" },
-        "entry_date": { "type": "string", "format": "date-time" },
-        "image_path": { "type": "string" },
-        "min_stock": { "type": "number" },
-        "unit": { "type": "string" },
-        "notes": { "type": "string" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the inventory item.",
+          "format": "uuid"
+        },
+        "itemName": {
+          "type": "string",
+          "description": "The name of the item."
+        },
+        "category": {
+          "type": "string",
+          "description": "The category of the item."
+        },
+        "ref": {
+          "type": "string",
+          "description": "The reference code of the item."
+        },
+        "barcode": {
+          "type": "string",
+          "description": "The barcode of the item. Must be unique."
+        },
+        "qty": {
+          "type": "number",
+          "description": "The quantity of the item in stock."
+        },
+        "pmp": {
+          "type": "number",
+          "description": "The Purchase Market Price of the item."
+        },
+        "warehouse": {
+          "type": "string",
+          "description": "The warehouse where the item is stored. (Relationship: InventoryItem 1:N Store)"
+        },
+        "supplier": {
+          "type": "string",
+          "description": "The supplier of the item."
+        },
+        "entryDate": {
+          "type": "string",
+          "description": "The date when the item was added to the inventory.",
+          "format": "date-time"
+        },
+        "imagePath": {
+          "type": "string",
+          "description": "The path to the item's image."
+        },
+        "minStock": {
+          "type": "number",
+          "description": "The minimum stock level for the item."
+        },
+        "maxStock": {
+          "type": "number",
+          "description": "The maximum stock level for the item."
+        },
+        "unit": {
+          "type": "string",
+          "description": "The unit of measurement for the item (e.g., Pièce, Kg)."
+        },
+        "lastUpdated": {
+          "type": "string",
+          "description": "The timestamp when the item was last updated.",
+          "format": "date-time"
+        },
+        "notes": {
+          "type": "string",
+          "description": "Additional notes about the item."
+        }
       },
-      "required": ["item_name", "category", "qty", "pmp", "warehouse", "entry_date", "min_stock", "unit"]
+      "required": [
+        "id",
+        "itemName",
+        "barcode",
+        "warehouse"
+      ]
+    },
+    "Transaction": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Transaction",
+      "type": "object",
+      "description": "Represents a transaction (e.g., sale, purchase) involving an inventory item.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the transaction.",
+          "format": "uuid"
+        },
+        "itemId": {
+          "type": "string",
+          "description": "Reference to InventoryItem. (Relationship: InventoryItem 1:N Transaction)"
+        },
+        "transactionType": {
+          "type": "string",
+          "description": "The type of transaction (e.g., Sale, Purchase)."
+        },
+        "quantity": {
+          "type": "number",
+          "description": "The quantity of the item involved in the transaction."
+        },
+        "unitPrice": {
+          "type": "number",
+          "description": "The unit price of the item at the time of the transaction."
+        },
+        "totalPrice": {
+          "type": "number",
+          "description": "The total price of the transaction."
+        },
+        "warehouse": {
+          "type": "string",
+          "description": "The warehouse where the transaction occurred."
+        },
+        "user": {
+          "type": "string",
+          "description": "The user who initiated the transaction."
+        },
+        "date": {
+          "type": "string",
+          "description": "The date and time of the transaction.",
+          "format": "date-time"
+        },
+        "reference": {
+          "type": "string",
+          "description": "A reference code for the transaction."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Additional notes about the transaction."
+        }
+      },
+      "required": [
+        "id",
+        "itemId",
+        "transactionType",
+        "quantity",
+        "unitPrice",
+        "totalPrice",
+        "warehouse",
+        "user"
+      ]
+    },
+    "Supplier": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Supplier",
+      "type": "object",
+      "description": "Represents a supplier of inventory items.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the supplier.",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string",
+          "description": "The unique name of the supplier."
+        },
+        "contact": {
+          "type": "string",
+          "description": "The contact person at the supplier."
+        },
+        "phone": {
+          "type": "string",
+          "description": "The phone number of the supplier."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the supplier.",
+          "format": "email"
+        },
+        "address": {
+          "type": "string",
+          "description": "The address of the supplier."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
     }
   },
   "auth": {
-    "providers": ["password"]
+    "providers": [
+      "password",
+      "anonymous"
+    ]
   },
   "firestore": {
-    "/users/{userId}": {
-      "schema": { "$ref": "#/entities/UserProfile" },
-      "description": "Stores user profile information."
-    },
-    "/inventory/{itemId}": {
-      "schema": { "$ref": "#/entities/InventoryItem" },
-      "description": "Stores all inventory items across all warehouses."
-    }
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. Includes userId as a parameter.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/stores/{storeId}",
+        "definition": {
+          "entityName": "Store",
+          "schema": {
+            "$ref": "#/backend/entities/Store"
+          },
+          "description": "Stores store information. Includes storeId as a parameter.",
+          "params": [
+            {
+              "name": "storeId",
+              "description": "The unique identifier for the store."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/inventoryItems/{inventoryItemId}",
+        "definition": {
+          "entityName": "InventoryItem",
+          "schema": {
+            "$ref": "#/backend/entities/InventoryItem"
+          },
+          "description": "Stores inventory items. Includes the denormalized 'warehouse' field for authorization independence. Includes inventoryItemId as a parameter.",
+          "params": [
+            {
+              "name": "inventoryItemId",
+              "description": "The unique identifier for the inventory item."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/transactions/{transactionId}",
+        "definition": {
+          "entityName": "Transaction",
+          "schema": {
+            "$ref": "#/backend/entities/Transaction"
+          },
+          "description": "Stores transaction data. Includes the denormalized 'warehouse' and 'user' fields for authorization independence. Includes transactionId as a parameter.",
+          "params": [
+            {
+              "name": "transactionId",
+              "description": "The unique identifier for the transaction."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/suppliers/{supplierId}",
+        "definition": {
+          "entityName": "Supplier",
+          "schema": {
+            "$ref": "#/backend/entities/Supplier"
+          },
+          "description": "Stores supplier information. Includes supplierId as a parameter.",
+          "params": [
+            {
+              "name": "supplierId",
+              "description": "The unique identifier for the supplier."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to support the DTP Inventory Manager application, focusing on secure and efficient data access. The core principle is Authorization Independence, achieved through denormalization of warehouse information and user roles where needed. This eliminates the need for `get()` calls in security rules, ensuring atomic operations.  Structural Segregation is implemented by separating different entities (users, stores, inventory items, transactions, suppliers) into distinct collections. Path-Based ownership is used for user-related data, and Collaborative Data is managed, if needed, using membership maps (though not explicitly required in this version). The data structure also supports QAPs (Rules are not Filters) by using the warehouse field in `inventoryItems` and `transactions` collections as a primary filter, guaranteeing secure `list` operations based on the user's assigned warehouse.\n\nSpecifically:\n\n*   `/users/{userId}`: Stores user profiles. User roles and assigned warehouse are stored directly within the user document.\n*   `/stores/{storeId}`: Stores store information. \n*   `/inventoryItems/{inventoryItemId}`: Stores inventory items. The `warehouse` field is denormalized from the `Store` entity, enabling rules to securely filter inventory items by warehouse.\n*   `/transactions/{transactionId}`: Stores transaction data. The `warehouse` and `user` fields are denormalized to enable secure listing and filtering of transactions based on the user's warehouse and user ID.\n*   `/suppliers/{supplierId}`: Stores supplier information."
   }
 }

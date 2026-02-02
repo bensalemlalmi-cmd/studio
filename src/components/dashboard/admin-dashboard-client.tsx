@@ -85,17 +85,17 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     const { toast } = useToast();
     const router = useRouter();
     const firestore = useFirestore();
-    const { isUserLoading: isAuthLoading } = useUser();
+    const { isUserLoading: isAuthLoading, user } = useUser();
 
-    const storesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'stores') : null, [firestore]);
+    const storesQuery = useMemoFirebase(() => (firestore && user) ? collection(firestore, 'stores') : null, [firestore, user]);
     const { data: storesData, isLoading: isLoadingStores } = useCollection<Store>(storesQuery);
     const stores = storesData || [];
 
-    const usersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'users') : null, [firestore]);
+    const usersQuery = useMemoFirebase(() => (firestore && user) ? collection(firestore, 'users') : null, [firestore, user]);
     const { data: usersData, isLoading: isLoadingUsers } = useCollection<User>(usersQuery);
     const users = (usersData as User[]) || [];
 
-    const inventoryQuery = useMemoFirebase(() => firestore ? collection(firestore, 'inventoryItems') : null, [firestore]);
+    const inventoryQuery = useMemoFirebase(() => (firestore && user) ? collection(firestore, 'inventoryItems') : null, [firestore, user]);
     const { data: inventoryData, isLoading: isLoadingInventory } = useCollection<InventoryItem>(inventoryQuery);
     const inventory = inventoryData || [];
     

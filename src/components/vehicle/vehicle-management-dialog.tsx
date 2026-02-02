@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { PlusCircle, Trash2, Search } from 'lucide-react';
-import { useFirestore, addDocumentNonBlocking, deleteDocumentNonBlocking, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, addDocumentNonBlocking, deleteDocumentNonBlocking, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
@@ -33,6 +33,7 @@ export function VehicleManagementDialog({ vehicles, warehouseId, children }: Veh
     const { t } = useLanguage();
     const { toast } = useToast();
     const firestore = useFirestore();
+    const { user } = useUser();
     const [open, setOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     
@@ -41,7 +42,7 @@ export function VehicleManagementDialog({ vehicles, warehouseId, children }: Veh
         defaultValues: { registrationNumber: '', type: '' },
     });
     
-    const deliveryNotesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'deliveryNotes') : null, [firestore]);
+    const deliveryNotesQuery = useMemoFirebase(() => (firestore && user) ? collection(firestore, 'deliveryNotes') : null, [firestore, user]);
     const { data: deliveryNotesData } = useCollection<DeliveryNote>(deliveryNotesQuery);
     const deliveryNotes = deliveryNotesData || [];
 

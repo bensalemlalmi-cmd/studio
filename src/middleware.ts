@@ -31,21 +31,17 @@ export async function middleware(request: NextRequest) {
         return response;
       }
       
-      const assignedWarehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-');
-      const pathSegments = pathname.split('/'); // e.g., ['', 'warehouse', 'magasin-pièces', 'history']
+      const assignedWarehousePath = `/warehouse/${user.warehouse.toLowerCase().replace(/ /g, '-')}`;
 
-      // Check if it's a warehouse path and get the slug from the URL
-      const isWarehousePath = pathSegments.length >= 3 && pathSegments[1] === 'warehouse';
-      const currentWarehouseSlug = isWarehousePath ? pathSegments[2] : null;
-
-      // If the employee is not on their assigned warehouse page, redirect them.
-      if (currentWarehouseSlug !== assignedWarehouseSlug) {
-          const assignedWarehousePath = `/warehouse/${assignedWarehouseSlug}`;
-          return NextResponse.redirect(new URL(assignedWarehousePath, request.url));
+      // We decode the pathname to handle special characters in the URL slug correctly.
+      if (decodeURIComponent(pathname).startsWith(assignedWarehousePath)) {
+        // If the current decoded path starts with the employee's assigned path, allow access.
+        // This correctly handles sub-pages like /history, /reports etc.
+        return NextResponse.next();
       }
       
-      // If slugs match, allow access.
-      return NextResponse.next();
+      // If the user is on any other page, redirect them to their assigned warehouse dashboard.
+      return NextResponse.redirect(new URL(assignedWarehousePath, request.url));
     }
     
     // 3. Admin user on any page (other than /login, which is handled above) is allowed.

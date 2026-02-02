@@ -13,7 +13,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { addItemAction, editItemAction, generateDescriptionAction } from '@/app/actions';
 import type { InventoryItem, Unit } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { Sparkles, Camera, CheckCircle, Printer, ChevronsUpDown, Cog, Check } from 'lucide-react';
+import { Sparkles, Camera, CheckCircle, Printer, ChevronsUpDown, Cog, Check, PlusCircle } from 'lucide-react';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useLanguage } from '@/context/language-provider';
@@ -155,6 +155,8 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
     if (categorySearch === "") return existingCategories;
     return existingCategories.filter(c => c.toLowerCase().includes(categorySearch.toLowerCase()));
   }, [categorySearch, existingCategories]);
+
+  const showCreateOption = categorySearch.length > 0 && !existingCategories.some(c => c.toLowerCase() === categorySearch.toLowerCase());
 
 
   useEffect(() => {
@@ -424,80 +426,77 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
             />
             
             <FormField
-                control={form.control}
-                name="category"
-                render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                        <FormLabel>{t('itemForm.categoryLabel')}</FormLabel>
-                        <Popover open={isCategoryPopoverOpen} onOpenChange={setIsCategoryPopoverOpen}>
-                            <PopoverTrigger asChild>
-                                <FormControl>
-                                    <Button
-                                        variant="outline"
-                                        role="combobox"
-                                        className={cn(
-                                            "w-full justify-between",
-                                            !field.value && "text-muted-foreground"
-                                        )}
-                                        disabled={isStockAdditionMode}
-                                    >
-                                        {field.value || t('itemForm.selectCategory')}
-                                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                    </Button>
-                                </FormControl>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                                <Command>
-                                    <CommandInput
-                                        placeholder={t('itemForm.searchCategory')}
-                                        value={categorySearch}
-                                        onValueChange={setCategorySearch}
-                                    />
-                                    <CommandList>
-                                        <CommandEmpty>
-                                            {categorySearch.length > 0 ? (
-                                                <div className="p-1">
-                                                    <Button
-                                                        className="w-full text-left justify-start"
-                                                        variant="ghost"
-                                                        onMouseDown={(e) => {
-                                                            e.preventDefault();
-                                                            field.onChange(categorySearch);
-                                                            setCategorySearch("");
-                                                            setIsCategoryPopoverOpen(false);
-                                                        }}
-                                                    >
-                                                        {t('itemForm.createCategory', { category: categorySearch })}
-                                                    </Button>
-                                                </div>
-                                            ) : (
-                                                <div className="p-2 text-sm text-center text-muted-foreground">{t('itemForm.noCategoryFound')}</div>
-                                            )}
-                                        </CommandEmpty>
-                                        <CommandGroup>
-                                            {filteredCategories.map((category) => (
-                                                <CommandItem
-                                                    value={category}
-                                                    key={category}
-                                                    onSelect={(currentValue) => {
-                                                        field.onChange(currentValue);
-                                                        setCategorySearch("");
-                                                        setIsCategoryPopoverOpen(false)
-                                                    }}
-                                                >
-                                                    <Check className={cn("mr-2 h-4 w-4", category === field.value ? "opacity-100" : "opacity-0")} />
-                                                    {category}
-                                                </CommandItem>
-                                            ))}
-                                        </CommandGroup>
-                                    </CommandList>
-                                </Command>
-                            </PopoverContent>
-                        </Popover>
-                        <FormMessage />
-                    </FormItem>
-                )}
+              control={form.control}
+              name="category"
+              render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>{t('itemForm.categoryLabel')}</FormLabel>
+                  <Popover open={isCategoryPopoverOpen} onOpenChange={setIsCategoryPopoverOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          className={cn("w-full justify-between", !field.value && "text-muted-foreground")}
+                          disabled={isStockAdditionMode}
+                        >
+                          {field.value || t('itemForm.selectCategory')}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                      <Command>
+                        <CommandInput 
+                          placeholder={t('itemForm.searchCategory')} 
+                          onValueChange={setCategorySearch}
+                          value={categorySearch}
+                        />
+                        <CommandList>
+                          <CommandEmpty>{t('itemForm.noCategoryFound')}</CommandEmpty>
+                          <CommandGroup>
+                            {showCreateOption && (
+                               <CommandItem
+                                  key="create-new"
+                                  onSelect={() => {
+                                      field.onChange(categorySearch);
+                                      setIsCategoryPopoverOpen(false);
+                                      setCategorySearch('');
+                                  }}
+                                >
+                                  <PlusCircle className="mr-2 h-4 w-4" />
+                                  {t('itemForm.createCategory', { category: categorySearch })}
+                                </CommandItem>
+                            )}
+                            {filteredCategories.map((category) => (
+                              <CommandItem
+                                value={category}
+                                key={category}
+                                onSelect={() => {
+                                  field.onChange(category)
+                                  setIsCategoryPopoverOpen(false)
+                                  setCategorySearch('');
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    category === field.value ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                {category}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
+
             <div className="grid grid-cols-2 gap-4">
                 <FormField
                 control={form.control}

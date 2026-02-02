@@ -33,11 +33,13 @@ export async function createSession(user: Omit<User, 'password'>) {
 
   const session = await encrypt(sessionPayload);
 
+  // In development (not on HTTPS), the 'secure' flag must be false.
+  // 'lax' is a good default for sameSite and is required when secure is false.
   cookies().set('session', session, { 
     expires, 
     httpOnly: true,
-    secure: true,
-    sameSite: 'none'
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax' 
   });
 }
 
@@ -64,10 +66,11 @@ export async function getSession(): Promise<SessionPayload | null> {
 }
 
 export async function deleteSession() {
+  // Match the sameSite and secure options used in createSession for consistency
   cookies().set('session', '', { 
       expires: new Date(0), 
       path: '/',
-      secure: true,
-      sameSite: 'none'
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax'
   });
 }

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useActionState, useEffect, useRef, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import type { Store, User, InventoryItem } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { useToast } from '@/hooks/use-toast';
@@ -86,7 +85,6 @@ interface AdminDashboardClientProps {
 export function AdminDashboardClient({ sessionUser, stores, users, inventory }: AdminDashboardClientProps) {
     const { t } = useLanguage();
     const { toast } = useToast();
-    const router = useRouter();
     const [addStoreDialogOpen, setAddStoreDialogOpen] = useState(false);
     const [addUserDialogOpen, setAddUserDialogOpen] = useState(false);
     const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
@@ -109,17 +107,15 @@ export function AdminDashboardClient({ sessionUser, stores, users, inventory }: 
             toast({ title: t('adminDashboard.success'), description: addStoreState.message });
             setAddStoreDialogOpen(false);
             addStoreFormRef.current?.reset();
-            router.refresh();
         } else if (addStoreState?.message && !addStoreState.errors) {
             toast({ variant: 'destructive', title: t('adminDashboard.error'), description: addStoreState.message });
         }
-    }, [addStoreState, toast, t, router]);
+    }, [addStoreState, toast, t]);
 
     const handleDeleteStore = async (id: number) => {
         const result = await deleteStoreAction(id);
         if (result.success) {
             toast({ title: t('adminDashboard.success'), description: result.message });
-            router.refresh();
         } else {
             toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
         }
@@ -129,7 +125,6 @@ export function AdminDashboardClient({ sessionUser, stores, users, inventory }: 
         const result = await deleteUserAction(id);
         if (result.success) {
             toast({ title: t('adminDashboard.success'), description: result.message });
-            router.refresh();
         } else {
             toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
         }

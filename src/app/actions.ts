@@ -230,6 +230,7 @@ export async function addStoreAction(prevState: any, formData: FormData) {
 
   try {
     await addStore(validatedFields.data.store_name);
+    revalidatePath('/');
     return { success: true, message: 'Warehouse added successfully!' };
   } catch (error) {
     return { success: false, message: 'Failed to add warehouse.' };
@@ -239,6 +240,7 @@ export async function addStoreAction(prevState: any, formData: FormData) {
 export async function deleteStoreAction(storeId: number) {
     try {
         await deleteStore(storeId);
+        revalidatePath('/');
         return { success: true, message: 'Warehouse deleted successfully!' };
     } catch (e) {
         return { success: false, message: 'Failed to delete warehouse.' };
@@ -274,6 +276,7 @@ export async function addUserAction(prevState: any, formData: FormData) {
 
   try {
     await addUser(validatedFields.data);
+    revalidatePath('/');
     return { success: true, message: 'User added successfully!' };
   } catch (error) {
     return { success: false, message: 'Failed to add user.' };
@@ -315,6 +318,7 @@ export async function editUserAction(prevState: any, formData: FormData) {
       delete dataToUpdate.password;
     }
     await editUser(userId, dataToUpdate);
+    revalidatePath('/');
     return { success: true, message: 'User updated successfully!' };
   } catch (error) {
     return { success: false, message: 'Failed to update user.' };
@@ -325,6 +329,7 @@ export async function editUserAction(prevState: any, formData: FormData) {
 export async function deleteUserAction(userId: number) {
      try {
         await deleteUser(userId);
+        revalidatePath('/');
         return { success: true, message: 'User deleted successfully!' };
     } catch (e) {
         return { success: false, message: 'Failed to delete user.' };

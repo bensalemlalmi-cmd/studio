@@ -1,5 +1,6 @@
 'use client';
 
+import { useForm } from 'react-hook-form';
 import { useEffect, useRef, useState, useActionState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -14,7 +15,6 @@ import { DialogFooter } from '@/components/ui/dialog';
 export function UserForm({ stores, user, onFinished }: { stores: Store[], user?: User, onFinished: () => void }) {
     const { t } = useLanguage();
     const { toast } = useToast();
-    const router = useRouter();
     const action = user ? editUserAction : addUserAction;
     const [state, formAction] = useActionState(action, undefined);
     const formRef = useRef<HTMLFormElement>(null);
@@ -24,12 +24,11 @@ export function UserForm({ stores, user, onFinished }: { stores: Store[], user?:
     useEffect(() => {
         if (state?.success) {
             toast({ title: t('adminDashboard.success'), description: state.message });
-            router.refresh();
             onFinished();
         } else if (state?.message && !state.errors) {
             toast({ variant: 'destructive', title: t('adminDashboard.error'), description: state.message });
         }
-    }, [state, toast, t, onFinished, router]);
+    }, [state, toast, t, onFinished]);
 
     return (
         <form action={formAction} ref={formRef} className="space-y-4">

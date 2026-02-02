@@ -37,11 +37,12 @@ export default async function HistoryPage({ params }: { params: { warehouseId: s
   // "Retour" events from cancellation notes
   allCancellationNotes.forEach(note => {
     if (note.warehouseId === params.warehouseId) {
+        const itemsSummary = note.itemsReturned.map(i => `${i.quantity} x ${i.inventoryItem.item_name}`).join(', ');
          events.push({
             date: new Date(note.date),
             type: 'Entrée',
-            description: `Annulation du Bon de Sortie N°: ${note.originalNoteId}`,
-            details: `Motif: ${note.reason}`,
+            description: `Retour pour Bon de Sortie N°: ${note.originalNoteId}`,
+            details: itemsSummary || `Motif: ${note.reason}`,
         });
     }
   });

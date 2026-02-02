@@ -10,7 +10,6 @@ import { useActionState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { LogIn } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
-import { useRouter } from 'next/navigation';
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -27,7 +26,6 @@ export function LoginForm() {
   const [state, formAction] = useActionState(loginAction, undefined);
   const { toast } = useToast();
   const { t } = useLanguage();
-  const router = useRouter();
 
   useEffect(() => {
     // On success, redirect to the home page. The middleware will handle the rest.
@@ -36,7 +34,8 @@ export function LoginForm() {
             title: 'Connexion réussie',
             description: `Bienvenue, ${state.user.username}!`,
         });
-        router.push('/'); // Navigate to home, middleware will intercept.
+        // Use a full page navigation to ensure middleware runs correctly.
+        window.location.assign('/'); 
     }
     // On error, show a toast.
     else if (state?.message) {
@@ -46,7 +45,7 @@ export function LoginForm() {
         description: state.message === 'Invalid username or password' ? t('login.invalidCredentials') : state.message,
       });
     }
-  }, [state, toast, t, router]);
+  }, [state, toast, t]);
 
   return (
     <form action={formAction} className="space-y-4">

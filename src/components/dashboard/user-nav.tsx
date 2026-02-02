@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import type { User } from '@/lib/types';
 import { logoutAction } from '@/app/actions';
 import { LogOut } from 'lucide-react';
@@ -17,14 +17,15 @@ import { useLanguage } from '@/context/language-provider';
 
 export function UserNav({ user }: { user: User }) {
   const { t } = useLanguage();
-  const initials = user.email.substring(0, 2).toUpperCase();
+  const username = user.email.split('@')[0];
+  const initials = username.substring(0, 2).toUpperCase();
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="icon" className="overflow-hidden rounded-full">
           <Avatar>
-            <AvatarImage src={`https://avatar.vercel.sh/${user.email}.png`} alt={`@${user.email}`} />
+            <AvatarImage src={`https://avatar.vercel.sh/${user.email}.png`} alt={`@${username}`} />
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
         </Button>
@@ -32,7 +33,7 @@ export function UserNav({ user }: { user: User }) {
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>
           <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">{user.email}</p>
+            <p className="text-sm font-medium leading-none">{username}</p>
             <p className="text-xs leading-none text-muted-foreground">{user.role}</p>
           </div>
         </DropdownMenuLabel>

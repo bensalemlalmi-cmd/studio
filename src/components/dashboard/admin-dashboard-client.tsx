@@ -307,18 +307,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                         <CardHeader>
                             <CardTitle className="flex items-center justify-between">
                                 {t('adminDashboard.userManagement')}
-                                <TooltipProvider>
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <span tabIndex={0}> {/* Wrapper for disabled button */}
-                                                <Button disabled><PlusCircle className="mr-2 h-4 w-4" />{t('adminDashboard.addNewUser')}</Button>
-                                            </span>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>User registration should be handled via a sign-up page.</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                </TooltipProvider>
+                                <Button><PlusCircle className="mr-2 h-4 w-4" />{t('adminDashboard.addNewUser')}</Button>
                             </CardTitle>
                             <CardDescription>{t('adminDashboard.userManagementDesc')}</CardDescription>
                         </CardHeader>
@@ -326,8 +315,8 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                             <Table>
                                 <TableHeader>
                                     <TableRow>
-                                        <TableHead>Email</TableHead>
-                                        <TableHead>Role</TableHead>
+                                        <TableHead>{t('adminDashboard.username')}</TableHead>
+                                        <TableHead>{t('adminDashboard.role')}</TableHead>
                                         <TableHead>Warehouse</TableHead>
                                         <TableHead><span className="sr-only">Actions</span></TableHead>
                                     </TableRow>
@@ -335,7 +324,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                                 <TableBody>
                                     {users.map(user => (
                                         <TableRow key={user.id}>
-                                            <TableCell className="font-medium">{user.email}</TableCell>
+                                            <TableCell className="font-medium">{user.email.split('@')[0]}</TableCell>
                                             <TableCell>{user.role}</TableCell>
                                             <TableCell>{user.warehouse || 'N/A'}</TableCell>
                                             <TableCell className="text-right">
@@ -350,7 +339,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                                                             <AlertDialogContent>
                                                                 <AlertDialogHeader>
                                                                     <AlertDialogTitle>{t('adminDashboard.deleteUserTitle')}</AlertDialogTitle>
-                                                                    <AlertDialogDescription>{t('adminDashboard.deleteUserDesc')} <strong>{user.email}</strong>?</AlertDialogDescription>
+                                                                    <AlertDialogDescription>{t('adminDashboard.deleteUserDesc')} <strong>{user.email.split('@')[0]}</strong>?</AlertDialogDescription>
                                                                 </AlertDialogHeader>
                                                                 <AlertDialogFooter>
                                                                     <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>

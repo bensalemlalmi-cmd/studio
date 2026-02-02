@@ -12,13 +12,16 @@ import { useToast } from '@/hooks/use-toast';
 import { LogIn } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
 
+// This is the fixed domain that will be appended to usernames.
+const AUTH_DOMAIN = '@inventory.system';
+
 export function LoginForm() {
   const { t } = useLanguage();
   const { toast } = useToast();
   const auth = useAuth();
   const firestore = useFirestore();
 
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -33,6 +36,14 @@ export function LoginForm() {
       setLoading(false);
       return;
     }
+    
+    if (!username.trim() || !password.trim()) {
+        setError(t('login.invalidCredentials'));
+        setLoading(false);
+        return;
+    }
+
+    const email = `${username.trim()}${AUTH_DOMAIN}`;
 
     try {
       // Try to sign in first
@@ -46,7 +57,7 @@ export function LoginForm() {
 
     } catch (signInError: any) {
       // If user not found, try to create a new account
-      if (signInError.code === 'auth/user-not-found' || signInError.code === 'auth/invalid-credential') {
+      if (signInError.code === 'auth/user-not-found' || signInError.code === 'auth/invalid-credential' || signInError.code === 'auth/invalid-email') {
         try {
           const usersCollection = collection(firestore, 'users');
           const existingUsers = await getDocs(usersCollection);
@@ -88,15 +99,15 @@ export function LoginForm() {
     <div className="space-y-4">
         <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-            <Label htmlFor="email">{t('login.usernameLabel')}</Label>
+            <Label htmlFor="username">{t('login.usernameLabel')}</Label>
             <Input 
-            id="email" 
-            name="email" 
-            type="email"
-            placeholder="admin@example.com"
+            id="username" 
+            name="username" 
+            type="text"
+            placeholder="admin"
             required 
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
             />
         </div>
         <div className="space-y-2">

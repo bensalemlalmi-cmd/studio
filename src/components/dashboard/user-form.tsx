@@ -13,9 +13,9 @@ import { DialogFooter } from '@/components/ui/dialog';
 import { useFirestore, updateDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Label } from '../ui/label';
 
 const userFormSchema = z.object({
-  email: z.string().email(),
   role: z.string().min(1, 'Role is required'),
   warehouse: z.string().optional(),
 }).refine(data => {
@@ -38,7 +38,6 @@ export function UserForm({ stores, user, onFinished }: { stores: Store[], user: 
     const form = useForm<UserFormValues>({
         resolver: zodResolver(userFormSchema),
         defaultValues: {
-            email: user.email || '',
             role: user.role || 'Employé',
             warehouse: user.warehouse || '',
         },
@@ -65,19 +64,10 @@ export function UserForm({ stores, user, onFinished }: { stores: Store[], user: 
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Email</FormLabel>
-                            <FormControl>
-                                <Input {...field} readOnly disabled />
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
+                <div className="space-y-2">
+                    <Label>{t('adminDashboard.username')}</Label>
+                    <Input value={user.email.split('@')[0]} readOnly disabled />
+                </div>
                 
                 <FormField
                     control={form.control}

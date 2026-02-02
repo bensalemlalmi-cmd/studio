@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore } from '@/firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
-import { doc, setDoc, getDocs, collection, query, where, limit } from 'firebase/firestore';
+import { doc, setDoc, getDocs, collection, query, where, limit, getDoc } from 'firebase/firestore';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { LogIn } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
+import { createSessionAction } from '@/app/actions';
+import type { User } from '@/lib/types';
 
 // This is the fixed domain that will be appended to usernames.
 const AUTH_DOMAIN = '@inventory.system';
@@ -54,31 +56,57 @@ export function LoginForm() {
     const email = `${username.trim()}${AUTH_DOMAIN}`;
 
     try {
-      await signInWithEmailAndPassword(auth, email, password);
-      toast({
-        title: 'Connexion réussie',
-        description: `Bienvenue!`,
-      });
-      router.push('/');
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const firebaseUser = userCredential.user;
+
+      const userDocRef = doc(firestore, 'users', firebaseUser.uid);
+      const userDocSnap = await getDoc(userDocRef);
+
+      if (userDocSnap.exists()) {
+        const userData = userDocSnap.data() as Omit<User, 'id'>;
+        const sessionUser: User = {
+          id: firebaseUser.uid,
+          ...userData,
+        };
+        await createSessionAction(sessionUser);
+
+        toast({
+          title: 'Connexion réussie',
+          description: `Bienvenue!`,
+        });
+        router.push('/');
+      } else {
+        setError("Profil utilisateur introuvable dans la base de données.");
+      }
 
     } catch (signInError: any) {
-      if (signInError.code === 'auth/invalid-credential') {
+      if (signInError.code === 'auth/invalid-credential' || signInError.code === 'auth/user-not-found') {
         try {
           // Check if an Admin user already exists.
           const usersCollection = collection(firestore, 'users');
           const adminQuery = query(usersCollection, where('role', '==', 'Admin'), limit(1));
           const adminSnapshot = await getDocs(adminQuery);
           
-          // If no admin exists, we can try to create one.
           if (adminSnapshot.empty) {
             const userCredential = await createUserWithEmailAndPassword(auth, email, password);
             const user = userCredential.user;
-
-            await setDoc(doc(firestore, 'users', user.uid), {
-              email: user.email,
+            
+            const newAdminData: Omit<User, 'id'> = {
+              email: user.email!,
               role: 'Admin',
-              warehouse: ''
-            });
+              warehouse: '',
+            };
+
+            await setDoc(doc(firestore, 'users', user.uid), newAdminData);
+
+            const sessionUser: User = {
+              id: user.uid,
+              email: newAdminData.email,
+              role: newAdminData.role,
+              warehouse: newAdminData.warehouse,
+            };
+
+            await createSessionAction(sessionUser);
 
             toast({
               title: 'Compte Admin Créé',
@@ -86,21 +114,16 @@ export function LoginForm() {
             });
             router.push('/');
           } else {
-            // An admin exists, so this was just a wrong password.
             setError(t('login.invalidCredentials'));
           }
         } catch (signUpError: any) {
            if (signUpError.code === 'auth/email-already-in-use') {
-              // This means an Auth user exists but their Firestore doc might be missing or wrong.
-              // For the user, it's just invalid credentials.
               setError(t('login.invalidCredentials'));
            } else {
-              // Handle other sign-up errors, though weak-password should be caught earlier.
               setError(signUpError.message);
            }
         }
       } else {
-        // Handle other sign-in errors (auth/too-many-requests, etc.)
          setError(t('login.invalidCredentials'));
       }
     } finally {

@@ -18,8 +18,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Building, MoreHorizontal, PlusCircle, Trash2, ArrowRight, Package, DollarSign } from 'lucide-react';
 import { UserForm } from './user-form';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 function AdminDashboardSkeleton() {
@@ -100,6 +100,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     
     const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | undefined>(undefined);
+    const [addStoreDialogOpen, setAddStoreDialogOpen] = useState(false);
     
     const addStoreFormRef = useRef<HTMLFormElement>(null);
 
@@ -107,10 +108,75 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
         return inventory.filter(item => item.warehouse === storeName);
     }
     
-    // Actions are not implemented with firebase yet.
-    const handleAddStore = () => toast({ title: 'Not implemented' });
-    const handleDeleteStore = async (id: string) => toast({ title: 'Not implemented' });
-    const handleDeleteUser = async (id: string) => toast({ title: 'Not implemented' });
+    const handleAddStore = (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (!firestore) return;
+
+        const formData = new FormData(e.currentTarget);
+        const storeName = formData.get('store_name') as string;
+
+        if (!storeName || !storeName.trim()) {
+            toast({
+                variant: 'destructive',
+                title: t('adminDashboard.error'),
+                description: "Warehouse name cannot be empty.",
+            });
+            return;
+        }
+
+        const storesCollection = collection(firestore, 'stores');
+        addDocumentNonBlocking(storesCollection, { storeName: storeName.trim() });
+        
+        toast({
+            title: t('adminDashboard.success'),
+            description: `Creation for warehouse "${storeName.trim()}" initiated.`,
+        });
+
+        addStoreFormRef.current?.reset();
+        setAddStoreDialogOpen(false);
+    };
+
+    const handleDeleteStore = async (store: Store) => {
+        if (!firestore) return;
+        const storeInventory = inventory.filter(item => item.warehouse === store.storeName);
+
+        if (storeInventory.length > 0) {
+            toast({
+                variant: 'destructive',
+                title: t('adminDashboard.error'),
+                description: `Cannot delete "${store.storeName}" because it contains inventory items.`,
+            });
+            return;
+        }
+
+        const storeRef = doc(firestore, 'stores', store.id);
+        deleteDocumentNonBlocking(storeRef);
+        toast({
+            title: t('adminDashboard.success'),
+            description: `Deletion for warehouse "${store.storeName}" initiated.`,
+        });
+    };
+
+    const handleDeleteUser = async (userId: string) => {
+        if (!firestore) return;
+        
+        if (sessionUser.id === userId) {
+            toast({
+                variant: 'destructive',
+                title: t('adminDashboard.error'),
+                description: "You cannot delete your own account.",
+            });
+            return;
+        }
+
+        const userRef = doc(firestore, 'users', userId);
+        deleteDocumentNonBlocking(userRef);
+
+        toast({
+            title: t('adminDashboard.success'),
+            description: "User deletion initiated.",
+        });
+    };
     
     const handleEditUserFinished = useCallback(() => {
         setEditUserDialogOpen(false);
@@ -144,7 +210,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                         <CardHeader>
                             <CardTitle className="flex items-center justify-between">
                                 {t('adminDashboard.manageWarehouses')}
-                                <Dialog>
+                                <Dialog open={addStoreDialogOpen} onOpenChange={setAddStoreDialogOpen}>
                                     <DialogTrigger asChild>
                                         <Button><PlusCircle className="mr-2 h-4 w-4" />{t('adminDashboard.addNewWarehouse')}</Button>
                                     </DialogTrigger>
@@ -152,11 +218,11 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                                         <DialogHeader>
                                             <DialogTitle>{t('adminDashboard.addNewWarehouse')}</DialogTitle>
                                         </DialogHeader>
-                                        <form ref={addStoreFormRef} onSubmit={(e) => { e.preventDefault(); handleAddStore(); }}>
+                                        <form ref={addStoreFormRef} onSubmit={handleAddStore}>
                                             <div className="space-y-4 py-4">
                                                 <div className="space-y-2">
                                                     <label htmlFor="store_name">{t('adminDashboard.warehouseName')}</label>
-                                                    <Input id="store_name" name="store_name" placeholder={t('adminDashboard.warehouseNamePlaceholder')} />
+                                                    <Input id="store_name" name="store_name" placeholder={t('adminDashboard.warehouseNamePlaceholder')} required />
                                                 </div>
                                             </div>
                                             <DialogFooter>
@@ -220,7 +286,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                                                     </AlertDialogHeader>
                                                     <AlertDialogFooter>
                                                         <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
-                                                        <AlertDialogAction onClick={() => handleDeleteStore(store.id)} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
+                                                        <AlertDialogAction onClick={() => handleDeleteStore(store)} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
                                                     </AlertDialogFooter>
                                                 </AlertDialogContent>
                                             </AlertDialog>
@@ -246,7 +312,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                                             </span>
                                         </TooltipTrigger>
                                         <TooltipContent>
-                                            <p>Adding users from the admin panel is not supported.</p>
+                                            <p>User registration should be handled via a sign-up page.</p>
                                         </TooltipContent>
                                     </Tooltip>
                                 </TooltipProvider>

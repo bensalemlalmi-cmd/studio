@@ -18,7 +18,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Building, MoreHorizontal, PlusCircle, Trash2, ArrowRight, Package, DollarSign } from 'lucide-react';
 import { UserForm } from './user-form';
-import { useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, useUser } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
@@ -85,16 +85,17 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     const { toast } = useToast();
     const router = useRouter();
     const firestore = useFirestore();
+    const { user: firebaseUser, isUserLoading: isAuthLoading } = useUser();
 
-    const storesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'stores') : null, [firestore]);
+    const storesQuery = useMemoFirebase(() => (firestore && firebaseUser) ? collection(firestore, 'stores') : null, [firestore, firebaseUser]);
     const { data: storesData, isLoading: isLoadingStores } = useCollection<Store>(storesQuery);
     const stores = storesData || [];
 
-    const usersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'users') : null, [firestore]);
+    const usersQuery = useMemoFirebase(() => (firestore && firebaseUser) ? collection(firestore, 'users') : null, [firestore, firebaseUser]);
     const { data: usersData, isLoading: isLoadingUsers } = useCollection<User>(usersQuery);
     const users = (usersData as User[]) || [];
 
-    const inventoryQuery = useMemoFirebase(() => firestore ? collection(firestore, 'inventoryItems') : null, [firestore]);
+    const inventoryQuery = useMemoFirebase(() => (firestore && firebaseUser) ? collection(firestore, 'inventoryItems') : null, [firestore, firebaseUser]);
     const { data: inventoryData, isLoading: isLoadingInventory } = useCollection<InventoryItem>(inventoryQuery);
     const inventory = inventoryData || [];
     
@@ -183,7 +184,9 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
         setSelectedUser(undefined);
     }, []);
 
-    if (isLoadingStores || isLoadingUsers || isLoadingInventory) {
+    const isLoading = isAuthLoading || isLoadingStores || isLoadingUsers || isLoadingInventory;
+
+    if (isLoading) {
         return <AdminDashboardSkeleton />;
     }
 

@@ -1,4 +1,3 @@
-
 'use server';
 
 import { redirect } from 'next/navigation';
@@ -81,6 +80,40 @@ export async function editCategoryAction(prevState: any, formData: FormData): Pr
     }
 }
 
+export async function importItemsAction(
+  items: Omit<InventoryItem, 'id' | 'entryDate' | 'warehouse'>[],
+  warehouseName: string
+): Promise<{ success: boolean; message: string }> {
+  try {
+    const batch = adminDb.batch();
+    const itemsRef = adminDb.collection('inventoryItems');
+    const warehouseSlug = warehouseName.toLowerCase().replace(/ /g, '-');
+
+    items.forEach(item => {
+      const docRef = itemsRef.doc(); // Auto-generate ID
+      const newItemData = {
+        ...item,
+        warehouse: warehouseName,
+        entryDate: new Date().toISOString(),
+      };
+      batch.set(docRef, newItemData);
+    });
+
+    await batch.commit();
+
+    revalidatePath(`/warehouse/${warehouseSlug}`);
+    return {
+      success: true,
+      message: `${items.length} items imported successfully.`,
+    };
+  } catch (e) {
+    console.error('Import failed:', e);
+    return {
+      success: false,
+      message: 'An error occurred during the import process. Please check the server logs.',
+    };
+  }
+}
+
 // NOTE: Other actions might exist here in a full implementation, 
 // but are omitted for this specific fix.
-

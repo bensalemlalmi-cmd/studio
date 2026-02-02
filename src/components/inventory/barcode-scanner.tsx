@@ -31,21 +31,34 @@ export function BarcodeScanner({ onScan, children }: BarcodeScannerProps) {
         return;
       }
 
+      let stream: MediaStream | null = null;
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        setHasCameraPermission(true);
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
+        // First, try for the environment camera (rear camera)
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      } catch (e) {
+        console.warn("Could not get environment camera, falling back to default");
+        try {
+            // If that fails, try for any camera
+            stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        } catch (error) {
+            // If both fail, show an error
+            console.error('Error accessing camera:', error);
+            setHasCameraPermission(false);
+            toast({
+              variant: 'destructive',
+              title: t('barcodeScanner.cameraErrorTitle'),
+              description: t('barcodeScanner.cameraErrorDesc'),
+            });
+            return;
         }
-      } catch (error) {
-        console.error('Error accessing camera:', error);
-        setHasCameraPermission(false);
-        toast({
-          variant: 'destructive',
-          title: t('barcodeScanner.cameraErrorTitle'),
-          description: t('barcodeScanner.cameraErrorDesc'),
-        });
+      }
+
+      if (stream) {
+          setHasCameraPermission(true);
+          streamRef.current = stream;
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+          }
       }
     };
 

@@ -2,16 +2,15 @@
 
 import { useState } from 'react';
 import { useAuth, useFirestore } from '@/firebase';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously } from 'firebase/auth';
-import { doc, setDoc, getDocs, collection, query, limit } from 'firebase/firestore';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc, setDoc, getDocs, collection } from 'firebase/firestore';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
-import { LogIn, User as UserIcon } from 'lucide-react';
+import { LogIn } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
-import { Separator } from '../ui/separator';
 
 export function LoginForm() {
   const { t } = useLanguage();
@@ -85,46 +84,6 @@ export function LoginForm() {
     }
   };
 
-  const handleGuestLogin = async () => {
-    setLoading(true);
-    setError(null);
-     if (!auth || !firestore) {
-      setError("Firebase not initialized. Please try again later.");
-      setLoading(false);
-      return;
-    }
-
-    try {
-        const storesQuery = query(collection(firestore, 'stores'), limit(1));
-        const storesSnapshot = await getDocs(storesQuery);
-
-        if (storesSnapshot.empty) {
-            throw new Error("Aucun entrepôt trouvé. Un administrateur doit d'abord créer un entrepôt.");
-        }
-        const defaultWarehouse = storesSnapshot.docs[0].data().storeName;
-
-        const userCredential = await signInAnonymously(auth);
-        const user = userCredential.user;
-        
-        await setDoc(doc(firestore, 'users', user.uid), {
-            email: `guest_${user.uid.slice(0, 8)}@example.com`,
-            role: 'Employé',
-            warehouse: defaultWarehouse
-        });
-
-        toast({
-            title: 'Connexion réussie',
-            description: `Bienvenue en tant qu'invité !`,
-        });
-        window.location.assign('/');
-
-    } catch (error: any) {
-        setError(error.message);
-    } finally {
-        setLoading(false);
-    }
-  };
-
   return (
     <div className="space-y-4">
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -162,20 +121,6 @@ export function LoginForm() {
             {loading ? t('login.signingInButton') : t('login.signInButton')}
         </Button>
         </form>
-        <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-                <Separator />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">
-                Ou
-                </span>
-            </div>
-        </div>
-        <Button variant="outline" className="w-full" onClick={handleGuestLogin} disabled={loading}>
-            <UserIcon className="mr-2 h-4 w-4" />
-            Entrer en tant qu'invité
-        </Button>
     </div>
   );
 }

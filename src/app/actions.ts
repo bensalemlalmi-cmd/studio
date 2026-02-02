@@ -5,7 +5,6 @@ import { createSession, deleteSession } from '@/lib/auth';
 import { getUser, addStore, deleteStore, addUser, deleteUser, editUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate, addSupplier, deleteSupplier, savePurchaseOrder, getConsumptionReport, getStoreByName, addUnit, deleteUnit, addMultipleInventoryItems, updateDeliveryNote, createCancellationNote, saveInventoryCount, receivePurchaseOrder } from '@/lib/data';
 import { z } from 'zod';
 import { generateItemDescription } from '@/ai/flows/generate-item-description';
-import { revalidatePath } from 'next/cache';
 import type { DeliveryNoteItem, PurchaseOrderItem, Report, InventoryItem, User, DeliveryNote, PurchaseOrder, CancellationNote, InventoryCountReport, CountedItemForReport } from '@/lib/types';
 
 const loginSchema = z.object({
@@ -65,8 +64,6 @@ export async function generateDescriptionAction(itemName: string, category: stri
 export async function addItemAction(data: any) {
     try {
         await addInventoryItem(data);
-        revalidatePath(`/warehouse/${data.warehouse.toLowerCase().replace(/ /g, '-')}`);
-        revalidatePath(`/warehouse/${data.warehouse.toLowerCase().replace(/ /g, '-')}/statistics`);
         return { success: true, message: 'Item added successfully!' };
     } catch(e) {
         return { success: false, message: 'Failed to add item.' };
@@ -99,8 +96,6 @@ export async function importItemsAction(items: any[], warehouseName: string) {
     
     try {
         await addMultipleInventoryItems(validatedItems, warehouseName);
-        revalidatePath(`/warehouse/${warehouseName.toLowerCase().replace(/ /g, '-')}`);
-        revalidatePath(`/warehouse/${warehouseName.toLowerCase().replace(/ /g, '-')}/statistics`);
         return { success: true, message: `${validatedItems.length} articles ont été ajoutés avec succès.` };
     } catch (e) {
         return { success: false, message: 'Failed to import items.' };
@@ -111,8 +106,6 @@ export async function importItemsAction(items: any[], warehouseName: string) {
 export async function editItemAction(id: number, data: Partial<InventoryItem> & { new_stock_price?: number }) {
     try {
         await updateInventoryItem(id, data);
-        revalidatePath(`/warehouse/${data.warehouse.toLowerCase().replace(/ /g, '-')}`);
-        revalidatePath(`/warehouse/${data.warehouse.toLowerCase().replace(/ /g, '-')}/statistics`);
         return { success: true, message: 'Item updated successfully!' };
     } catch(e) {
         return { success: false, message: 'Failed to update item.' };
@@ -122,8 +115,6 @@ export async function editItemAction(id: number, data: Partial<InventoryItem> & 
 export async function deleteItemAction(id: number, warehouseName: string) {
     try {
         await deleteInventoryItem(id);
-        revalidatePath(`/warehouse/${warehouseName.toLowerCase().replace(/ /g, '-')}`);
-        revalidatePath(`/warehouse/${warehouseName.toLowerCase().replace(/ /g, '-')}/statistics`);
         return { success: true, message: 'Item deleted successfully!' };
     } catch(e) {
         return { success: false, message: 'Failed to delete item.' };
@@ -150,8 +141,6 @@ export async function addBeneficiaryAction(prevState: any, formData: FormData) {
   
   try {
     await addBeneficiary(validatedFields.data.name);
-    revalidatePath(`/warehouse/${validatedFields.data.warehouseId}/delivery-note`, 'page');
-    revalidatePath(`/warehouse/${validatedFields.data.warehouseId}/reports`, 'page');
     return { success: true, message: 'Beneficiary added successfully!' };
   } catch (error) {
     return { success: false, message: 'Failed to add beneficiary.' };
@@ -161,8 +150,6 @@ export async function addBeneficiaryAction(prevState: any, formData: FormData) {
 export async function deleteBeneficiaryAction(beneficiaryId: number, warehouseId: string) {
     try {
         await deleteBeneficiary(beneficiaryId);
-        revalidatePath(`/warehouse/${warehouseId}/delivery-note`, 'page');
-        revalidatePath(`/warehouse/${warehouseId}/reports`, 'page');
         return { success: true, message: 'Beneficiary deleted successfully!' };
     } catch (e) {
         return { success: false, message: 'Failed to delete beneficiary.' };
@@ -189,7 +176,6 @@ export async function addSupplierAction(prevState: any, formData: FormData) {
   
   try {
     await addSupplier(validatedFields.data.name);
-    revalidatePath(`/warehouse/${validatedFields.data.warehouseId}/purchase-order`, 'page');
     return { success: true, message: 'Supplier added successfully!' };
   } catch (error) {
     return { success: false, message: 'Failed to add supplier.' };
@@ -199,7 +185,6 @@ export async function addSupplierAction(prevState: any, formData: FormData) {
 export async function deleteSupplierAction(supplierId: number, warehouseId: string) {
     try {
         await deleteSupplier(supplierId);
-        revalidatePath(`/warehouse/${warehouseId}/purchase-order`, 'page');
         return { success: true, message: 'Supplier deleted successfully!' };
     } catch (e) {
         return { success: false, message: 'Failed to delete supplier.' };
@@ -225,7 +210,6 @@ export async function addStoreAction(prevState: any, formData: FormData) {
 
   try {
     await addStore(validatedFields.data.store_name);
-    revalidatePath('/');
     return { success: true, message: 'Warehouse added successfully!' };
   } catch (error) {
     return { success: false, message: 'Failed to add warehouse.' };
@@ -235,7 +219,6 @@ export async function addStoreAction(prevState: any, formData: FormData) {
 export async function deleteStoreAction(storeId: number) {
     try {
         await deleteStore(storeId);
-        revalidatePath('/');
         return { success: true, message: 'Warehouse deleted successfully!' };
     } catch (e) {
         return { success: false, message: 'Failed to delete warehouse.' };
@@ -271,7 +254,6 @@ export async function addUserAction(prevState: any, formData: FormData) {
 
   try {
     await addUser(validatedFields.data);
-    revalidatePath('/');
     return { success: true, message: 'User added successfully!' };
   } catch (error) {
     return { success: false, message: 'Failed to add user.' };
@@ -313,7 +295,6 @@ export async function editUserAction(prevState: any, formData: FormData) {
       delete dataToUpdate.password;
     }
     await editUser(userId, dataToUpdate);
-    revalidatePath('/');
     return { success: true, message: 'User updated successfully!' };
   } catch (error) {
     return { success: false, message: 'Failed to update user.' };
@@ -324,7 +305,6 @@ export async function editUserAction(prevState: any, formData: FormData) {
 export async function deleteUserAction(userId: number) {
      try {
         await deleteUser(userId);
-        revalidatePath('/');
         return { success: true, message: 'User deleted successfully!' };
     } catch (e) {
         return { success: false, message: 'Failed to delete user.' };
@@ -353,9 +333,6 @@ export async function addVehicleAction(prevState: any, formData: FormData) {
   
   try {
     await addVehicle({ registrationNumber: validatedFields.data.registrationNumber, type: validatedFields.data.type });
-    revalidatePath(`/warehouse/${validatedFields.data.warehouseId}`, 'page');
-    revalidatePath(`/warehouse/${validatedFields.data.warehouseId}/delivery-note`, 'page');
-    revalidatePath(`/warehouse/${validatedFields.data.warehouseId}/history`, 'page');
     return { success: true, message: 'Vehicle added successfully!' };
   } catch (error) {
     return { success: false, message: 'Failed to add vehicle.' };
@@ -365,11 +342,6 @@ export async function addVehicleAction(prevState: any, formData: FormData) {
 export async function deleteVehicleAction(vehicleId: number, warehouseId: string) {
     try {
         const result = await deleteVehicle(vehicleId);
-        if (result.success) {
-            revalidatePath(`/warehouse/${warehouseId}`, 'page');
-            revalidatePath(`/warehouse/${warehouseId}/delivery-note`, 'page');
-            revalidatePath(`/warehouse/${warehouseId}/history`, 'page');
-        }
         return result;
     } catch (e) {
         return { success: false, message: 'Failed to delete vehicle.' };
@@ -396,8 +368,6 @@ export async function addUnitAction(prevState: any, formData: FormData) {
   
   try {
     await addUnit(validatedFields.data.name);
-    revalidatePath(`/warehouse/${validatedFields.data.warehouseId}`, 'page');
-    revalidatePath(`/warehouse/${validatedFields.data.warehouseId}/purchase-order`, 'page');
     return { success: true, message: 'Unit added successfully!' };
   } catch (error) {
     return { success: false, message: 'Failed to add unit.' };
@@ -407,10 +377,6 @@ export async function addUnitAction(prevState: any, formData: FormData) {
 export async function deleteUnitAction(unitId: number, warehouseId: string) {
     try {
         const result = await deleteUnit(unitId);
-         if (result.success) {
-            revalidatePath(`/warehouse/${warehouseId}`, 'page');
-            revalidatePath(`/warehouse/${warehouseId}/purchase-order`, 'page');
-        }
         return result;
     } catch (e) {
         return { success: false, message: 'Failed to delete unit.' };
@@ -422,10 +388,6 @@ export async function deleteUnitAction(unitId: number, warehouseId: string) {
 export async function saveDeliveryNoteAction(data: Omit<DeliveryNote, 'id' | 'status'>): Promise<{success: boolean, message: string, note?: DeliveryNote}> {
     try {
         const savedNote = await saveDeliveryNote(data);
-        revalidatePath(`/warehouse/${data.warehouseId}/search-delivery-notes`, 'page');
-        revalidatePath(`/warehouse/${data.warehouseId}`, 'page');
-        revalidatePath(`/warehouse/${data.warehouseId}/history`, 'page');
-        revalidatePath(`/warehouse/${data.warehouseId}/statistics`, 'page');
         return { success: true, message: 'Bon de sortie enregistré avec succès !', note: savedNote };
     } catch (e: any) {
         return { success: false, message: e.message || 'Failed to save delivery note.' };
@@ -436,10 +398,6 @@ export async function editDeliveryNoteAction(data: { noteId: string } & Omit<Del
     try {
         const {noteId, ...updateData} = data;
         const updatedNote = await updateDeliveryNote(noteId, updateData);
-        revalidatePath(`/warehouse/${data.warehouseId}/search-delivery-notes`, 'page');
-        revalidatePath(`/warehouse/${data.warehouseId}`, 'page');
-        revalidatePath(`/warehouse/${data.warehouseId}/history`, 'page');
-        revalidatePath(`/warehouse/${data.warehouseId}/statistics`, 'page');
         return { success: true, message: 'Bon de sortie modifié avec succès !', note: updatedNote };
     } catch (e: any) {
         return { success: false, message: e.message || 'Échec de la modification du bon de sortie.' };
@@ -456,10 +414,6 @@ export async function createCancellationNoteAction(noteId: string, warehouseId: 
         const result = await createCancellationNote(noteId, reason, itemsToReturn);
         
         if (result.success) {
-            revalidatePath(`/warehouse/${warehouseId}/search-delivery-notes`, 'page');
-            revalidatePath(`/warehouse/${warehouseId}`, 'page');
-            revalidatePath(`/warehouse/${warehouseId}/history`, 'page');
-            revalidatePath(`/warehouse/${warehouseId}/statistics`, 'page');
             return { success: true, message: result.message!, cancellationNote: result.cancellationNote };
         }
         return { success: false, message: result.message || 'Échec de la création du bon d\'annulation.'};
@@ -483,10 +437,6 @@ export async function receivePurchaseOrderAction(orderId: string, warehouseId: s
     try {
         const result = await receivePurchaseOrder(orderId);
         if (result.success) {
-            revalidatePath(`/warehouse/${warehouseId}/search-purchase-orders`);
-            revalidatePath(`/warehouse/${warehouseId}`);
-            revalidatePath(`/warehouse/${warehouseId}/statistics`);
-            revalidatePath(`/warehouse/${warehouseId}/history`);
             return { success: true, message: result.message! };
         }
         return { success: false, message: result.message! };
@@ -569,11 +519,6 @@ export async function saveInventoryCountAction(itemsToUpdate: CountedItemForRepo
             }
         }
         
-        const warehouseSlug = warehouseName.toLowerCase().replace(/ /g, '-');
-        revalidatePath(`/warehouse/${warehouseSlug}`);
-        revalidatePath(`/warehouse/${warehouseSlug}/inventory-count`);
-        revalidatePath(`/warehouse/${warehouseSlug}/history`);
-
         const totalDifferenceValue = itemsToUpdate.reduce((sum, item) => sum + (item.difference * item.pmp), 0);
 
         const report: InventoryCountReport = {

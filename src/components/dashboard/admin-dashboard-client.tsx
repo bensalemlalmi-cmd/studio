@@ -1,11 +1,12 @@
 'use client';
 
 import { useState, useActionState, useEffect, useRef, useCallback } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import type { Store, User, InventoryItem } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { useToast } from '@/hooks/use-toast';
 import { addStoreAction, deleteStoreAction, deleteUserAction } from '@/app/actions';
-import Link from 'next/link';
 
 import { UserNav } from '@/components/dashboard/user-nav';
 import { LanguageSwitcher } from '../language-switcher';
@@ -85,6 +86,7 @@ interface AdminDashboardClientProps {
 export function AdminDashboardClient({ sessionUser, stores, users, inventory }: AdminDashboardClientProps) {
     const { t } = useLanguage();
     const { toast } = useToast();
+    const router = useRouter();
     const [addStoreDialogOpen, setAddStoreDialogOpen] = useState(false);
     const [addUserDialogOpen, setAddUserDialogOpen] = useState(false);
     const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
@@ -107,15 +109,17 @@ export function AdminDashboardClient({ sessionUser, stores, users, inventory }: 
             toast({ title: t('adminDashboard.success'), description: addStoreState.message });
             setAddStoreDialogOpen(false);
             addStoreFormRef.current?.reset();
+            router.refresh();
         } else if (addStoreState?.message && !addStoreState.errors) {
             toast({ variant: 'destructive', title: t('adminDashboard.error'), description: addStoreState.message });
         }
-    }, [addStoreState, toast, t]);
+    }, [addStoreState, toast, t, router]);
 
     const handleDeleteStore = async (id: number) => {
         const result = await deleteStoreAction(id);
         if (result.success) {
             toast({ title: t('adminDashboard.success'), description: result.message });
+            router.refresh();
         } else {
             toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
         }
@@ -125,6 +129,7 @@ export function AdminDashboardClient({ sessionUser, stores, users, inventory }: 
         const result = await deleteUserAction(id);
         if (result.success) {
             toast({ title: t('adminDashboard.success'), description: result.message });
+            router.refresh();
         } else {
             toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
         }
@@ -132,12 +137,14 @@ export function AdminDashboardClient({ sessionUser, stores, users, inventory }: 
     
     const handleAddUserFinished = useCallback(() => {
         setAddUserDialogOpen(false);
-    }, []);
+        router.refresh();
+    }, [router]);
 
     const handleEditUserFinished = useCallback(() => {
         setEditUserDialogOpen(false);
         setSelectedUser(undefined);
-    }, []);
+        router.refresh();
+    }, [router]);
 
     if (!isClient) {
         return <AdminDashboardSkeleton />;
@@ -337,3 +344,5 @@ export function AdminDashboardClient({ sessionUser, stores, users, inventory }: 
         </div>
     );
 }
+
+    

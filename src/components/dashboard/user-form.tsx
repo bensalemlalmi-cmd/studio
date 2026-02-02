@@ -15,7 +15,7 @@ import { doc } from 'firebase/firestore';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 
 const userFormSchema = z.object({
-  username: z.string().min(1, 'Username is required'),
+  email: z.string().email(),
   role: z.string().min(1, 'Role is required'),
   warehouse: z.string().optional(),
 }).refine(data => {
@@ -38,7 +38,7 @@ export function UserForm({ stores, user, onFinished }: { stores: Store[], user: 
     const form = useForm<UserFormValues>({
         resolver: zodResolver(userFormSchema),
         defaultValues: {
-            username: user.username || '',
+            email: user.email || '',
             role: user.role || 'Employé',
             warehouse: user.warehouse || '',
         },
@@ -47,10 +47,11 @@ export function UserForm({ stores, user, onFinished }: { stores: Store[], user: 
     const selectedRole = form.watch('role');
 
     const onSubmit = (data: UserFormValues) => {
+        if (!firestore) return;
         const userRef = doc(firestore, 'users', user.id);
         
+        // Only role and warehouse can be updated. Email is read-only.
         const dataToUpdate = {
-            username: data.username,
             role: data.role,
             warehouse: data.role === 'Employé' ? data.warehouse : '',
         };
@@ -66,23 +67,17 @@ export function UserForm({ stores, user, onFinished }: { stores: Store[], user: 
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                 <FormField
                     control={form.control}
-                    name="username"
+                    name="email"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel>{t('login.usernameLabel')}</FormLabel>
+                            <FormLabel>Email</FormLabel>
                             <FormControl>
-                                <Input {...field} required />
+                                <Input {...field} readOnly disabled />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
                     )}
                 />
-                 
-                <div className="space-y-2">
-                    <FormLabel>{t('login.passwordLabel')}</FormLabel>
-                    <Input id="password" name="password" type="password" placeholder="********" disabled />
-                    <p className="text-sm text-muted-foreground">User passwords cannot be changed from this panel.</p>
-                </div>
                 
                 <FormField
                     control={form.control}

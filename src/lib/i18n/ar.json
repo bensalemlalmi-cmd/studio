@@ -3,13 +3,13 @@
   "login": {
     "title": "مدير المخزون DTP",
     "description": "أدخل بيانات الاعتماد الخاصة بك للوصول إلى حسابك",
-    "usernameLabel": "اسم المستخدم",
+    "usernameLabel": "البريد الإلكتروني",
     "usernamePlaceholder": "admin",
     "passwordLabel": "كلمة المرور",
     "signInButton": "تسجيل الدخول",
     "signingInButton": "جارٍ تسجيل الدخول...",
     "loginFailedTitle": "فشل تسجيل الدخول",
-    "invalidCredentials": "اسم المستخدم أو كلمة المرور غير صالحة"
+    "invalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صالحة"
   },
   "adminDashboard": {
     "title": "لوحة تحكم المسؤول",

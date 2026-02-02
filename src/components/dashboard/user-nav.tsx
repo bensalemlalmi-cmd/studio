@@ -15,16 +15,16 @@ import { logoutAction } from '@/app/actions';
 import { LogOut } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
 
-export function UserNav({ user }: { user: Omit<User, 'password'> }) {
+export function UserNav({ user }: { user: User }) {
   const { t } = useLanguage();
-  const initials = user.username.substring(0, 2).toUpperCase();
+  const initials = user.email.substring(0, 2).toUpperCase();
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="icon" className="overflow-hidden rounded-full">
           <Avatar>
-            <AvatarImage src={`https://avatar.vercel.sh/${user.username}.png`} alt={`@${user.username}`} />
+            <AvatarImage src={`https://avatar.vercel.sh/${user.email}.png`} alt={`@${user.email}`} />
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
         </Button>
@@ -32,7 +32,7 @@ export function UserNav({ user }: { user: Omit<User, 'password'> }) {
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>
           <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">{user.username}</p>
+            <p className="text-sm font-medium leading-none">{user.email}</p>
             <p className="text-xs leading-none text-muted-foreground">{user.role}</p>
           </div>
         </DropdownMenuLabel>

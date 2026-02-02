@@ -5,9 +5,10 @@
       "type": "object",
       "description": "Represents a user of the application.",
       "properties": {
-        "username": {
+        "email": {
           "type": "string",
-          "description": "The username of the user."
+          "description": "The email for the user, used for login.",
+          "format": "email"
         },
         "role": {
           "type": "string",
@@ -16,15 +17,10 @@
         "warehouse": {
           "type": "string",
           "description": "The warehouse the user is assigned to."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "The timestamp when the user was created.",
-          "format": "date-time"
         }
       },
       "required": [
-        "username",
+        "email",
         "role"
       ]
     },

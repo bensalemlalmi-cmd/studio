@@ -3,13 +3,13 @@
   "login": {
     "title": "Gestionnaire d'inventaire DTP",
     "description": "Entrez vos identifiants pour accéder à votre compte",
-    "usernameLabel": "Nom d'utilisateur",
+    "usernameLabel": "Email",
     "usernamePlaceholder": "admin",
     "passwordLabel": "Mot de passe",
     "signInButton": "Se connecter",
     "signingInButton": "Connexion...",
     "loginFailedTitle": "Échec de la connexion",
-    "invalidCredentials": "Nom d'utilisateur ou mot de passe invalide"
+    "invalidCredentials": "Email ou mot de passe invalide"
   },
   "adminDashboard": {
     "title": "Tableau de bord administrateur",

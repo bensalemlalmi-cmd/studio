@@ -326,7 +326,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                             <Table>
                                 <TableHeader>
                                     <TableRow>
-                                        <TableHead>Username</TableHead>
+                                        <TableHead>Email</TableHead>
                                         <TableHead>Role</TableHead>
                                         <TableHead>Warehouse</TableHead>
                                         <TableHead><span className="sr-only">Actions</span></TableHead>
@@ -335,7 +335,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                                 <TableBody>
                                     {users.map(user => (
                                         <TableRow key={user.id}>
-                                            <TableCell className="font-medium">{user.username}</TableCell>
+                                            <TableCell className="font-medium">{user.email}</TableCell>
                                             <TableCell>{user.role}</TableCell>
                                             <TableCell>{user.warehouse || 'N/A'}</TableCell>
                                             <TableCell className="text-right">
@@ -350,7 +350,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                                                             <AlertDialogContent>
                                                                 <AlertDialogHeader>
                                                                     <AlertDialogTitle>{t('adminDashboard.deleteUserTitle')}</AlertDialogTitle>
-                                                                    <AlertDialogDescription>{t('adminDashboard.deleteUserDesc')} <strong>{user.username}</strong>?</AlertDialogDescription>
+                                                                    <AlertDialogDescription>{t('adminDashboard.deleteUserDesc')} <strong>{user.email}</strong>?</AlertDialogDescription>
                                                                 </AlertDialogHeader>
                                                                 <AlertDialogFooter>
                                                                     <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>

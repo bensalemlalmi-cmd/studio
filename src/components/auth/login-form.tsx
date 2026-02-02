@@ -1,65 +1,102 @@
 'use client';
 
-import { useFormStatus } from 'react-dom';
-import { loginAction } from '@/app/actions';
+import { useState } from 'react';
+import { useAuth, useFirestore } from '@/firebase';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc, setDoc, getDocs, collection } from 'firebase/firestore';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { useActionState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { LogIn } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
 
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  const { t } = useLanguage();
-  return (
-    <Button type="submit" className="w-full" disabled={pending}>
-      {pending ? t('login.signingInButton') : t('login.signInButton')}
-      <LogIn className="ml-2 h-4 w-4" />
-    </Button>
-  );
-}
-
 export function LoginForm() {
-  const [state, formAction] = useActionState(loginAction, undefined);
-  const { toast } = useToast();
   const { t } = useLanguage();
+  const { toast } = useToast();
+  const auth = useAuth();
+  const firestore = useFirestore();
 
-  useEffect(() => {
-    // On success, redirect to the home page. The middleware will handle the rest.
-    if (state?.success) {
-        toast({
-            title: 'Connexion réussie',
-            description: `Bienvenue, ${state.user.username}!`,
-        });
-        // Use a full page navigation to ensure middleware runs correctly.
-        window.location.assign('/'); 
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+
+    if (!auth || !firestore) {
+      setError("Firebase not initialized. Please try again later.");
+      setLoading(false);
+      return;
     }
-    // On error, show a toast.
-    else if (state?.message) {
+
+    try {
+      // Try to sign in first
+      await signInWithEmailAndPassword(auth, email, password);
+      // onAuthStateChanged will handle the redirect via the middleware
       toast({
-        variant: 'destructive',
-        title: t('login.loginFailedTitle'),
-        description: state.message === 'Invalid username or password' ? t('login.invalidCredentials') : state.message,
+        title: 'Connexion réussie',
+        description: `Bienvenue!`,
       });
+      window.location.assign('/');
+
+    } catch (signInError: any) {
+      // If user not found, try to create a new account
+      if (signInError.code === 'auth/user-not-found' || signInError.code === 'auth/invalid-credential') {
+        try {
+          const usersCollection = collection(firestore, 'users');
+          const existingUsers = await getDocs(usersCollection);
+          
+          // Only create new user if there are no users yet (first admin)
+          if (existingUsers.empty) {
+            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+            const user = userCredential.user;
+
+            // Create user document in Firestore
+            await setDoc(doc(firestore, 'users', user.uid), {
+              email: user.email,
+              role: 'Admin',
+              warehouse: ''
+            });
+
+            toast({
+              title: 'Compte Admin Créé',
+              description: 'Votre compte administrateur a été créé avec succès.',
+            });
+            window.location.assign('/');
+          } else {
+            // If users exist, don't create a new one, just show invalid credentials error
+            setError(t('login.invalidCredentials'));
+          }
+        } catch (signUpError: any) {
+          setError(signUpError.message);
+        }
+      } else {
+        // Handle other sign-in errors (wrong password, etc.)
+         setError(t('login.invalidCredentials'));
+      }
+    } finally {
+      setLoading(false);
     }
-  }, [state, toast, t]);
+  };
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="username">{t('login.usernameLabel')}</Label>
+        <Label htmlFor="email">{t('login.usernameLabel')}</Label>
         <Input 
-          id="username" 
-          name="username" 
-          placeholder={t('login.usernamePlaceholder')}
+          id="email" 
+          name="email" 
+          type="email"
+          placeholder="admin@example.com"
           required 
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
         />
-        {state?.errors?.username && (
-          <p className="text-sm text-destructive">{state.errors.username.join(', ')}</p>
-        )}
       </div>
       <div className="space-y-2">
         <Label htmlFor="password">{t('login.passwordLabel')}</Label>
@@ -69,17 +106,19 @@ export function LoginForm() {
           type="password" 
           placeholder="••••••••" 
           required 
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
         />
-        {state?.errors?.password && (
-          <p className="text-sm text-destructive">{state.errors.password.join(', ')}</p>
-        )}
       </div>
-      {state?.message && !state?.errors && (
+      {error && (
          <Alert variant="destructive">
-           <AlertDescription>{state.message === 'Invalid username or password' ? t('login.invalidCredentials') : state.message}</AlertDescription>
+           <AlertDescription>{error}</AlertDescription>
          </Alert>
       )}
-      <SubmitButton />
+      <Button type="submit" className="w-full" disabled={loading}>
+        {loading ? t('login.signingInButton') : t('login.signInButton')}
+        <LogIn className="ml-2 h-4 w-4" />
+      </Button>
     </form>
   );
 }

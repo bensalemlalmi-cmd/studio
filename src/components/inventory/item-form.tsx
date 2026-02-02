@@ -446,7 +446,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                       </FormControl>
                     </PopoverTrigger>
                     <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                      <Command>
+                      <Command shouldFilter={false}>
                         <CommandInput 
                           placeholder={t('itemForm.searchCategory')} 
                           onValueChange={setCategorySearch}

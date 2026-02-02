@@ -9,7 +9,8 @@
     "signInButton": "Se connecter",
     "signingInButton": "Connexion...",
     "loginFailedTitle": "Échec de la connexion",
-    "invalidCredentials": "Nom d'utilisateur ou mot de passe invalide"
+    "invalidCredentials": "Nom d'utilisateur ou mot de passe invalide",
+    "weakPassword": "Le mot de passe doit contenir au moins 6 caractères."
   },
   "adminDashboard": {
     "title": "Tableau de bord administrateur",

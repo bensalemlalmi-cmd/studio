@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore } from '@/firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
-import { doc, setDoc, getDocs, collection } from 'firebase/firestore';
+import { doc, setDoc, getDocs, collection, query, where, limit } from 'firebase/firestore';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,7 @@ export function LoginForm() {
   const { toast } = useToast();
   const auth = useAuth();
   const firestore = useFirestore();
+  const router = useRouter();
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -43,31 +45,35 @@ export function LoginForm() {
         return;
     }
 
+    if (password.length < 6) {
+        setError(t('login.weakPassword'));
+        setLoading(false);
+        return;
+    }
+
     const email = `${username.trim()}${AUTH_DOMAIN}`;
 
     try {
-      // Try to sign in first
       await signInWithEmailAndPassword(auth, email, password);
-      // onAuthStateChanged will handle the redirect via the middleware
       toast({
         title: 'Connexion réussie',
         description: `Bienvenue!`,
       });
-      window.location.assign('/');
+      router.push('/');
 
     } catch (signInError: any) {
-      // If user not found, try to create a new account
-      if (signInError.code === 'auth/user-not-found' || signInError.code === 'auth/invalid-credential' || signInError.code === 'auth/invalid-email') {
+      if (signInError.code === 'auth/invalid-credential') {
         try {
+          // Check if an Admin user already exists.
           const usersCollection = collection(firestore, 'users');
-          const existingUsers = await getDocs(usersCollection);
+          const adminQuery = query(usersCollection, where('role', '==', 'Admin'), limit(1));
+          const adminSnapshot = await getDocs(adminQuery);
           
-          // Only create new user if there are no users yet (first admin)
-          if (existingUsers.empty) {
+          // If no admin exists, we can try to create one.
+          if (adminSnapshot.empty) {
             const userCredential = await createUserWithEmailAndPassword(auth, email, password);
             const user = userCredential.user;
 
-            // Create user document in Firestore
             await setDoc(doc(firestore, 'users', user.uid), {
               email: user.email,
               role: 'Admin',
@@ -78,16 +84,23 @@ export function LoginForm() {
               title: 'Compte Admin Créé',
               description: 'Votre compte administrateur a été créé avec succès.',
             });
-            window.location.assign('/');
+            router.push('/');
           } else {
-            // If users exist, don't create a new one, just show invalid credentials error
+            // An admin exists, so this was just a wrong password.
             setError(t('login.invalidCredentials'));
           }
         } catch (signUpError: any) {
-          setError(signUpError.message);
+           if (signUpError.code === 'auth/email-already-in-use') {
+              // This means an Auth user exists but their Firestore doc might be missing or wrong.
+              // For the user, it's just invalid credentials.
+              setError(t('login.invalidCredentials'));
+           } else {
+              // Handle other sign-up errors, though weak-password should be caught earlier.
+              setError(signUpError.message);
+           }
         }
       } else {
-        // Handle other sign-in errors (wrong password, etc.)
+        // Handle other sign-in errors (auth/too-many-requests, etc.)
          setError(t('login.invalidCredentials'));
       }
     } finally {

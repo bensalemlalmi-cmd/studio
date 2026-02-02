@@ -9,7 +9,8 @@
     "signInButton": "تسجيل الدخول",
     "signingInButton": "جارٍ تسجيل الدخول...",
     "loginFailedTitle": "فشل تسجيل الدخول",
-    "invalidCredentials": "اسم المستخدم أو كلمة المرور غير صالحة"
+    "invalidCredentials": "اسم المستخدم أو كلمة المرور غير صالحة",
+    "weakPassword": "يجب أن تتكون كلمة المرور من 6 أحرف على الأقل."
   },
   "adminDashboard": {
     "title": "لوحة تحكم المسؤول",

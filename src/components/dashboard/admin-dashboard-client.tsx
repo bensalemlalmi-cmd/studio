@@ -317,7 +317,7 @@ export function AdminDashboardClient({ sessionUser, stores, users, inventory }: 
                     <DialogHeader>
                         <DialogTitle>{t('adminDashboard.addNewUser')}</DialogTitle>
                     </DialogHeader>
-                    {isClient && <UserForm stores={stores} onFinished={handleAddUserFinished} />}
+                    {isClient && addUserDialogOpen && <UserForm stores={stores} onFinished={handleAddUserFinished} />}
                 </DialogContent>
             </Dialog>
              <Dialog open={editUserDialogOpen} onOpenChange={(isOpen) => {
@@ -331,7 +331,7 @@ export function AdminDashboardClient({ sessionUser, stores, users, inventory }: 
                         <DialogTitle>{t('adminDashboard.editUserTitle')}</DialogTitle>
                         <CardDescription>{t('adminDashboard.editUserDesc')}</CardDescription>
                     </DialogHeader>
-                    {isClient && selectedUser && <UserForm stores={stores} user={selectedUser} onFinished={handleEditUserFinished} />}
+                    {isClient && selectedUser && <UserForm key={selectedUser.id} stores={stores} user={selectedUser} onFinished={handleEditUserFinished} />}
                 </DialogContent>
             </Dialog>
         </div>

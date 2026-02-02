@@ -411,8 +411,24 @@ export async function addInventoryItem(item: Omit<InventoryItem, 'id' | 'entry_d
 export async function addMultipleInventoryItems(items: Omit<InventoryItem, 'id' | 'entry_date' | 'warehouse'>[], warehouseName: string): Promise<InventoryItem[]> {
     const newItems: InventoryItem[] = [];
     let currentMaxId = db.inventory.length > 0 ? Math.max(...db.inventory.map(i => i.id)) : 0;
+    let currentUnitMaxId = db.units.length > 0 ? Math.max(...db.units.map(u => u.id)) : 0;
+
+    const existingUnits = new Set(db.units.map(u => u.name.toLowerCase()));
 
     for (const item of items) {
+        // Handle new units
+        if (item.unit && !existingUnits.has(item.unit.toLowerCase())) {
+            currentUnitMaxId++;
+            const newUnit: Unit = {
+                id: currentUnitMaxId,
+                name: item.unit,
+            };
+            db.units.push(newUnit);
+            existingUnits.add(item.unit.toLowerCase()); // Add to set to avoid duplicates within the same import
+        }
+        
+        // Categories are created implicitly with the item, so no special handling is needed here.
+
         currentMaxId++;
         const newItem: InventoryItem = {
             ...item,

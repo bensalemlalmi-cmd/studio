@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -14,7 +15,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { addItemAction, editItemAction, generateDescriptionAction } from '@/app/actions';
 import type { InventoryItem, Unit } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { Sparkles, Camera, CheckCircle, Printer, ChevronsUpDown, Cog, PlusCircle, Check } from 'lucide-react';
+import { Sparkles, Camera, CheckCircle, Printer, Cog, PlusCircle, Plus } from 'lucide-react';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useLanguage } from '@/context/language-provider';
@@ -26,13 +27,11 @@ import {
     DialogTitle,
     DialogTrigger,
     DialogFooter,
+    DialogClose,
   } from '@/components/ui/dialog';
 import { BarcodeScanner } from './barcode-scanner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { PrintableBarcodeDialog } from './printable-barcode';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { cn } from '@/lib/utils';
 import { UnitManagementDialog } from './unit-management-dialog';
 
 const createItemSchema = (oldQty: number = 0) => z.object({
@@ -49,8 +48,6 @@ const createItemSchema = (oldQty: number = 0) => z.object({
   notes: z.string().optional(),
   image_path: z.string().optional(),
 }).refine(data => {
-    // This validation should only apply when increasing stock of an *existing* item.
-    // An existing item will have oldQty > 0.
     if (data.qty > oldQty && oldQty > 0 && (data.new_stock_price === undefined || data.new_stock_price <= 0)) {
         return false;
     }
@@ -62,6 +59,63 @@ const createItemSchema = (oldQty: number = 0) => z.object({
 
 
 type ItemFormValues = z.infer<ReturnType<typeof createItemSchema>>;
+
+function AddCategoryDialog({ onCategoryAdded, disabled }: { onCategoryAdded: (newCategory: string) => void, disabled?: boolean }) {
+    const { t } = useLanguage();
+    const [open, setOpen] = useState(false);
+    const [newCategoryName, setNewCategoryName] = useState("");
+    const inputRef = useRef<HTMLInputElement>(null);
+
+    const handleAdd = () => {
+        if (newCategoryName.trim()) {
+            onCategoryAdded(newCategoryName.trim());
+            setNewCategoryName("");
+            setOpen(false);
+        }
+    };
+    
+    useEffect(() => {
+        if (open) {
+            // setTimeout to allow dialog to render before focusing
+            setTimeout(() => {
+                inputRef.current?.focus();
+            }, 100);
+        }
+    }, [open]);
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+                <Button type="button" variant="outline" size="icon" className="shrink-0" disabled={disabled}>
+                    <Plus className="h-4 w-4" />
+                    <span className="sr-only">{t('itemForm.createCategory', { category: '' })}</span>
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>{t('itemForm.createCategory', { category: '' })}</DialogTitle>
+                    <DialogDescription>{t('itemForm.addDescription')}</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="new-category-name">{t('itemForm.categoryLabel')}</Label>
+                        <Input
+                            id="new-category-name"
+                            ref={inputRef}
+                            value={newCategoryName}
+                            onChange={(e) => setNewCategoryName(e.target.value)}
+                            placeholder={t('itemForm.categoryPlaceholder')}
+                            onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
+                        />
+                    </div>
+                </div>
+                <DialogFooter>
+                    <Button type="button" onClick={handleAdd}>{t('adminDashboard.add')}</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
 
 interface ItemFormProps {
   item?: InventoryItem;
@@ -115,8 +169,9 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const [justAddedItem, setJustAddedItem] = useState<InventoryItem | null>(null);
-  const [isCategoryPopoverOpen, setIsCategoryPopoverOpen] = useState(false);
-  const [categorySearch, setCategorySearch] = useState("");
+
+  const existingCategories = useMemo(() => Array.from(new Set(allItems.map(i => i.category))).sort(), [allItems]);
+  const [localCategories, setLocalCategories] = useState<string[]>(existingCategories);
 
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -146,19 +201,6 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
   const [imagePreview, setImagePreview] = useState<string | null>(item?.image_path || null);
   const [isAiLoading, setIsAiLoading] = useState(false);
 
-  const existingCategories = useMemo(() => {
-    const categories = new Set(allItems.map(item => item.category));
-    return Array.from(categories).sort();
-  }, [allItems]);
-
-  const filteredCategories = useMemo(() => {
-    if (categorySearch === "") return existingCategories;
-    return existingCategories.filter(c => c.toLowerCase().includes(categorySearch.toLowerCase()));
-  }, [categorySearch, existingCategories]);
-
-  const showCreateOption = categorySearch.length > 0 && !existingCategories.some(c => c.toLowerCase() === categorySearch.toLowerCase());
-
-
   useEffect(() => {
     if (!isStockAdditionMode && categoryValue) {
       const newRef = generateNextRef(categoryValue, allItems);
@@ -167,7 +209,6 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
   }, [categoryValue, isStockAdditionMode, allItems, form]);
 
   useEffect(() => {
-    // This effect runs only on the client, preventing hydration mismatch
     if (!activeItem && !form.getValues('barcode')) {
       form.setValue('barcode', `BC${Date.now().toString().slice(-8)}`);
     }
@@ -429,74 +470,38 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
               control={form.control}
               name="category"
               render={({ field }) => (
-                <FormItem className="flex flex-col">
+                <FormItem>
                   <FormLabel>{t('itemForm.categoryLabel')}</FormLabel>
-                   <Popover open={isCategoryPopoverOpen} onOpenChange={setIsCategoryPopoverOpen}>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant="outline"
-                          role="combobox"
-                          className={cn("w-full justify-between", !field.value && "text-muted-foreground")}
-                          disabled={isStockAdditionMode}
-                        >
-                          {field.value || t('itemForm.selectCategory')}
-                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                      <Command shouldFilter={false}>
-                        <CommandInput
-                          placeholder={t('itemForm.searchCategory')} 
-                          onValueChange={setCategorySearch}
-                          value={categorySearch}
+                    <div className="flex items-center gap-2">
+                        <Select onValueChange={field.onChange} value={field.value} disabled={isStockAdditionMode}>
+                            <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue placeholder={t('itemForm.selectCategory')} />
+                                </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                                {localCategories.map((category) => (
+                                    <SelectItem key={category} value={category}>
+                                        {category}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <AddCategoryDialog
+                            disabled={isStockAdditionMode}
+                            onCategoryAdded={(newCategory) => {
+                                if (!localCategories.includes(newCategory)) {
+                                    setLocalCategories(prev => [...prev, newCategory].sort());
+                                }
+                                form.setValue('category', newCategory, { shouldValidate: true });
+                            }}
                         />
-                        <CommandList>
-                          <CommandEmpty>{t('itemForm.noCategoryFound')}</CommandEmpty>
-                          <CommandGroup>
-                            {showCreateOption && (
-                               <CommandItem
-                                  key="create-new"
-                                  value={`__create__${categorySearch}`}
-                                  onSelect={() => {
-                                      field.onChange(categorySearch);
-                                      setIsCategoryPopoverOpen(false);
-                                      setCategorySearch('');
-                                  }}
-                                >
-                                  <PlusCircle className="mr-2 h-4 w-4" />
-                                  {t('itemForm.createCategory', { category: categorySearch })}
-                                </CommandItem>
-                            )}
-                            {filteredCategories.map((category) => (
-                              <CommandItem
-                                value={category}
-                                key={category}
-                                onSelect={() => {
-                                  field.onChange(category)
-                                  setIsCategoryPopoverOpen(false)
-                                  setCategorySearch('');
-                                }}
-                              >
-                                <Check
-                                  className={cn(
-                                    "mr-2 h-4 w-4",
-                                    category === field.value ? "opacity-100" : "opacity-0"
-                                  )}
-                                />
-                                {category}
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
+                    </div>
                   <FormMessage />
                 </FormItem>
               )}
             />
+
 
             <div className="grid grid-cols-2 gap-4">
                 <FormField
@@ -716,7 +721,6 @@ export function ItemFormDialog({ children, item, warehouseName, warehouseId, use
     return (
         <Dialog open={open} onOpenChange={(isOpen) => {
             if (!isOpen) {
-                // Refresh when dialog is closed, regardless of how it was closed
                 router.refresh();
             }
             setOpen(isOpen);
@@ -744,5 +748,3 @@ export function ItemFormDialog({ children, item, warehouseName, warehouseId, use
         </Dialog>
     )
 }
-
-    

@@ -13,7 +13,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { addItemAction, editItemAction, generateDescriptionAction } from '@/app/actions';
 import type { InventoryItem, Unit } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { Sparkles, Camera, CheckCircle, Printer, ChevronsUpDown, Cog } from 'lucide-react';
+import { Sparkles, Camera, CheckCircle, Printer, ChevronsUpDown, Cog, Check } from 'lucide-react';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useLanguage } from '@/context/language-provider';

@@ -10,18 +10,30 @@ import { useLanguage } from '@/context/language-provider';
 import React from 'react';
 import type { Unit, InventoryItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
 
 interface DashboardSidebarProps {
   warehouseName: string;
+  warehouseId: string;
   userRole: 'Admin' | 'Employé';
-  units: Unit[];
-  allItems: InventoryItem[];
 }
 
-export function DashboardSidebar({ warehouseName, userRole, units, allItems }: DashboardSidebarProps) {
+export function DashboardSidebar({ warehouseName, warehouseId, userRole }: DashboardSidebarProps) {
   const { t } = useLanguage();
   const pathname = usePathname();
-  const warehouseId = warehouseName.toLowerCase().replace(/ /g, '-');
+  const firestore = useFirestore();
+
+  const unitsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'units') : null, [firestore]);
+  const { data: unitsData } = useCollection<Unit>(unitsQuery);
+  const units = unitsData || [];
+
+  const inventoryQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName));
+  }, [firestore, warehouseName]);
+  const { data: allItemsData } = useCollection<InventoryItem>(inventoryQuery);
+  const allItems = allItemsData || [];
 
   const warehouseUrl = `/warehouse/${warehouseId}`;
   const statisticsUrl = `${warehouseUrl}/statistics`;

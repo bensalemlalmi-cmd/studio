@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import type { InventoryItem, Vehicle, Unit } from '@/lib/types';
 import { Input } from '@/components/ui/input';
@@ -12,38 +12,83 @@ import { useLanguage } from '@/context/language-provider';
 import { VehicleManagementDialog } from '@/components/vehicle/vehicle-management-dialog';
 import { UnitManagementDialog } from '../inventory/unit-management-dialog';
 import { ImportDialog } from './import-dialog';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import { Skeleton } from '../ui/skeleton';
 
 interface InventoryClientProps {
-  initialItems: InventoryItem[];
   warehouseName: string;
   userRole: 'Admin' | 'Employé';
-  vehicles: Vehicle[];
-  units: Unit[];
   warehouseId: string;
 }
 
-export function InventoryClient({ initialItems, warehouseName, userRole, vehicles, units, warehouseId }: InventoryClientProps) {
+function InventorySkeleton() {
+    return (
+        <div className="flex flex-col gap-4 h-full">
+            <Skeleton className="h-14 w-full" />
+            <div className="flex justify-end gap-2">
+                <Skeleton className="h-10 w-32" />
+                <Skeleton className="h-10 w-40" />
+                <Skeleton className="h-10 w-32" />
+            </div>
+            <div className="flex-1 min-h-0">
+                <div className="space-y-2">
+                    <Skeleton className="h-20 w-full" />
+                    <Skeleton className="h-40 w-full" />
+                    <Skeleton className="h-40 w-full" />
+                </div>
+            </div>
+        </div>
+    )
+}
+
+
+export function InventoryClient({ warehouseName, userRole, warehouseId }: InventoryClientProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const { t } = useLanguage();
   const [showLowStockOnly, setShowLowStockOnly] = useState(false);
   const router = useRouter();
   const [isClient, setIsClient] = useState(false);
+  const firestore = useFirestore();
+
+  const inventoryQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName));
+  }, [firestore, warehouseName]);
+  const { data: initialItems, isLoading: isLoadingInventory } = useCollection<InventoryItem>(inventoryQuery);
+
+  const vehiclesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'vehicles') : null, [firestore]);
+  const { data: vehicles, isLoading: isLoadingVehicles } = useCollection<Vehicle>(vehiclesQuery);
+  
+  const unitsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'units') : null, [firestore]);
+  const { data: units, isLoading: isLoadingUnits } = useCollection<Unit>(unitsQuery);
+
 
   useEffect(() => {
     setIsClient(true);
   }, []);
+  
+  const isLoading = isLoadingInventory || isLoadingVehicles || isLoadingUnits;
 
-  const baseFilteredItems = initialItems.filter(item =>
-    item.item_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+  const items = initialItems || [];
+  const vehiclesData = vehicles || [];
+  const unitsData = units || [];
+
+  const baseFilteredItems = useMemo(() => (items).filter(item =>
+    item.itemName.toLowerCase().includes(searchTerm.toLowerCase()) ||
     item.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
     item.barcode.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    item.ref?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    item.supplier?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+    (item.ref || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (item.supplier || '').toLowerCase().includes(searchTerm.toLowerCase())
+  ), [items, searchTerm]);
   
   const filteredItems = showLowStockOnly 
     ? baseFilteredItems.filter(item => item.qty <= item.min_stock)
     : baseFilteredItems;
+
+  if (isLoading && !isClient) {
+      return <InventorySkeleton />;
+  }
 
   return (
     <div className="flex flex-col gap-4 h-full">
@@ -70,13 +115,13 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
             
             {isClient && userRole === 'Admin' && (
                 <div className="flex items-center gap-2">
-                    <UnitManagementDialog units={units} warehouseId={warehouseId}>
+                    <UnitManagementDialog units={unitsData} warehouseId={warehouseId}>
                         <Button variant="outline" className="items-center gap-2">
                             <Ruler className="h-4 w-4" />
                             {t('unitManagement.title')}
                         </Button>
                     </UnitManagementDialog>
-                    <VehicleManagementDialog vehicles={vehicles} warehouseId={warehouseId}>
+                    <VehicleManagementDialog vehicles={vehiclesData} warehouseId={warehouseId}>
                         <Button variant="outline" className="items-center gap-2">
                             <Truck className="h-4 w-4" />
                             {t('warehouse.manageVehicles')}
@@ -86,7 +131,7 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
                 </div>
             )}
             
-            <ItemFormDialog warehouseName={warehouseName} warehouseId={warehouseId} userRole={userRole} units={units} allItems={initialItems}>
+            <ItemFormDialog warehouseName={warehouseName} warehouseId={warehouseId} userRole={userRole} units={unitsData} allItems={items}>
                 <Button className="items-center gap-2 bg-accent hover:bg-accent/90">
                     <PlusCircle className="h-4 w-4" />
                     {t('warehouse.addItem')}
@@ -96,7 +141,7 @@ export function InventoryClient({ initialItems, warehouseName, userRole, vehicle
       </div>
       
       <div className="flex-1 min-h-0">
-        <InventoryList items={filteredItems} warehouseName={warehouseName} warehouseId={warehouseId} userRole={userRole} units={units} allItems={initialItems} />
+        <InventoryList items={filteredItems} warehouseName={warehouseName} warehouseId={warehouseId} userRole={userRole} units={unitsData} allItems={items} />
       </div>
     </div>
   );

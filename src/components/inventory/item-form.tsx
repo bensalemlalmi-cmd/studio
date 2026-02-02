@@ -115,6 +115,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const [justAddedItem, setJustAddedItem] = useState<InventoryItem | null>(null);
   const [isCategoryPopoverOpen, setIsCategoryPopoverOpen] = useState(false);
+  const [categorySearch, setCategorySearch] = useState("");
 
 
   const { toast } = useToast();
@@ -149,6 +150,12 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
     const categories = new Set(allItems.map(item => item.category));
     return Array.from(categories).sort();
   }, [allItems]);
+
+  const filteredCategories = useMemo(() => {
+    if (categorySearch === "") return existingCategories;
+    return existingCategories.filter(c => c.toLowerCase().includes(categorySearch.toLowerCase()));
+  }, [categorySearch, existingCategories]);
+
 
   useEffect(() => {
     if (!isStockAdditionMode && categoryValue) {
@@ -441,18 +448,40 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                             </PopoverTrigger>
                             <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
                                 <Command>
-                                    <CommandInput placeholder={t('itemForm.searchCategory')} />
+                                    <CommandInput
+                                        placeholder={t('itemForm.searchCategory')}
+                                        value={categorySearch}
+                                        onValueChange={setCategorySearch}
+                                    />
                                     <CommandList>
                                         <CommandEmpty>
-                                             <div className="p-2 text-sm text-center text-muted-foreground">{t('itemForm.noCategoryFound')}</div>
+                                            {categorySearch.length > 0 ? (
+                                                <div className="p-1">
+                                                    <Button
+                                                        className="w-full text-left justify-start"
+                                                        variant="ghost"
+                                                        onMouseDown={(e) => {
+                                                            e.preventDefault();
+                                                            field.onChange(categorySearch);
+                                                            setCategorySearch("");
+                                                            setIsCategoryPopoverOpen(false);
+                                                        }}
+                                                    >
+                                                        {t('itemForm.createCategory', { category: categorySearch })}
+                                                    </Button>
+                                                </div>
+                                            ) : (
+                                                <div className="p-2 text-sm text-center text-muted-foreground">{t('itemForm.noCategoryFound')}</div>
+                                            )}
                                         </CommandEmpty>
                                         <CommandGroup>
-                                            {existingCategories.map((category) => (
+                                            {filteredCategories.map((category) => (
                                                 <CommandItem
                                                     value={category}
                                                     key={category}
-                                                    onSelect={() => {
-                                                        form.setValue("category", category)
+                                                    onSelect={(currentValue) => {
+                                                        field.onChange(currentValue);
+                                                        setCategorySearch("");
                                                         setIsCategoryPopoverOpen(false)
                                                     }}
                                                 >

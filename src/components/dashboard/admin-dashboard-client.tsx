@@ -20,6 +20,7 @@ import { Building, MoreHorizontal, PlusCircle, Trash2, ArrowRight, Package, Doll
 import { UserForm } from './user-form';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 function AdminDashboardSkeleton() {
     return (
@@ -97,8 +98,6 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     const { data: inventoryData, isLoading: isLoadingInventory } = useCollection<InventoryItem>(inventoryQuery);
     const inventory = inventoryData || [];
     
-    const [addStoreDialogOpen, setAddStoreDialogOpen] = useState(false);
-    const [addUserDialogOpen, setAddUserDialogOpen] = useState(false);
     const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | undefined>(undefined);
     
@@ -113,10 +112,6 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     const handleDeleteStore = async (id: string) => toast({ title: 'Not implemented' });
     const handleDeleteUser = async (id: string) => toast({ title: 'Not implemented' });
     
-    const handleAddUserFinished = useCallback(() => {
-        setAddUserDialogOpen(false);
-    }, []);
-
     const handleEditUserFinished = useCallback(() => {
         setEditUserDialogOpen(false);
         setSelectedUser(undefined);
@@ -149,7 +144,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                         <CardHeader>
                             <CardTitle className="flex items-center justify-between">
                                 {t('adminDashboard.manageWarehouses')}
-                                <Dialog open={addStoreDialogOpen} onOpenChange={setAddStoreDialogOpen}>
+                                <Dialog>
                                     <DialogTrigger asChild>
                                         <Button><PlusCircle className="mr-2 h-4 w-4" />{t('adminDashboard.addNewWarehouse')}</Button>
                                     </DialogTrigger>
@@ -243,7 +238,18 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                         <CardHeader>
                             <CardTitle className="flex items-center justify-between">
                                 {t('adminDashboard.userManagement')}
-                                <Button onClick={() => setAddUserDialogOpen(true)}><PlusCircle className="mr-2 h-4 w-4" />{t('adminDashboard.addNewUser')}</Button>
+                                <TooltipProvider>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <span tabIndex={0}> {/* Wrapper for disabled button */}
+                                                <Button disabled><PlusCircle className="mr-2 h-4 w-4" />{t('adminDashboard.addNewUser')}</Button>
+                                            </span>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>Adding users from the admin panel is not supported.</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </TooltipProvider>
                             </CardTitle>
                             <CardDescription>{t('adminDashboard.userManagementDesc')}</CardDescription>
                         </CardHeader>
@@ -294,14 +300,6 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                     </Card>
                 </div>
             </main>
-            <Dialog open={addUserDialogOpen} onOpenChange={setAddUserDialogOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>{t('adminDashboard.addNewUser')}</DialogTitle>
-                    </DialogHeader>
-                    {addUserDialogOpen && <UserForm stores={stores} onFinished={handleAddUserFinished} />}
-                </DialogContent>
-            </Dialog>
              <Dialog open={editUserDialogOpen} onOpenChange={(isOpen) => {
                 if (!isOpen) {
                     setSelectedUser(undefined);

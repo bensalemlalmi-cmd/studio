@@ -15,7 +15,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { addItemAction, editItemAction, generateDescriptionAction } from '@/app/actions';
 import type { InventoryItem, Unit } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { Sparkles, Camera, CheckCircle, Printer, Cog, PlusCircle, Plus } from 'lucide-react';
+import { Sparkles, Camera, CheckCircle, Printer, Cog, Plus } from 'lucide-react';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useLanguage } from '@/context/language-provider';
@@ -34,6 +34,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { PrintableBarcodeDialog } from './printable-barcode';
 import { UnitManagementDialog } from './unit-management-dialog';
 import { Label } from '../ui/label';
+import { CategoryManagementDialog } from './category-management-dialog';
 
 const createItemSchema = (oldQty: number = 0) => z.object({
   item_name: z.string().min(1, 'Item name is required'),
@@ -173,6 +174,10 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
 
   const existingCategories = useMemo(() => Array.from(new Set(allItems.map(i => i.category))).sort(), [allItems]);
   const [localCategories, setLocalCategories] = useState<string[]>(existingCategories);
+
+   useEffect(() => {
+    setLocalCategories(existingCategories);
+  }, [existingCategories]);
 
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -497,6 +502,11 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                                 form.setValue('category', newCategory, { shouldValidate: true });
                             }}
                         />
+                        <CategoryManagementDialog categories={localCategories} warehouseId={warehouseId}>
+                            <Button type="button" variant="outline" size="icon" className="shrink-0" disabled={isStockAdditionMode}>
+                                <Cog className="h-4 w-4"/>
+                            </Button>
+                        </CategoryManagementDialog>
                     </div>
                   <FormMessage />
                 </FormItem>

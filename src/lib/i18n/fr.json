@@ -407,5 +407,14 @@
   },
   "general": {
     "showPrices": "Afficher les prix"
+  },
+  "categoryManagement": {
+    "title": "Gérer les catégories",
+    "description": "Modifiez les noms de catégories existantes.",
+    "searchPlaceholder": "Rechercher une catégorie...",
+    "noCategories": "Aucune catégorie trouvée.",
+    "editTitle": "Renommer la catégorie",
+    "editDescription": "Entrez le nouveau nom pour la catégorie",
+    "newName": "Nouveau nom de la catégorie"
   }
 }

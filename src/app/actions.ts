@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { createSession, deleteSession } from '@/lib/auth';
-import { getUser, addStore, deleteStore, addUser, deleteUser, editUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate, addSupplier, deleteSupplier, savePurchaseOrder, getConsumptionReport, getStoreByName, addUnit, deleteUnit, addMultipleInventoryItems, updateDeliveryNote, createCancellationNote, saveInventoryCount, receivePurchaseOrder } from '@/lib/data';
+import { getUser, addStore, deleteStore, addUser, deleteUser, editUser, addInventoryItem, updateInventoryItem, deleteInventoryItem, addBeneficiary, deleteBeneficiary, addVehicle, deleteVehicle, saveDeliveryNote, getLastConsumptionDate, addSupplier, deleteSupplier, savePurchaseOrder, getConsumptionReport, getStoreByName, addUnit, deleteUnit, addMultipleInventoryItems, updateDeliveryNote, createCancellationNote, saveInventoryCount, receivePurchaseOrder, editCategory } from '@/lib/data';
 import { z } from 'zod';
 import { generateItemDescription } from '@/ai/flows/generate-item-description';
 import type { DeliveryNoteItem, PurchaseOrderItem, Report, InventoryItem, User, DeliveryNote, PurchaseOrder, CancellationNote, InventoryCountReport, CountedItemForReport } from '@/lib/types';
@@ -330,6 +330,39 @@ export async function deleteUserAction(userId: number) {
     } catch (e) {
         return { success: false, message: 'Failed to delete user.' };
     }
+}
+
+// Category Actions
+const editCategorySchema = z.object({
+  oldName: z.string().min(1, 'Original category name is required'),
+  newName: z.string().min(1, 'New category name is required'),
+  warehouseId: z.string().min(1, 'Warehouse ID is required')
+});
+
+export async function editCategoryAction(prevState: any, formData: FormData) {
+  const validatedFields = editCategorySchema.safeParse(
+    Object.fromEntries(formData.entries())
+  );
+
+  if (!validatedFields.success) {
+    return {
+      errors: validatedFields.error.flatten().fieldErrors,
+      message: 'Invalid data.',
+    };
+  }
+  
+  try {
+    const { oldName, newName, warehouseId } = validatedFields.data;
+    const result = await editCategory(oldName, newName);
+    
+    if (result.success) {
+        revalidatePath(`/warehouse/${warehouseId}`);
+        return { success: true, message: `La catégorie a été renommée avec succès. ${result.count} article(s) mis à jour.` };
+    }
+    return { success: false, message: result.message || 'Échec de la modification de la catégorie.' };
+  } catch (error) {
+    return { success: false, message: 'Échec de la modification de la catégorie.' };
+  }
 }
 
 

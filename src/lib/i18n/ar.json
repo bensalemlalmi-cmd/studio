@@ -407,5 +407,14 @@
   },
   "general": {
     "showPrices": "إظهار الأسعار"
+  },
+  "categoryManagement": {
+    "title": "إدارة الفئات",
+    "description": "تعديل أسماء الفئات الموجودة.",
+    "searchPlaceholder": "ابحث عن فئة...",
+    "noCategories": "لم يتم العثور على فئات.",
+    "editTitle": "إعادة تسمية الفئة",
+    "editDescription": "أدخل الاسم الجديد للفئة",
+    "newName": "الاسم الجديد للفئة"
   }
 }

@@ -541,6 +541,32 @@ export async function deleteUnit(id: number): Promise<{ success: boolean; messag
     return { success: true, message: 'Unit deleted successfully!' };
 }
 
+export async function editCategory(oldName: string, newName: string): Promise<{ success: boolean; count: number; message?: string }> {
+    if (!oldName || !newName || oldName === newName) {
+        return { success: false, count: 0, message: "Invalid category names provided." };
+    }
+    
+    // Check if new name already exists, which could be confusing
+    const newNameExists = db.inventory.some(item => item.category === newName);
+    if (newNameExists) {
+        return { success: false, count: 0, message: `The category '${newName}' already exists.` };
+    }
+
+    let updatedCount = 0;
+    db.inventory.forEach(item => {
+        if (item.category === oldName) {
+            item.category = newName;
+            updatedCount++;
+        }
+    });
+
+    if (updatedCount === 0) {
+        return { success: false, count: 0, message: `Category '${oldName}' not found on any item.` };
+    }
+
+    return { success: true, count: updatedCount };
+}
+
 export async function saveDeliveryNote(noteData: Omit<DeliveryNote, 'id' | 'status'>): Promise<DeliveryNote> {
     const newId = getNextIdForYear('BS');
     const newNote: DeliveryNote = { ...noteData, id: newId, status: 'valid' };

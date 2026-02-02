@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -13,7 +14,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { addItemAction, editItemAction, generateDescriptionAction } from '@/app/actions';
 import type { InventoryItem, Unit } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { Sparkles, Camera, CheckCircle, Printer, ChevronsUpDown, Cog, Check, PlusCircle } from 'lucide-react';
+import { Sparkles, Camera, CheckCircle, Printer, ChevronsUpDown, Cog, PlusCircle, Check } from 'lucide-react';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useLanguage } from '@/context/language-provider';
@@ -116,7 +117,6 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
   const [justAddedItem, setJustAddedItem] = useState<InventoryItem | null>(null);
   const [isCategoryPopoverOpen, setIsCategoryPopoverOpen] = useState(false);
   const [categorySearch, setCategorySearch] = useState("");
-  const categoryInputRef = useRef<HTMLInputElement>(null);
 
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -445,16 +445,9 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
-                    <PopoverContent
-                        className="w-[--radix-popover-trigger-width] p-0"
-                        onOpenAutoFocus={(e) => {
-                            e.preventDefault();
-                            categoryInputRef.current?.focus();
-                        }}
-                    >
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
                       <Command shouldFilter={false}>
-                        <CommandInput 
-                          ref={categoryInputRef}
+                        <CommandInput
                           placeholder={t('itemForm.searchCategory')} 
                           onValueChange={setCategorySearch}
                           value={categorySearch}
@@ -751,3 +744,5 @@ export function ItemFormDialog({ children, item, warehouseName, warehouseId, use
         </Dialog>
     )
 }
+
+    

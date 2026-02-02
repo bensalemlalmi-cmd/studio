@@ -17,7 +17,7 @@ import { useLanguage } from '@/context/language-provider';
 
 export function UserNav({ user }: { user: User }) {
   const { t } = useLanguage();
-  const username = user.email.split('@')[0];
+  const username = user.email;
   const initials = username.substring(0, 2).toUpperCase();
 
   return (
@@ -25,7 +25,7 @@ export function UserNav({ user }: { user: User }) {
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="icon" className="overflow-hidden rounded-full">
           <Avatar>
-            <AvatarImage src={`https://avatar.vercel.sh/${user.email}.png`} alt={`@${username}`} />
+            <AvatarImage src={`https://avatar.vercel.sh/${user.email}@inventory.system.png`} alt={`@${username}`} />
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
         </Button>

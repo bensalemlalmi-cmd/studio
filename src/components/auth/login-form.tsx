@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore } from '@/firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc, getDocs, collection, query, where, limit, getDoc } from 'firebase/firestore';
@@ -22,6 +23,7 @@ export function LoginForm() {
   const { toast } = useToast();
   const auth = useAuth();
   const firestore = useFirestore();
+  const router = useRouter();
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -72,7 +74,7 @@ export function LoginForm() {
           title: 'Connexion réussie',
           description: `Bienvenue!`,
         });
-        window.location.assign('/');
+        router.push('/');
       } else {
         setError("Profil utilisateur introuvable dans la base de données.");
       }
@@ -90,7 +92,7 @@ export function LoginForm() {
             const user = userCredential.user;
             
             const newAdminData: Omit<User, 'id'> = {
-              email: user.email!,
+              email: username.trim(),
               role: 'Admin',
               warehouse: '',
             };
@@ -110,7 +112,7 @@ export function LoginForm() {
               title: 'Compte Admin Créé',
               description: 'Votre compte administrateur a été créé avec succès.',
             });
-            window.location.assign('/');
+            router.push('/');
           } else {
             setError(t('login.invalidCredentials'));
           }

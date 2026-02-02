@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore } from '@/firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
-import { doc, setDoc, getDocs, collection, query, where, limit, getDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -69,60 +69,63 @@ export function LoginForm() {
           ...userData,
         };
         await createSessionAction(sessionUser);
+        
+        // We use window.location.assign to force a full page reload after login.
+        // This ensures all server components and middleware have the new session correctly.
+        window.location.assign('/');
 
-        toast({
-          title: 'Connexion réussie',
-          description: `Bienvenue!`,
-        });
-        router.push('/');
       } else {
         setError("Profil utilisateur introuvable dans la base de données.");
       }
 
     } catch (signInError: any) {
       if (signInError.code === 'auth/invalid-credential' || signInError.code === 'auth/user-not-found') {
+        
+        // Admin user creation logic
+        const metadataRef = doc(firestore, 'metadata', 'user_setup');
         try {
-          // Check if an Admin user already exists.
-          const usersCollection = collection(firestore, 'users');
-          const adminQuery = query(usersCollection, where('role', '==', 'Admin'), limit(1));
-          const adminSnapshot = await getDocs(adminQuery);
-          
-          if (adminSnapshot.empty) {
-            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-            const user = userCredential.user;
-            
-            const newAdminData: Omit<User, 'id'> = {
-              email: username.trim(),
-              role: 'Admin',
-              warehouse: '',
-            };
+            const metadataSnap = await getDoc(metadataRef);
 
-            await setDoc(doc(firestore, 'users', user.uid), newAdminData);
+            if (!metadataSnap.exists() || !metadataSnap.data()?.adminExists) {
+                // No admin exists, proceed with creation
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+                
+                const newAdminData: Omit<User, 'id'> = {
+                  email: username.trim(),
+                  role: 'Admin',
+                  warehouse: '',
+                };
 
-            const sessionUser: User = {
-              id: user.uid,
-              email: newAdminData.email,
-              role: newAdminData.role,
-              warehouse: newAdminData.warehouse,
-            };
+                await setDoc(doc(firestore, 'users', user.uid), newAdminData);
 
-            await createSessionAction(sessionUser);
+                // Set the flag to indicate admin has been created
+                await setDoc(metadataRef, { adminExists: true });
 
-            toast({
-              title: 'Compte Admin Créé',
-              description: 'Votre compte administrateur a été créé avec succès.',
-            });
-            router.push('/');
-          } else {
-            setError(t('login.invalidCredentials'));
-          }
-        } catch (signUpError: any) {
-           if (signUpError.code === 'auth/email-already-in-use') {
-              setError(t('login.invalidCredentials'));
-           } else {
-              setError(signUpError.message);
-           }
+                const sessionUser: User = {
+                  id: user.uid,
+                  ...newAdminData,
+                };
+
+                await createSessionAction(sessionUser);
+
+                toast({
+                  title: 'Compte Admin Créé',
+                  description: 'Votre compte administrateur a été créé avec succès.',
+                });
+                
+                // We use window.location.assign to force a full page reload after login.
+                window.location.assign('/');
+
+            } else {
+                // Admin already exists, so the credentials are just wrong.
+                setError(t('login.invalidCredentials'));
+            }
+        } catch (setupError: any) {
+            console.error("Error during admin setup check:", setupError);
+            setError(setupError.message);
         }
+
       } else {
          setError(t('login.invalidCredentials'));
       }

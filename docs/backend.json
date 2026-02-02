@@ -279,6 +279,17 @@
         },
         "totalDifferenceValue": { "type": "number" }
       }
+    },
+    "AppMetadata": {
+      "title": "AppMetadata",
+      "type": "object",
+      "description": "Internal application metadata.",
+      "properties": {
+        "adminExists": {
+          "type": "boolean",
+          "description": "Flag to indicate if the initial admin user has been created."
+        }
+      }
     }
   },
   "auth": {
@@ -335,6 +346,10 @@
     "/inventoryCounts/{inventoryCountId}": {
       "schema": { "$ref": "#/entities/InventoryCount" },
       "description": "Stores inventory count reports."
+    },
+    "/metadata/{docId}": {
+      "schema": { "$ref": "#/entities/AppMetadata" },
+      "description": "Stores application metadata, e.g., 'user_setup'."
     }
   }
 }

@@ -99,6 +99,15 @@ service cloud.firestore {
     // ----------------------------------------------------------------------
 
     /**
+     * @description Metadata for application setup. `user_setup` document is publicly readable
+     *   to allow the login form to check if the first admin has been created.
+     */
+    match /metadata/{docId} {
+      allow get: if true;
+      allow list, create, update, delete: if isAdmin();
+    }
+
+    /**
      * @description Controls access to user profiles. Users can create and read their own
      *   profile. They can update non-critical fields, but only an Admin can change a
      *   user's role or warehouse assignment. Listing users is admin-only.
@@ -112,7 +121,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
-      allow create: if isOwner(userId) || (isAdmin() && request.auth.uid != userId);
+      allow create: if request.auth.uid == userId; // Allow any authenticated user to create their own profile
       allow update: if isUpdatingOwnProfileSafely(userId) || isAdmin();
       allow delete: if isAdmin();
     }
@@ -129,11 +138,8 @@ service cloud.firestore {
      *   write control with administrators.
      */
     match /stores/{storeId} {
-      allow get: if isSignedIn();
-      allow list: if isSignedIn();
-      allow create: if isAdmin();
-      allow update: if resource != null && isAdmin();
-      allow delete: if resource != null && isAdmin();
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
     }
 
     /**
@@ -192,11 +198,8 @@ service cloud.firestore {
      *   write control with administrators.
      */
     match /suppliers/{supplierId} {
-      allow get: if isSignedIn();
-      allow list: if isSignedIn();
-      allow create: if isAdmin();
-      allow update: if resource != null && isAdmin();
-      allow delete: if resource != null && isAdmin();
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
     }
     
     /**

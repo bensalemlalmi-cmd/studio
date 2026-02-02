@@ -21,8 +21,9 @@ interface DashboardSidebarProps {
 export function DashboardSidebar({ warehouseName, userRole, units, allItems }: DashboardSidebarProps) {
   const { t } = useLanguage();
   const pathname = usePathname();
+  const warehouseId = warehouseName.toLowerCase().replace(/ /g, '-');
 
-  const warehouseUrl = `/warehouse/${warehouseName.toLowerCase().replace(/ /g, '-')}`;
+  const warehouseUrl = `/warehouse/${warehouseId}`;
   const statisticsUrl = `${warehouseUrl}/statistics`;
   const reportsUrl = `${warehouseUrl}/reports`;
   const historyUrl = `${warehouseUrl}/history`;
@@ -56,7 +57,7 @@ export function DashboardSidebar({ warehouseName, userRole, units, allItems }: D
             </Link>
             <Tooltip>
               <TooltipTrigger asChild>
-                <ItemFormDialog warehouseName={warehouseName} userRole={userRole} units={units} allItems={allItems}>
+                <ItemFormDialog warehouseName={warehouseName} warehouseId={warehouseId} userRole={userRole} units={units} allItems={allItems}>
                   <Button variant="outline" size="icon" className="h-9 w-9 bg-accent text-accent-foreground hover:bg-accent/90 hover:text-accent-foreground">
                     <PlusCircle className="h-5 w-5" />
                     <span className="sr-only">{t('sidebar.addItem')}</span>

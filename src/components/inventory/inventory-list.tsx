@@ -16,12 +16,13 @@ import React from 'react';
 interface InventoryListProps {
   items: InventoryItem[];
   warehouseName: string;
+  warehouseId: string;
   userRole: 'Admin' | 'Employé';
   units: Unit[];
   allItems: InventoryItem[];
 }
 
-export function InventoryList({ items, warehouseName, userRole, units, allItems }: InventoryListProps) {
+export function InventoryList({ items, warehouseName, warehouseId, userRole, units, allItems }: InventoryListProps) {
   const { t } = useLanguage();
 
   if (items.length === 0) {
@@ -65,7 +66,7 @@ export function InventoryList({ items, warehouseName, userRole, units, allItems 
                     <AccordionContent>
                         <div className="grid grid-cols-1 gap-4 px-4 pb-4 pt-2 border-t">
                             {groupedItems[category].map(item => (
-                                <ItemCard key={item.id} item={item} warehouseName={warehouseName} userRole={userRole} units={units} allItems={allItems} />
+                                <ItemCard key={item.id} item={item} warehouseName={warehouseName} warehouseId={warehouseId} userRole={userRole} units={units} allItems={allItems} />
                             ))}
                         </div>
                     </AccordionContent>

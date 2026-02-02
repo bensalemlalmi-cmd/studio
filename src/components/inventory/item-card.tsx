@@ -36,12 +36,13 @@ import { PrintableBarcodeDialog } from './printable-barcode';
 interface ItemCardProps {
   item: InventoryItem;
   warehouseName: string;
+  warehouseId: string;
   userRole: 'Admin' | 'Employé';
   units: Unit[];
   allItems: InventoryItem[];
 }
 
-export function ItemCard({ item, warehouseName, userRole, units, allItems }: ItemCardProps) {
+export function ItemCard({ item, warehouseName, warehouseId, userRole, units, allItems }: ItemCardProps) {
   const { t } = useLanguage();
   const isLowStock = item.qty <= item.min_stock;
   const { toast } = useToast();
@@ -146,7 +147,7 @@ export function ItemCard({ item, warehouseName, userRole, units, allItems }: Ite
                 </Button>
               </PrintableBarcodeDialog>
 
-              <ItemFormDialog item={item} warehouseName={warehouseName} userRole={userRole} units={units} allItems={allItems}>
+              <ItemFormDialog item={item} warehouseName={warehouseName} warehouseId={warehouseId} userRole={userRole} units={units} allItems={allItems}>
                 <Button variant="outline" size="icon">
                   <Edit className="h-4 w-4" />
                   <span className="sr-only">{t('warehouse.editItem')}</span>

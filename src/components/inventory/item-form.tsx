@@ -13,7 +13,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { addItemAction, editItemAction, generateDescriptionAction } from '@/app/actions';
 import type { InventoryItem, Unit } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { Sparkles, Camera, CheckCircle, Printer } from 'lucide-react';
+import { Sparkles, Camera, CheckCircle, Printer, ChevronsUpDown, Cog } from 'lucide-react';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useLanguage } from '@/context/language-provider';
@@ -29,6 +29,10 @@ import {
 import { BarcodeScanner } from './barcode-scanner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { PrintableBarcodeDialog } from './printable-barcode';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { cn } from '@/lib/utils';
+import { UnitManagementDialog } from './unit-management-dialog';
 
 const createItemSchema = (oldQty: number = 0) => z.object({
   item_name: z.string().min(1, 'Item name is required'),
@@ -61,6 +65,7 @@ type ItemFormValues = z.infer<ReturnType<typeof createItemSchema>>;
 interface ItemFormProps {
   item?: InventoryItem;
   warehouseName: string;
+  warehouseId: string;
   onFormSubmit: () => void;
   userRole: 'Admin' | 'Employé';
   units: Unit[];
@@ -102,13 +107,14 @@ const generateNextRef = (category: string, allItems: InventoryItem[]): string =>
   return `${categoryAbbr}-${paddedNum}`;
 };
 
-export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, allItems }: ItemFormProps) {
+export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userRole, units, allItems }: ItemFormProps) {
   const { t } = useLanguage();
   const [activeItem, setActiveItem] = useState<InventoryItem | null>(item || null);
   const [isStockAdditionMode, setIsStockAdditionMode] = useState(!!item);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const [justAddedItem, setJustAddedItem] = useState<InventoryItem | null>(null);
+  const [isCategoryPopoverOpen, setIsCategoryPopoverOpen] = useState(false);
 
 
   const { toast } = useToast();
@@ -138,6 +144,11 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
   const categoryValue = form.watch('category');
   const [imagePreview, setImagePreview] = useState<string | null>(item?.image_path || null);
   const [isAiLoading, setIsAiLoading] = useState(false);
+
+  const existingCategories = useMemo(() => {
+    const categories = new Set(allItems.map(item => item.category));
+    return Array.from(categories).sort();
+  }, [allItems]);
 
   useEffect(() => {
     if (!isStockAdditionMode && categoryValue) {
@@ -406,17 +417,57 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
             />
             
             <FormField
-              control={form.control}
-              name="category"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('itemForm.categoryLabel')}</FormLabel>
-                  <FormControl>
-                    <Input placeholder={t('itemForm.categoryPlaceholder')} {...field} readOnly={isStockAdditionMode} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+                control={form.control}
+                name="category"
+                render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                        <FormLabel>{t('itemForm.categoryLabel')}</FormLabel>
+                        <Popover open={isCategoryPopoverOpen} onOpenChange={setIsCategoryPopoverOpen}>
+                            <PopoverTrigger asChild>
+                                <FormControl>
+                                    <Button
+                                        variant="outline"
+                                        role="combobox"
+                                        className={cn(
+                                            "w-full justify-between",
+                                            !field.value && "text-muted-foreground"
+                                        )}
+                                        disabled={isStockAdditionMode}
+                                    >
+                                        {field.value || t('itemForm.selectCategory')}
+                                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                    </Button>
+                                </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                <Command>
+                                    <CommandInput placeholder={t('itemForm.searchCategory')} />
+                                    <CommandList>
+                                        <CommandEmpty>
+                                             <div className="p-2 text-sm text-center text-muted-foreground">{t('itemForm.noCategoryFound')}</div>
+                                        </CommandEmpty>
+                                        <CommandGroup>
+                                            {existingCategories.map((category) => (
+                                                <CommandItem
+                                                    value={category}
+                                                    key={category}
+                                                    onSelect={() => {
+                                                        form.setValue("category", category)
+                                                        setIsCategoryPopoverOpen(false)
+                                                    }}
+                                                >
+                                                    <Check className={cn("mr-2 h-4 w-4", category === field.value ? "opacity-100" : "opacity-0")} />
+                                                    {category}
+                                                </CommandItem>
+                                            ))}
+                                        </CommandGroup>
+                                    </CommandList>
+                                </Command>
+                            </PopoverContent>
+                        </Popover>
+                        <FormMessage />
+                    </FormItem>
+                )}
             />
             <div className="grid grid-cols-2 gap-4">
                 <FormField
@@ -432,28 +483,35 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
                     </FormItem>
                 )}
                 />
-                <FormField
-                  control={form.control}
-                  name="unit"
-                  render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>{t('itemForm.unitLabel')}</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isStockAdditionMode}>
-                            <FormControl>
-                                <SelectTrigger>
-                                    <SelectValue placeholder={t('itemForm.selectUnit')} />
-                                </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                                {units.map(unit => (
-                                    <SelectItem key={unit.id} value={unit.name}>{unit.name}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                 <FormItem>
+                    <FormLabel>{t('itemForm.unitLabel')}</FormLabel>
+                    <div className="flex items-center gap-2">
+                        <FormField
+                            control={form.control}
+                            name="unit"
+                            render={({ field }) => (
+                                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isStockAdditionMode}>
+                                    <FormControl>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder={t('itemForm.selectUnit')} />
+                                        </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        {units.map(unit => (
+                                            <SelectItem key={unit.id} value={unit.name}>{unit.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            )}
+                        />
+                        <UnitManagementDialog units={units} warehouseId={warehouseId}>
+                             <Button type="button" variant="outline" size="icon" className="shrink-0">
+                                <Cog className="h-4 w-4"/>
+                            </Button>
+                        </UnitManagementDialog>
+                    </div>
+                    <FormMessage />
+                </FormItem>
             </div>
              <div className="grid grid-cols-2 gap-4">
                  {isStockAdditionMode ? (
@@ -610,12 +668,13 @@ interface ItemFormDialogProps {
     children: React.ReactNode;
     item?: InventoryItem;
     warehouseName: string;
+    warehouseId: string;
     userRole: 'Admin' | 'Employé';
     units: Unit[];
     allItems: InventoryItem[];
 }
 
-export function ItemFormDialog({ children, item, warehouseName, userRole, units, allItems }: ItemFormDialogProps) {
+export function ItemFormDialog({ children, item, warehouseName, warehouseId, userRole, units, allItems }: ItemFormDialogProps) {
     const [open, setOpen] = useState(false);
     const { t } = useLanguage();
     const router = useRouter();
@@ -641,7 +700,15 @@ export function ItemFormDialog({ children, item, warehouseName, userRole, units,
                         {item ? t('itemForm.editDescription') : t('itemForm.addDescription')}
                     </DialogDescription>
                 </DialogHeader>
-                <ItemForm item={item} warehouseName={warehouseName} onFormSubmit={handleFormSubmit} userRole={userRole} units={units} allItems={allItems} />
+                <ItemForm 
+                    item={item} 
+                    warehouseName={warehouseName} 
+                    warehouseId={warehouseId}
+                    onFormSubmit={handleFormSubmit} 
+                    userRole={userRole} 
+                    units={units} 
+                    allItems={allItems} 
+                />
             </DialogContent>
         </Dialog>
     )

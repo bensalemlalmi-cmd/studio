@@ -115,7 +115,7 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
             
             {isClient && userRole === 'Admin' && (
                 <div className="flex items-center gap-2">
-                    <UnitManagementDialog units={unitsData} warehouseId={warehouseId}>
+                    <UnitManagementDialog units={unitsData} allItems={items}>
                         <Button variant="outline" className="items-center gap-2">
                             <Ruler className="h-4 w-4" />
                             {t('unitManagement.title')}

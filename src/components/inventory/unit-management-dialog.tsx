@@ -1,56 +1,76 @@
 'use client';
 
-import React, { useState, useEffect, useActionState, useRef } from 'react';
-import type { Unit } from '@/lib/types';
+import React, { useState, useEffect } from 'react';
+import type { Unit, InventoryItem } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { useToast } from '@/hooks/use-toast';
-import { addUnitAction, deleteUnitAction } from '@/app/actions';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { PlusCircle, Trash2, Search } from 'lucide-react';
+import { useFirestore, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
+import { z } from 'zod';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
+
+const addUnitSchema = z.object({
+    name: z.string().min(1, 'Unit name is required'),
+});
+type AddUnitFormValues = z.infer<typeof addUnitSchema>;
+
 
 interface UnitManagementDialogProps {
     units: Unit[];
-    warehouseId: string;
+    allItems: InventoryItem[];
     children: React.ReactNode;
 }
 
-export function UnitManagementDialog({ units, warehouseId, children }: UnitManagementDialogProps) {
+export function UnitManagementDialog({ units, allItems, children }: UnitManagementDialogProps) {
     const { t } = useLanguage();
     const { toast } = useToast();
+    const firestore = useFirestore();
     const [open, setOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
-    const [addState, addAction] = useActionState(addUnitAction, { success: false, message: '', errors: {} });
-    const addFormRef = useRef<HTMLFormElement>(null);
+    
+    const form = useForm<AddUnitFormValues>({
+        resolver: zodResolver(addUnitSchema),
+        defaultValues: { name: '' },
+    });
 
     useEffect(() => {
         if (open) {
           setSearchTerm(''); // Reset search on open
+          form.reset();
         }
-    }, [open]);
-
-    useEffect(() => {
-        if (addState?.success) {
-            toast({ title: t('adminDashboard.success'), description: addState.message });
-            addFormRef.current?.reset();
-        } else if (addState?.message && !addState.errors) {
-            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: addState.message });
-        }
-    }, [addState, toast, t]);
+    }, [open, form]);
     
-    const handleDelete = async (id: number) => {
-        const result = await deleteUnitAction(id, warehouseId);
-        if (result.success) {
-            toast({ title: t('adminDashboard.success'), description: result.message });
-        } else {
-            const errorMessage = result.message === 'Cannot delete a unit that is in use by an inventory item.'
-                ? t('unitManagement.deleteErrorUsed')
-                : (result.message || t('adminDashboard.error'));
-            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: errorMessage });
+    const handleDelete = async (unitId: string, unitName: string) => {
+        const isUsed = allItems.some(item => item.unit === unitName);
+        if (isUsed) {
+            toast({
+                variant: 'destructive',
+                title: t('adminDashboard.error'),
+                description: t('unitManagement.deleteErrorUsed')
+            });
+            return;
         }
+
+        if (!firestore) return;
+        const unitRef = doc(firestore, 'units', unitId);
+        deleteDocumentNonBlocking(unitRef);
+        toast({ title: t('adminDashboard.success'), description: "Unit deletion initiated." });
+    };
+
+    const handleAddUnit = (values: AddUnitFormValues) => {
+        if (!firestore) return;
+        const unitsCollection = collection(firestore, 'units');
+        addDocumentNonBlocking(unitsCollection, { name: values.name });
+        toast({ title: t('adminDashboard.success'), description: "Unit creation initiated." });
+        form.reset();
     };
 
     const filteredUnits = units.filter(u =>
@@ -77,9 +97,7 @@ export function UnitManagementDialog({ units, warehouseId, children }: UnitManag
                     </div>
 
                     <ScrollArea className="h-64 border rounded-md p-2">
-                         {filteredUnits.length === 0 ? (
-                            <p className="text-sm text-muted-foreground text-center py-4">{searchTerm ? t('deliveryNote.noResults') : t('unitManagement.noUnits')}</p>
-                        ) : (
+                         {filteredUnits.length > 0 ? (
                             <div className="space-y-2">
                                 {filteredUnits.map((u) => (
                                     <div key={u.id} className="flex items-center justify-between p-2 rounded-md hover:bg-muted">
@@ -97,24 +115,37 @@ export function UnitManagementDialog({ units, warehouseId, children }: UnitManag
                                                 </AlertDialogHeader>
                                                 <AlertDialogFooter>
                                                     <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => handleDelete(u.id)} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
+                                                    <AlertDialogAction onClick={() => handleDelete(u.id, u.name)} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
                                                 </AlertDialogFooter>
                                             </AlertDialogContent>
                                         </AlertDialog>
                                     </div>
                                 ))}
                             </div>
+                        ) : (
+                            <p className="text-sm text-muted-foreground text-center py-4">{searchTerm ? t('deliveryNote.noResults') : t('unitManagement.noUnits')}</p>
                         )}
                     </ScrollArea>
                     
                      <div className="border-t pt-4">
                         <p className="text-sm font-medium mb-2">{t('unitManagement.addUnit')}</p>
-                        <form action={addAction} ref={addFormRef} className="flex gap-2">
-                            <Input name="name" placeholder={t('unitManagement.namePlaceholder')} required />
-                            <input type="hidden" name="warehouseId" value={warehouseId} />
-                            <Button type="submit" size="icon"><PlusCircle className="h-4 w-4" /></Button>
-                        </form>
-                        {addState?.errors?.name && <p className="text-sm text-destructive mt-1">{addState.errors.name[0]}</p>}
+                        <Form {...form}>
+                            <form onSubmit={form.handleSubmit(handleAddUnit)} className="flex gap-2">
+                                <FormField
+                                    control={form.control}
+                                    name="name"
+                                    render={({ field }) => (
+                                        <FormItem className="flex-grow">
+                                            <FormControl>
+                                                <Input placeholder={t('unitManagement.namePlaceholder')} {...field} />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <Button type="submit" size="icon"><PlusCircle className="h-4 w-4" /></Button>
+                            </form>
+                        </Form>
                     </div>
                 </div>
             </DialogContent>

@@ -549,7 +549,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                                 </Select>
                             )}
                         />
-                        <UnitManagementDialog units={units} warehouseId={warehouseId}>
+                        <UnitManagementDialog units={units} allItems={allItems}>
                              <Button type="button" variant="outline" size="icon" className="shrink-0">
                                 <Cog className="h-4 w-4"/>
                             </Button>

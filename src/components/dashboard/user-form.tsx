@@ -66,7 +66,7 @@ export function UserForm({ stores, user, onFinished }: { stores: Store[], user: 
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                 <div className="space-y-2">
                     <Label>{t('adminDashboard.username')}</Label>
-                    <Input value={user.email.split('@')[0]} readOnly disabled />
+                    <Input value={user.email} readOnly disabled />
                 </div>
                 
                 <FormField

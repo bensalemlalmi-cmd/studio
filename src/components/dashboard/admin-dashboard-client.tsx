@@ -8,7 +8,6 @@ import { useLanguage } from '@/context/language-provider';
 import { useToast } from '@/hooks/use-toast';
 import { UserNav } from '@/components/dashboard/user-nav';
 import { LanguageSwitcher } from '../language-switcher';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -18,86 +17,27 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Building, MoreHorizontal, PlusCircle, Trash2, ArrowRight, Package, DollarSign } from 'lucide-react';
 import { UserForm } from './user-form';
-import { useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, useUser } from '@/firebase';
+import { useFirestore, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
-function AdminDashboardSkeleton() {
-    return (
-        <div className="flex min-h-screen w-full flex-col bg-muted/40">
-            <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
-                <div className="flex items-center gap-2">
-                    <Skeleton className="h-6 w-6" />
-                    <Skeleton className="h-6 w-48" />
-                </div>
-                <div className="ml-auto flex items-center gap-4">
-                    <Skeleton className="h-8 w-20" />
-                    <Skeleton className="h-10 w-10 rounded-full" />
-                </div>
-            </header>
-            <main className="flex-1 p-4 sm:px-6 sm:py-0">
-                <div className="mb-8">
-                    <Skeleton className="h-8 w-64" />
-                    <Skeleton className="h-4 w-96 mt-2" />
-                </div>
-                
-                <div className="space-y-8">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center justify-between">
-                                <Skeleton className="h-7 w-48" />
-                                <Skeleton className="h-10 w-40" />
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                <Skeleton className="h-32 rounded-lg" />
-                                <Skeleton className="h-32 rounded-lg" />
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader>
-                             <CardTitle className="flex items-center justify-between">
-                                <Skeleton className="h-7 w-48" />
-                                <Skeleton className="h-10 w-40" />
-                            </CardTitle>
-                            <CardDescription><Skeleton className="h-4 w-80" /></CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <Skeleton className="h-48 w-full rounded-md" />
-                        </CardContent>
-                    </Card>
-                </div>
-            </main>
-        </div>
-    );
-}
-
-
 interface AdminDashboardClientProps {
     sessionUser: Omit<User, 'password'>;
+    initialStores: Store[];
+    initialUsers: User[];
+    initialInventory: InventoryItem[];
 }
 
-export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps) {
+export function AdminDashboardClient({ sessionUser, initialStores, initialUsers, initialInventory }: AdminDashboardClientProps) {
     const { t } = useLanguage();
     const { toast } = useToast();
     const router = useRouter();
     const firestore = useFirestore();
-    const { isUserLoading: isAuthLoading, user } = useUser();
 
-    const storesQuery = useMemoFirebase(() => (firestore && user) ? collection(firestore, 'stores') : null, [firestore, user]);
-    const { data: storesData, isLoading: isLoadingStores } = useCollection<Store>(storesQuery);
-    const stores = storesData || [];
-
-    const usersQuery = useMemoFirebase(() => (firestore && user) ? collection(firestore, 'users') : null, [firestore, user]);
-    const { data: usersData, isLoading: isLoadingUsers } = useCollection<User>(usersQuery);
-    const users = (usersData as User[]) || [];
-
-    const inventoryQuery = useMemoFirebase(() => (firestore && user) ? collection(firestore, 'inventoryItems') : null, [firestore, user]);
-    const { data: inventoryData, isLoading: isLoadingInventory } = useCollection<InventoryItem>(inventoryQuery);
-    const inventory = inventoryData || [];
+    // Data is now received via props. We don't need client-side fetching for the initial view.
+    const stores = initialStores;
+    const users = initialUsers;
+    const inventory = initialInventory;
     
     const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | undefined>(undefined);
@@ -126,12 +66,14 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
         }
 
         const storesCollection = collection(firestore, 'stores');
-        addDocumentNonBlocking(storesCollection, { storeName: storeName.trim() });
-        
-        toast({
-            title: t('adminDashboard.success'),
-            description: `Creation for warehouse "${storeName.trim()}" initiated.`,
-        });
+        addDocumentNonBlocking(storesCollection, { storeName: storeName.trim() })
+            .then(() => {
+                toast({
+                    title: t('adminDashboard.success'),
+                    description: `Warehouse "${storeName.trim()}" added. Refreshing...`,
+                });
+                router.refresh(); // Refresh server components to get new data
+            });
 
         addStoreFormRef.current?.reset();
         setAddStoreDialogOpen(false);
@@ -154,8 +96,9 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
         deleteDocumentNonBlocking(storeRef);
         toast({
             title: t('adminDashboard.success'),
-            description: `Deletion for warehouse "${store.storeName}" initiated.`,
+            description: `Deletion for warehouse "${store.storeName}" initiated. Refreshing...`,
         });
+        router.refresh();
     };
 
     const handleDeleteUser = async (userId: string) => {
@@ -175,20 +118,17 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
 
         toast({
             title: t('adminDashboard.success'),
-            description: "User deletion initiated.",
+            description: "User deletion initiated. Refreshing...",
         });
+        router.refresh();
     };
     
     const handleEditUserFinished = useCallback(() => {
         setEditUserDialogOpen(false);
         setSelectedUser(undefined);
-    }, []);
+        router.refresh();
+    }, [router]);
 
-    const isLoading = isAuthLoading || isLoadingStores || isLoadingUsers || isLoadingInventory;
-
-    if (isLoading) {
-        return <AdminDashboardSkeleton />;
-    }
 
     return (
         <div className="flex min-h-screen w-full flex-col bg-muted/40">
@@ -324,7 +264,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                                 <TableBody>
                                     {users.map(user => (
                                         <TableRow key={user.id}>
-                                            <TableCell className="font-medium">{user.email.split('@')[0]}</TableCell>
+                                            <TableCell className="font-medium">{user.email}</TableCell>
                                             <TableCell>{user.role}</TableCell>
                                             <TableCell>{user.warehouse || 'N/A'}</TableCell>
                                             <TableCell className="text-right">
@@ -339,7 +279,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                                                             <AlertDialogContent>
                                                                 <AlertDialogHeader>
                                                                     <AlertDialogTitle>{t('adminDashboard.deleteUserTitle')}</AlertDialogTitle>
-                                                                    <AlertDialogDescription>{t('adminDashboard.deleteUserDesc')} <strong>{user.email.split('@')[0]}</strong>?</AlertDialogDescription>
+                                                                    <AlertDialogDescription>{t('adminDashboard.deleteUserDesc')} <strong>{user.email}</strong>?</AlertDialogDescription>
                                                                 </AlertDialogHeader>
                                                                 <AlertDialogFooter>
                                                                     <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>

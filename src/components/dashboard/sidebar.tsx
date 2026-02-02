@@ -10,7 +10,7 @@ import { useLanguage } from '@/context/language-provider';
 import React from 'react';
 import type { Unit, InventoryItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 
 interface DashboardSidebarProps {
@@ -23,16 +23,15 @@ export function DashboardSidebar({ warehouseName, warehouseId, userRole }: Dashb
   const { t } = useLanguage();
   const pathname = usePathname();
   const firestore = useFirestore();
-  const { user } = useUser();
 
-  const unitsQuery = useMemoFirebase(() => (firestore && user) ? collection(firestore, 'units') : null, [firestore, user]);
+  const unitsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'units') : null, [firestore]);
   const { data: unitsData } = useCollection<Unit>(unitsQuery);
   const units = unitsData || [];
 
   const inventoryQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
+    if (!firestore) return null;
     return query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName));
-  }, [firestore, user, warehouseName]);
+  }, [firestore, warehouseName]);
   const { data: allItemsData } = useCollection<InventoryItem>(inventoryQuery);
   const allItems = allItemsData || [];
 

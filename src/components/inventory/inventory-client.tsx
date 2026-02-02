@@ -12,7 +12,7 @@ import { useLanguage } from '@/context/language-provider';
 import { VehicleManagementDialog } from '@/components/vehicle/vehicle-management-dialog';
 import { UnitManagementDialog } from '../inventory/unit-management-dialog';
 import { ImportDialog } from './import-dialog';
-import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
 
@@ -49,21 +49,20 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
   const [showLowStockOnly, setShowLowStockOnly] = useState(false);
   const router = useRouter();
   const firestore = useFirestore();
-  const { user: firebaseUser, isUserLoading: isAuthLoading } = useUser();
 
   const inventoryQuery = useMemoFirebase(() => {
-    if (!firestore || !firebaseUser) return null;
+    if (!firestore) return null;
     return query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName));
-  }, [firestore, firebaseUser, warehouseName]);
+  }, [firestore, warehouseName]);
   const { data: initialItems, isLoading: isLoadingInventory } = useCollection<InventoryItem>(inventoryQuery);
 
-  const vehiclesQuery = useMemoFirebase(() => (firestore && firebaseUser) ? collection(firestore, 'vehicles') : null, [firestore, firebaseUser]);
+  const vehiclesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'vehicles') : null, [firestore]);
   const { data: vehicles, isLoading: isLoadingVehicles } = useCollection<Vehicle>(vehiclesQuery);
   
-  const unitsQuery = useMemoFirebase(() => (firestore && firebaseUser) ? collection(firestore, 'units') : null, [firestore, firebaseUser]);
+  const unitsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'units') : null, [firestore]);
   const { data: units, isLoading: isLoadingUnits } = useCollection<Unit>(unitsQuery);
 
-  const isLoading = isAuthLoading || isLoadingInventory || isLoadingVehicles || isLoadingUnits;
+  const isLoading = isLoadingInventory || isLoadingVehicles || isLoadingUnits;
 
   const items = initialItems || [];
   const vehiclesData = vehicles || [];

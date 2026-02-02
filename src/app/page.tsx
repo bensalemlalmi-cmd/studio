@@ -2,6 +2,7 @@ import { AdminDashboardClient } from '@/components/dashboard/admin-dashboard-cli
 import type { User } from '@/lib/types';
 import { getSession } from '@/lib/auth';
 import { redirect } from 'next/navigation';
+import { getStores, getUsers, getInventoryItems } from '@/lib/data';
 
 export default async function Home() {
   const session = await getSession();
@@ -15,12 +16,23 @@ export default async function Home() {
       const warehouseSlug = session.user.warehouse.toLowerCase().replace(/ /g, '-');
       redirect(`/warehouse/${warehouseSlug}`);
     } else {
-      return null;
+      // Invalid employee state, log them out.
+      redirect('/login');
     }
+    return null; // Stop rendering for non-admins
   }
 
-  // Data fetching is now handled inside AdminDashboardClient
+  // Fetch data on the server for the admin.
+  const stores = await getStores();
+  const users = await getUsers();
+  const inventory = await getInventoryItems();
+
   return (
-    <AdminDashboardClient sessionUser={session.user} />
+    <AdminDashboardClient 
+      sessionUser={session.user} 
+      initialStores={stores}
+      initialUsers={users}
+      initialInventory={inventory}
+    />
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Store, User, InventoryItem } from '@/lib/types';
@@ -71,6 +71,11 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     const firestore = useFirestore();
     const { user: authUser, isUserLoading: isAuthLoading } = useUser(); // Get auth user state
 
+    const [isClient, setIsClient] = useState(false);
+    useEffect(() => {
+        setIsClient(true);
+    }, []);
+
     // Queries now depend on firestore AND the authenticated user being present.
     const storesQuery = useMemoFirebase(() => (firestore && authUser) ? collection(firestore, 'stores') : null, [firestore, authUser]);
     const { data: storesData, isLoading: isLoadingStores } = useCollection<Store>(storesQuery);
@@ -84,8 +89,8 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     const stores = storesData || [];
     const users = usersData || [];
     const inventory = inventoryData || [];
-    // The main loading state now considers auth loading as well.
-    const isLoading = isAuthLoading || isLoadingStores || isLoadingUsers || isLoadingInventory;
+    // The main loading state now considers auth loading as well and client mount state.
+    const isLoading = !isClient || isAuthLoading || isLoadingStores || isLoadingUsers || isLoadingInventory;
 
     const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | undefined>(undefined);

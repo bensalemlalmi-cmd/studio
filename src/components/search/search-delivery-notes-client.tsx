@@ -244,7 +244,7 @@ export function SearchDeliveryNotesClient({ initialNotes, beneficiaries, warehou
                                             {t('search.view')}
                                             </Button>
                                         </DialogTrigger>
-                                        <Button variant="secondary" size="sm" onClick={() => handleEdit(note.id)} disabled={note.status === 'cancelled'}>
+                                        <Button variant="secondary" size="sm" onClick={() => handleEdit(note.id)} disabled={note.status !== 'valid'}>
                                             <Edit className="mr-2 h-4 w-4" />
                                             {t('search.edit')}
                                         </Button>

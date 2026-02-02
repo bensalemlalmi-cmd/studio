@@ -24,7 +24,7 @@ export default async function DeliveryNotePage({ params, searchParams }: { param
     }
     existingNote = await getDeliveryNoteById(searchParams.id);
 
-    if (!existingNote || existingNote.warehouseId !== params.warehouseId) {
+    if (!existingNote || existingNote.warehouseId !== params.warehouseId || existingNote.status !== 'valid') {
         notFound();
     }
   }

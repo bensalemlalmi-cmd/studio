@@ -112,7 +112,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
-      allow create: if isOwner(userId);
+      allow create: if isOwner(userId) || (isAdmin() && request.auth.uid != userId);
       allow update: if isUpdatingOwnProfileSafely(userId) || isAdmin();
       allow delete: if isAdmin();
     }
@@ -155,7 +155,7 @@ service cloud.firestore {
       allow list: if isSignedIn();
       allow create: if canAccessWarehouseData(request.resource.data.warehouse);
       allow update: if resource != null && canAccessWarehouseData(resource.data.warehouse) && request.resource.data.warehouse == resource.data.warehouse;
-      allow delete: if resource != null && canAccessWarehouseData(resource.data.warehouse);
+      allow delete: if resource != null && isAdmin();
     }
 
     /**
@@ -197,6 +197,58 @@ service cloud.firestore {
       allow create: if isAdmin();
       allow update: if resource != null && isAdmin();
       allow delete: if resource != null && isAdmin();
+    }
+    
+    /**
+     * @description Units, Vehicles, Beneficiaries. Shared data, readable by all, writable by admin.
+     */
+    match /units/{unitId} {
+        allow get, list: if isSignedIn();
+        allow create, update, delete: if isAdmin();
+    }
+    
+    match /vehicles/{vehicleId} {
+        allow get, list: if isSignedIn();
+        allow create, update, delete: if isAdmin();
+    }
+    
+    match /beneficiaries/{beneficiaryId} {
+        allow get, list: if isSignedIn();
+        allow create, update, delete: if isAdmin();
+    }
+    
+    /**
+     * @description Warehouse-scoped documents.
+     */
+    match /deliveryNotes/{deliveryNoteId} {
+        allow get: if canAccessWarehouseData(resource.data.warehouseId);
+        allow list: if isSignedIn(); // Must be filtered on client
+        allow create: if canAccessWarehouseData(request.resource.data.warehouseId);
+        allow update: if resource != null && canAccessWarehouseData(resource.data.warehouseId);
+        allow delete: if resource != null && isAdmin();
+    }
+    
+    match /purchaseOrders/{purchaseOrderId} {
+        allow get: if canAccessWarehouseData(resource.data.warehouseId);
+        allow list: if isSignedIn(); // Must be filtered on client
+        allow create: if canAccessWarehouseData(request.resource.data.warehouseId);
+        allow update: if resource != null && canAccessWarehouseData(resource.data.warehouseId);
+        allow delete: if resource != null && isAdmin();
+    }
+    
+    match /cancellationNotes/{cancellationNoteId} {
+        allow get: if canAccessWarehouseData(resource.data.warehouseId);
+        allow list: if isSignedIn(); // Must be filtered on client
+        allow create: if canAccessWarehouseData(request.resource.data.warehouseId);
+        allow update: if resource != null && canAccessWarehouseData(resource.data.warehouseId);
+        allow delete: if resource != null && isAdmin();
+    }
+
+    match /inventoryCounts/{inventoryCountId} {
+        allow get, list: if isSignedIn(); // Must be filtered on client
+        allow create: if canAccessWarehouseData(request.resource.data.warehouseName);
+        allow update: if isAdmin();
+        allow delete: if isAdmin();
     }
 
   }

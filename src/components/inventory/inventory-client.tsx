@@ -12,7 +12,7 @@ import { useLanguage } from '@/context/language-provider';
 import { VehicleManagementDialog } from '@/components/vehicle/vehicle-management-dialog';
 import { UnitManagementDialog } from '../inventory/unit-management-dialog';
 import { ImportDialog } from './import-dialog';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
 
@@ -48,27 +48,22 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
   const { t } = useLanguage();
   const [showLowStockOnly, setShowLowStockOnly] = useState(false);
   const router = useRouter();
-  const [isClient, setIsClient] = useState(false);
   const firestore = useFirestore();
+  const { user: firebaseUser, isUserLoading: isAuthLoading } = useUser();
 
   const inventoryQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || !firebaseUser) return null;
     return query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName));
-  }, [firestore, warehouseName]);
+  }, [firestore, firebaseUser, warehouseName]);
   const { data: initialItems, isLoading: isLoadingInventory } = useCollection<InventoryItem>(inventoryQuery);
 
-  const vehiclesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'vehicles') : null, [firestore]);
+  const vehiclesQuery = useMemoFirebase(() => (firestore && firebaseUser) ? collection(firestore, 'vehicles') : null, [firestore, firebaseUser]);
   const { data: vehicles, isLoading: isLoadingVehicles } = useCollection<Vehicle>(vehiclesQuery);
   
-  const unitsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'units') : null, [firestore]);
+  const unitsQuery = useMemoFirebase(() => (firestore && firebaseUser) ? collection(firestore, 'units') : null, [firestore, firebaseUser]);
   const { data: units, isLoading: isLoadingUnits } = useCollection<Unit>(unitsQuery);
 
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
-  
-  const isLoading = isLoadingInventory || isLoadingVehicles || isLoadingUnits;
+  const isLoading = isAuthLoading || isLoadingInventory || isLoadingVehicles || isLoadingUnits;
 
   const items = initialItems || [];
   const vehiclesData = vehicles || [];
@@ -86,7 +81,7 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
     ? baseFilteredItems.filter(item => item.qty <= item.min_stock)
     : baseFilteredItems;
 
-  if (isLoading && !isClient) {
+  if (isLoading) {
       return <InventorySkeleton />;
   }
 
@@ -113,7 +108,7 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
               {t('warehouse.lowStockFilter')}
             </Button>
             
-            {isClient && userRole === 'Admin' && (
+            {userRole === 'Admin' && (
                 <div className="flex items-center gap-2">
                     <UnitManagementDialog units={unitsData} allItems={items}>
                         <Button variant="outline" className="items-center gap-2">

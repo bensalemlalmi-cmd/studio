@@ -33,7 +33,12 @@ export async function createSession(user: Omit<User, 'password'>) {
 
   const session = await encrypt(sessionPayload);
 
-  cookies().set('session', session, { expires, httpOnly: true });
+  cookies().set('session', session, { 
+    expires, 
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none'
+  });
 }
 
 export async function getSession(): Promise<SessionPayload | null> {
@@ -59,5 +64,10 @@ export async function getSession(): Promise<SessionPayload | null> {
 }
 
 export async function deleteSession() {
-  cookies().delete('session');
+  cookies().set('session', '', { 
+      expires: new Date(0), 
+      path: '/',
+      secure: true,
+      sameSite: 'none'
+  });
 }

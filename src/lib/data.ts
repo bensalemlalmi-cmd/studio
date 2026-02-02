@@ -25,6 +25,7 @@ if (!g.db) {
             { id: 1, username: 'admin', password: '123', role: 'Admin' },
             { id: 2, username: 'magasin1', password: '123', role: 'Employé', warehouse: 'MAGASIN PIÈCES' },
             { id: 3, username: 'magasin2', password: '123', role: 'Employé', warehouse: 'MAGASIN LUBRIFIANTS' },
+            { id: 4, username: 'brahim', password: '123', role: 'Employé', warehouse: 'MAGASIN PIÈCES' },
         ],
         stores: [
             { id: 1, store_name: 'MAGASIN PIÈCES' },
@@ -212,9 +213,20 @@ export async function getStores(): Promise<Store[]> {
 }
 
 export async function getStoreByName(name: string): Promise<Store | undefined> {
-    const decodedName = decodeURIComponent(name);
-    const normalizedName = decodedName.replace(/-/g, ' ').toUpperCase();
-    return db.stores.find(s => s.store_name.toUpperCase() === normalizedName);
+    // This function handles slug-like names from URLs (e.g., "magasin-pieces")
+    // and finds the corresponding store (e.g., "MAGASIN PIÈCES").
+    try {
+        const decodedName = decodeURIComponent(name);
+        const normalizedLookupName = decodedName.replace(/-/g, ' ').toUpperCase().normalize('NFC');
+        
+        return db.stores.find(s => 
+            s.store_name.toUpperCase().normalize('NFC') === normalizedLookupName
+        );
+    } catch (e) {
+        // URIError can happen with malformed slugs
+        console.error("Error decoding store name from URL:", name, e);
+        return undefined;
+    }
 }
 
 export async function getInventory(): Promise<InventoryItem[]> {

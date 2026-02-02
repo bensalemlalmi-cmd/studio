@@ -16,7 +16,7 @@ export async function middleware(request: NextRequest) {
         return NextResponse.redirect(new URL('/', request.url));
       }
       if (user.role === 'Employé' && user.warehouse) {
-        const warehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-');
+        const warehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-').normalize('NFC');
         return NextResponse.redirect(new URL(`/warehouse/${warehouseSlug}`, request.url));
       }
       // Fallback just in case
@@ -31,8 +31,10 @@ export async function middleware(request: NextRequest) {
         return response;
       }
       
-      const assignedWarehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-');
-      const isAccessingTheirWarehouse = pathname.startsWith(`/warehouse/${assignedWarehouseSlug}`);
+      const assignedWarehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-').normalize('NFC');
+      const normalizedPathname = pathname.normalize('NFC');
+      
+      const isAccessingTheirWarehouse = normalizedPathname.startsWith(`/warehouse/${assignedWarehouseSlug}`);
 
       // If employee is NOT on a path related to their warehouse, redirect them there
       if (!isAccessingTheirWarehouse) {

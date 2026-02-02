@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -12,12 +10,10 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { addItemAction, editItemAction, generateDescriptionAction } from '@/app/actions';
 import type { InventoryItem, Unit } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { Sparkles, Camera, CheckCircle, Printer, Cog, Plus } from 'lucide-react';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { useFormStatus } from 'react-dom';
 import { useLanguage } from '@/context/language-provider';
 import {
     Dialog,
@@ -35,6 +31,9 @@ import { PrintableBarcodeDialog } from './printable-barcode';
 import { UnitManagementDialog } from './unit-management-dialog';
 import { Label } from '../ui/label';
 import { CategoryManagementDialog } from './category-management-dialog';
+import { useFirestore, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
+
 
 const createItemSchema = (oldQty: number = 0) => z.object({
   item_name: z.string().min(1, 'Item name is required'),
@@ -129,16 +128,6 @@ interface ItemFormProps {
   allItems: InventoryItem[];
 }
 
-function SubmitButton({ isEdit }: { isEdit: boolean }) {
-  const { pending } = useFormStatus();
-  const { t } = useLanguage();
-  return (
-    <Button type="submit" disabled={pending}>
-      {pending ? (isEdit ? t('itemForm.saving') : t('itemForm.adding')) : (isEdit ? t('itemForm.saveChanges') : t('itemForm.addItem'))}
-    </Button>
-  );
-}
-
 const generateNextRef = (category: string, allItems: InventoryItem[]): string => {
   if (!category) return '';
 
@@ -166,6 +155,7 @@ const generateNextRef = (category: string, allItems: InventoryItem[]): string =>
 
 export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userRole, units, allItems }: ItemFormProps) {
   const { t } = useLanguage();
+  const firestore = useFirestore();
   const [activeItem, setActiveItem] = useState<InventoryItem | null>(item || null);
   const [isStockAdditionMode, setIsStockAdditionMode] = useState(!!item);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -291,58 +281,68 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
   };
 
   const handleGenerateDescription = async () => {
-    const itemName = form.getValues('item_name');
-    const category = form.getValues('category');
-    if (!itemName || !category) {
-      toast({
+    toast({
         variant: 'destructive',
-        title: t('itemForm.missingInfo'),
-        description: t('itemForm.missingInfoDesc'),
-      });
-      return;
-    }
-    setIsAiLoading(true);
-    const result = await generateDescriptionAction(itemName, category);
-    if (result.description) {
-      form.setValue('notes', result.description);
-      toast({
-        title: t('itemForm.descriptionGenerated'),
-        description: t('itemForm.descriptionGeneratedDesc'),
-      });
-    } else {
-      toast({
-        variant: 'destructive',
-        title: t('itemForm.error'),
-        description: result.error || t('itemForm.generateError'),
-      });
-    }
-    setIsAiLoading(false);
+        title: 'Feature unavailable',
+        description: 'AI description generation is temporarily disabled.'
+    });
   };
 
-  const onSubmit = async (values: ItemFormValues) => {
-    const action = activeItem ? editItemAction : addItemAction;
-    const dataToSend = { ...values, warehouse: warehouseName };
-    
-    const result = activeItem 
-        ? await editItemAction(activeItem.id, dataToSend) 
-        : await addItemAction(dataToSend);
-    
-    if (result.success) {
-      toast({
-        title: t('adminDashboard.success'),
-        description: result.message,
-      });
-      if (!activeItem && (result as any).item) {
-        setJustAddedItem((result as any).item);
-      } else {
+  const onSubmit = (values: ItemFormValues) => {
+    const dataToSend: { [key: string]: any } = { ...values, warehouse: warehouseName };
+
+    if (activeItem) { // Edit or Add Stock
+        const itemRef = doc(firestore, 'inventoryItems', activeItem.id);
+        let dataToUpdate: { [key: string]: any } = {
+            ...values
+        };
+
+        if (values.qty > activeItem.qty) {
+            const oldQty = activeItem.qty;
+            const oldPmp = activeItem.pmp;
+            const newStockQty = values.qty - oldQty;
+            const newStockPrice = values.new_stock_price || 0;
+            
+            if (values.qty > 0) {
+                const newPmp = ((oldQty * oldPmp) + (newStockQty * newStockPrice)) / values.qty;
+                dataToUpdate.pmp = newPmp;
+            }
+        }
+
+        delete dataToUpdate.new_stock_price;
+
+        updateDocumentNonBlocking(itemRef, dataToUpdate);
+        
+        toast({
+            title: t('adminDashboard.success'),
+            description: "Item update initiated."
+        });
         onFormSubmit();
-      }
-    } else {
-      toast({
-        variant: 'destructive',
-        title: t('adminDashboard.error'),
-        description: result.message,
-      });
+
+    } else { // Add new item
+        const inventoryCollection = collection(firestore, 'inventoryItems');
+        const dataToSave = {
+            ...dataToSend,
+            entryDate: new Date().toISOString(),
+        };
+        delete dataToSave.new_stock_price;
+
+        const docRefPromise = addDocumentNonBlocking(inventoryCollection, dataToSave);
+        
+        docRefPromise.then(docRef => {
+            if(docRef) {
+                const newItemWithId: InventoryItem = {
+                    ...dataToSave,
+                    id: docRef.id,
+                } as InventoryItem;
+                setJustAddedItem(newItemWithId);
+            }
+        });
+
+        toast({
+            title: t('adminDashboard.success'),
+            description: "Item creation initiated.",
+        });
     }
   };
   
@@ -676,7 +676,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                 <FormItem>
                     <div className="flex items-center justify-between">
                         <FormLabel>{t('itemForm.notesLabel')}</FormLabel>
-                        <Button type="button" size="sm" variant="outline" onClick={handleGenerateDescription} disabled={isAiLoading}>
+                        <Button type="button" size="sm" variant="outline" onClick={handleGenerateDescription} disabled={isAiLoading || true}>
                             <Sparkles className={`mr-2 h-4 w-4 ${isAiLoading ? 'animate-spin' : ''}`} />
                             {isAiLoading ? t('itemForm.generating') : t('itemForm.generateWithAI')}
                         </Button>
@@ -701,9 +701,11 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
             />
           </div>
         </ScrollArea>
-        <div className="flex justify-end p-4 border-t">
-          <SubmitButton isEdit={!!activeItem} />
-        </div>
+        <DialogFooter className="p-4 border-t">
+            <Button type="submit" disabled={form.formState.isSubmitting}>
+              {isStockAdditionMode ? t('itemForm.saveChanges') : t('itemForm.addItem')}
+            </Button>
+        </DialogFooter>
       </form>
     </Form>
   );
@@ -726,16 +728,14 @@ export function ItemFormDialog({ children, item, warehouseName, warehouseId, use
 
     const handleFormSubmit = () => {
         setOpen(false);
-        router.refresh();
     };
 
+    const handleOpenChange = (isOpen: boolean) => {
+        setOpen(isOpen);
+    }
+
     return (
-        <Dialog open={open} onOpenChange={(isOpen) => {
-            if (!isOpen) {
-                router.refresh();
-            }
-            setOpen(isOpen);
-        }}>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>{children}</DialogTrigger>
             <DialogContent 
                 className="sm:max-w-[625px] p-0"
@@ -759,3 +759,4 @@ export function ItemFormDialog({ children, item, warehouseName, warehouseId, use
         </Dialog>
     )
 }
+    

@@ -7,7 +7,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-  DialogDescription
+  DialogDescription,
+  DialogTrigger
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Printer } from 'lucide-react';
@@ -16,8 +17,7 @@ import { useLanguage } from '@/context/language-provider';
 
 interface PrintableBarcodeDialogProps {
   item: InventoryItem;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  children: React.ReactNode;
 }
 
 const BarcodeSVG = ({ barcode }: { barcode: string }) => {
@@ -44,8 +44,9 @@ const BarcodeSVG = ({ barcode }: { barcode: string }) => {
     )
 }
 
-export function PrintableBarcodeDialog({ item, open, onOpenChange }: PrintableBarcodeDialogProps) {
+export function PrintableBarcodeDialog({ item, children }: PrintableBarcodeDialogProps) {
   const { t } = useLanguage();
+  const [open, setOpen] = React.useState(false);
 
   const handlePrint = () => {
     const printContents = document.getElementById('printable-barcode-area')?.innerHTML;
@@ -87,7 +88,10 @@ export function PrintableBarcodeDialog({ item, open, onOpenChange }: PrintableBa
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        {children}
+      </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t('barcodePrinter.title')}</DialogTitle>

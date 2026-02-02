@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Edit, Trash2, Tag, Barcode, Building, AlertTriangle, Expand } from 'lucide-react';
+import { Edit, Trash2, Tag, Barcode, Building, AlertTriangle, Expand, Printer } from 'lucide-react';
 import { ItemFormDialog } from '@/components/inventory/item-form';
 import {
   AlertDialog,
@@ -31,6 +31,7 @@ import { useLanguage } from '@/context/language-provider';
 import { ItemDetails } from './item-details';
 import { cn } from '@/lib/utils';
 import React, { useState, useEffect } from 'react';
+import { PrintableBarcodeDialog } from './printable-barcode';
 
 interface ItemCardProps {
   item: InventoryItem;
@@ -137,6 +138,13 @@ export function ItemCard({ item, warehouseName, userRole, units, allItems }: Ite
                     <ItemDetails item={item} />
                 </DialogContent>
               </Dialog>
+
+              <PrintableBarcodeDialog item={item}>
+                <Button variant="outline" size="icon">
+                  <Printer className="h-4 w-4" />
+                  <span className="sr-only">{t('barcodePrinter.printButton')}</span>
+                </Button>
+              </PrintableBarcodeDialog>
 
               <ItemFormDialog item={item} warehouseName={warehouseName} userRole={userRole} units={units} allItems={allItems}>
                 <Button variant="outline" size="icon">

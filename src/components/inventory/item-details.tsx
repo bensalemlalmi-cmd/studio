@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useLanguage } from '@/context/language-provider';
-import React, { useState } from 'react';
+import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Printer } from 'lucide-react';
 import { PrintableBarcodeDialog } from './printable-barcode';
@@ -17,7 +17,6 @@ interface ItemDetailsProps {
 export function ItemDetails({ item }: ItemDetailsProps) {
   const { t } = useLanguage();
   const isLowStock = item.qty <= item.min_stock;
-  const [isPrintDialogOpen, setIsPrintDialogOpen] = useState(false);
 
   const details = [
     { label: t('itemForm.categoryLabel'), value: item.category },
@@ -30,7 +29,6 @@ export function ItemDetails({ item }: ItemDetailsProps) {
   ];
 
   return (
-    <>
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-4">
       <div className="md:col-span-1">
         <Dialog>
@@ -79,10 +77,12 @@ export function ItemDetails({ item }: ItemDetailsProps) {
                     <div className="flex items-center gap-2">
                       <p className="font-semibold">{String(detail.value)}</p>
                       {detail.label === t('itemForm.barcodeLabel') && (
-                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setIsPrintDialogOpen(true)}>
-                              <Printer className="h-4 w-4" />
-                              <span className="sr-only">{t('barcodePrinter.printButton')}</span>
-                          </Button>
+                          <PrintableBarcodeDialog item={item}>
+                              <Button variant="ghost" size="icon" className="h-6 w-6">
+                                  <Printer className="h-4 w-4" />
+                                  <span className="sr-only">{t('barcodePrinter.printButton')}</span>
+                              </Button>
+                          </PrintableBarcodeDialog>
                       )}
                     </div>
                 </div>
@@ -90,7 +90,5 @@ export function ItemDetails({ item }: ItemDetailsProps) {
         </div>
       </div>
     </div>
-    <PrintableBarcodeDialog item={item} open={isPrintDialogOpen} onOpenChange={setIsPrintDialogOpen} />
-    </>
   );
 }

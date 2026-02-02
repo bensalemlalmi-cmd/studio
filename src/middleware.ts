@@ -16,7 +16,7 @@ export async function middleware(request: NextRequest) {
         return NextResponse.redirect(new URL('/', request.url));
       }
       if (user.role === 'Employé' && user.warehouse) {
-        const warehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-').normalize('NFC');
+        const warehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-');
         return NextResponse.redirect(new URL(`/warehouse/${warehouseSlug}`, request.url));
       }
       // Fallback just in case
@@ -31,25 +31,21 @@ export async function middleware(request: NextRequest) {
         return response;
       }
       
-      const assignedWarehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-').normalize('NFC');
+      const assignedWarehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-');
+      const assignedWarehousePath = `/warehouse/${assignedWarehouseSlug}`;
 
-      // Check if the employee is on a path for any warehouse
-      if (pathname.startsWith('/warehouse/')) {
-        const pathSegments = pathname.split('/');
-        // pathSegments for '/warehouse/slug/page' will be ['', 'warehouse', 'slug', 'page']
-        const requestedWarehouseSlug = pathSegments[2]?.normalize('NFC');
-
-        // If the requested warehouse slug matches the employee's assigned one, let them pass.
-        if (requestedWarehouseSlug === assignedWarehouseSlug) {
-          return NextResponse.next();
-        }
+      // If the employee is trying to access a path that does NOT start with their
+      // assigned warehouse path, redirect them to their warehouse's homepage.
+      if (!pathname.startsWith(assignedWarehousePath)) {
+          return NextResponse.redirect(new URL(assignedWarehousePath, request.url));
       }
       
-      // For any other path (like '/', '/about', or the wrong warehouse), redirect to the correct warehouse page.
-      return NextResponse.redirect(new URL(`/warehouse/${assignedWarehouseSlug}`, request.url));
+      // If the path DOES start with their assigned warehouse path, allow access.
+      return NextResponse.next();
     }
     
-    // Admin user on any page (other than /login, which is handled above) is allowed.
+    // 3. Admin user on any page (other than /login, which is handled above) is allowed.
+    // Also handles the case where an admin might try to access a warehouse page.
     return NextResponse.next();
   }
 

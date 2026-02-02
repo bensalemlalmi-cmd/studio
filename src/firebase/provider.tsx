@@ -101,12 +101,6 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     };
   }, [firebaseApp, firestore, auth, userAuthState]);
 
-  // While the initial authentication check is running, don't render children
-  // who might depend on the auth state and try to fetch data.
-  if (contextValue.isUserLoading) {
-    return null; // Returning null prevents child components from rendering prematurely.
-  }
-
   return (
     <FirebaseContext.Provider value={contextValue}>
       <FirebaseErrorListener />

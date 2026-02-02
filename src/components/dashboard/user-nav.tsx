@@ -17,7 +17,8 @@ import { useLanguage } from '@/context/language-provider';
 
 export function UserNav({ user }: { user: User }) {
   const { t } = useLanguage();
-  const username = user.email;
+  // Defensively handle cases where user or user.email might not be defined during render cycles.
+  const username = user?.email || '';
   const initials = username.substring(0, 2).toUpperCase();
 
   return (
@@ -25,7 +26,7 @@ export function UserNav({ user }: { user: User }) {
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="icon" className="overflow-hidden rounded-full">
           <Avatar>
-            <AvatarImage src={`https://avatar.vercel.sh/${user.email}@inventory.system.png`} alt={`@${username}`} />
+            <AvatarImage src={`https://avatar.vercel.sh/${username}@inventory.system.png`} alt={`@${username}`} />
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
         </Button>
@@ -34,7 +35,7 @@ export function UserNav({ user }: { user: User }) {
         <DropdownMenuLabel>
           <div className="flex flex-col space-y-1">
             <p className="text-sm font-medium leading-none">{username}</p>
-            <p className="text-xs leading-none text-muted-foreground">{user.role}</p>
+            <p className="text-xs leading-none text-muted-foreground">{user?.role}</p>
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

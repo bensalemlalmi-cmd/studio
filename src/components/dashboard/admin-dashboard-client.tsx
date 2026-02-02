@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useActionState, useEffect, useRef } from 'react';
+import { useState, useActionState, useEffect, useRef, useCallback } from 'react';
 import type { Store, User, InventoryItem } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { useToast } from '@/hooks/use-toast';
@@ -139,6 +139,7 @@ function AdminDashboardSkeleton() {
     );
 }
 
+
 interface AdminDashboardClientProps {
     sessionUser: Omit<User, 'password'>;
     stores: Store[];
@@ -193,6 +194,15 @@ export function AdminDashboardClient({ sessionUser, stores, users, inventory }: 
             toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
         }
     };
+    
+    const handleAddUserFinished = useCallback(() => {
+        setAddUserDialogOpen(false);
+    }, []);
+
+    const handleEditUserFinished = useCallback(() => {
+        setEditUserDialogOpen(false);
+        setSelectedUser(undefined);
+    }, []);
 
     if (!isClient) {
         return <AdminDashboardSkeleton />;
@@ -372,7 +382,7 @@ export function AdminDashboardClient({ sessionUser, stores, users, inventory }: 
                     <DialogHeader>
                         <DialogTitle>{t('adminDashboard.addNewUser')}</DialogTitle>
                     </DialogHeader>
-                    {isClient && <UserForm stores={stores} onFinished={() => setAddUserDialogOpen(false)} />}
+                    {isClient && <UserForm stores={stores} onFinished={handleAddUserFinished} />}
                 </DialogContent>
             </Dialog>
              <Dialog open={editUserDialogOpen} onOpenChange={(isOpen) => {
@@ -386,7 +396,7 @@ export function AdminDashboardClient({ sessionUser, stores, users, inventory }: 
                         <DialogTitle>{t('adminDashboard.editUserTitle')}</DialogTitle>
                         <CardDescription>{t('adminDashboard.editUserDesc')}</CardDescription>
                     </DialogHeader>
-                    {isClient && selectedUser && <UserForm stores={stores} user={selectedUser} onFinished={() => { setEditUserDialogOpen(false); setSelectedUser(undefined); }} />}
+                    {isClient && selectedUser && <UserForm stores={stores} user={selectedUser} onFinished={handleEditUserFinished} />}
                 </DialogContent>
             </Dialog>
         </div>

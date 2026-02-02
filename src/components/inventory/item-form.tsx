@@ -44,7 +44,9 @@ const createItemSchema = (oldQty: number = 0) => z.object({
   notes: z.string().optional(),
   image_path: z.string().optional(),
 }).refine(data => {
-    if (data.qty > oldQty && (data.new_stock_price === undefined || data.new_stock_price <= 0)) {
+    // This validation should only apply when increasing stock of an *existing* item.
+    // An existing item will have oldQty > 0.
+    if (data.qty > oldQty && oldQty > 0 && (data.new_stock_price === undefined || data.new_stock_price <= 0)) {
         return false;
     }
     return true;

@@ -431,7 +431,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
               render={({ field }) => (
                 <FormItem className="flex flex-col">
                   <FormLabel>{t('itemForm.categoryLabel')}</FormLabel>
-                  <Popover open={isCategoryPopoverOpen} onOpenChange={setIsCategoryPopoverOpen}>
+                  <Popover open={isCategoryPopoverOpen} onOpenChange={setIsCategoryPopoverOpen} modal={true}>
                     <PopoverTrigger asChild>
                       <FormControl>
                         <Button
@@ -724,9 +724,6 @@ export function ItemFormDialog({ children, item, warehouseName, warehouseId, use
             <DialogTrigger asChild>{children}</DialogTrigger>
             <DialogContent 
                 className="sm:max-w-[625px] p-0"
-                onOpenAutoFocus={(e) => {
-                  e.preventDefault();
-                }}
             >
                 <DialogHeader className="p-6 pb-0">
                     <DialogTitle>{item ? t('itemForm.editTitle') : t('itemForm.addTitle')}</DialogTitle>

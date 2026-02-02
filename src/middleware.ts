@@ -23,7 +23,7 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(new URL('/', request.url));
     }
 
-    // 2. Role-based routing for logged-in users on other pages
+    // 2. Role-based routing for Employees
     if (user.role === 'Employé') {
       if (!user.warehouse) { // Logout employee if no warehouse assigned
         const response = NextResponse.redirect(new URL('/login', request.url));
@@ -32,14 +32,21 @@ export async function middleware(request: NextRequest) {
       }
       
       const assignedWarehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-').normalize('NFC');
-      const normalizedPathname = pathname.normalize('NFC');
-      
-      const isAccessingTheirWarehouse = normalizedPathname.startsWith(`/warehouse/${assignedWarehouseSlug}`);
 
-      // If employee is NOT on a path related to their warehouse, redirect them there
-      if (!isAccessingTheirWarehouse) {
-        return NextResponse.redirect(new URL(`/warehouse/${assignedWarehouseSlug}`, request.url));
+      // Check if the employee is on a path for any warehouse
+      if (pathname.startsWith('/warehouse/')) {
+        const pathSegments = pathname.split('/');
+        // pathSegments for '/warehouse/slug/page' will be ['', 'warehouse', 'slug', 'page']
+        const requestedWarehouseSlug = pathSegments[2]?.normalize('NFC');
+
+        // If the requested warehouse slug matches the employee's assigned one, let them pass.
+        if (requestedWarehouseSlug === assignedWarehouseSlug) {
+          return NextResponse.next();
+        }
       }
+      
+      // For any other path (like '/', '/about', or the wrong warehouse), redirect to the correct warehouse page.
+      return NextResponse.redirect(new URL(`/warehouse/${assignedWarehouseSlug}`, request.url));
     }
     
     // Admin user on any page (other than /login, which is handled above) is allowed.

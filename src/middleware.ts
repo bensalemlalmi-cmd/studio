@@ -32,20 +32,23 @@ export async function middleware(request: NextRequest) {
       }
       
       const assignedWarehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-');
-      const assignedWarehousePath = `/warehouse/${assignedWarehouseSlug}`;
+      const pathSegments = pathname.split('/'); // e.g., ['', 'warehouse', 'magasin-pièces', 'history']
 
-      // If the employee is trying to access a path that does NOT start with their
-      // assigned warehouse path, redirect them to their warehouse's homepage.
-      if (!pathname.startsWith(assignedWarehousePath)) {
+      // Check if it's a warehouse path and get the slug from the URL
+      const isWarehousePath = pathSegments.length >= 3 && pathSegments[1] === 'warehouse';
+      const currentWarehouseSlug = isWarehousePath ? pathSegments[2] : null;
+
+      // If the employee is not on their assigned warehouse page, redirect them.
+      if (currentWarehouseSlug !== assignedWarehouseSlug) {
+          const assignedWarehousePath = `/warehouse/${assignedWarehouseSlug}`;
           return NextResponse.redirect(new URL(assignedWarehousePath, request.url));
       }
       
-      // If the path DOES start with their assigned warehouse path, allow access.
+      // If slugs match, allow access.
       return NextResponse.next();
     }
     
     // 3. Admin user on any page (other than /login, which is handled above) is allowed.
-    // Also handles the case where an admin might try to access a warehouse page.
     return NextResponse.next();
   }
 

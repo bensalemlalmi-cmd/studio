@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -12,7 +13,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { addItemAction, editItemAction, generateDescriptionAction } from '@/app/actions';
 import type { InventoryItem, Unit } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { Sparkles, Camera } from 'lucide-react';
+import { Sparkles, Camera, CheckCircle, Printer } from 'lucide-react';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useLanguage } from '@/context/language-provider';
@@ -23,9 +24,11 @@ import {
     DialogHeader,
     DialogTitle,
     DialogTrigger,
+    DialogFooter,
   } from '@/components/ui/dialog';
 import { BarcodeScanner } from './barcode-scanner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { PrintableBarcodeDialog } from './printable-barcode';
 
 const createItemSchema = (oldQty: number = 0) => z.object({
   item_name: z.string().min(1, 'Item name is required'),
@@ -103,6 +106,7 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
   const [isStockAdditionMode, setIsStockAdditionMode] = useState(!!item);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
+  const [justAddedItem, setJustAddedItem] = useState<InventoryItem | null>(null);
 
 
   const { toast } = useToast();
@@ -256,20 +260,73 @@ export function ItemForm({ item, warehouseName, onFormSubmit, userRole, units, a
     
     if (result.success) {
       toast({
-        title: 'Success',
+        title: t('adminDashboard.success'),
         description: result.message,
       });
-      onFormSubmit();
+      if (!activeItem && (result as any).item) {
+        setJustAddedItem((result as any).item);
+      } else {
+        onFormSubmit();
+      }
     } else {
       toast({
         variant: 'destructive',
-        title: 'Error',
+        title: t('adminDashboard.error'),
         description: result.message,
       });
     }
   };
   
   const isAdmin = userRole === 'Admin';
+
+  if (justAddedItem) {
+    return (
+      <>
+        <div className="p-6 text-center">
+            <CheckCircle className="mx-auto h-12 w-12 text-green-500" />
+            <h3 className="mt-4 text-lg font-medium">{t('itemForm.addSuccessTitle')}</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+                {t('itemForm.addSuccessDesc', { itemName: justAddedItem.item_name })}
+            </p>
+            <div className="mt-6">
+                <PrintableBarcodeDialog item={justAddedItem}>
+                    <Button className="w-full">
+                        <Printer className="mr-2 h-4 w-4" />
+                        {t('itemForm.printBarcode')}
+                    </Button>
+                </PrintableBarcodeDialog>
+            </div>
+             <div className="mt-2">
+                <Button variant="outline" className="w-full" onClick={() => {
+                    setJustAddedItem(null);
+                    setActiveItem(null);
+                    setIsStockAdditionMode(false);
+                    form.reset({
+                      item_name: '',
+                      category: '',
+                      ref: '',
+                      barcode: `BC${Date.now().toString().slice(-8)}`,
+                      qty: 0,
+                      pmp: 0,
+                      new_stock_price: 0,
+                      supplier: '',
+                      min_stock: 10,
+                      unit: 'Pièce',
+                      notes: '',
+                      image_path: '',
+                    });
+                    setImagePreview(null);
+                }}>
+                    {t('itemForm.addAnother')}
+                </Button>
+            </div>
+        </div>
+        <DialogFooter className="p-4 pt-0 border-t bg-muted">
+          <Button variant="ghost" onClick={onFormSubmit}>{t('itemForm.close')}</Button>
+        </DialogFooter>
+      </>
+    )
+  }
   
   return (
     <Form {...form}>
@@ -559,8 +616,21 @@ interface ItemFormDialogProps {
 export function ItemFormDialog({ children, item, warehouseName, userRole, units, allItems }: ItemFormDialogProps) {
     const [open, setOpen] = useState(false);
     const { t } = useLanguage();
+    const router = useRouter();
+
+    const handleFormSubmit = () => {
+        setOpen(false);
+        router.refresh();
+    };
+
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={(isOpen) => {
+            if (!isOpen) {
+                // Refresh when dialog is closed, regardless of how it was closed
+                router.refresh();
+            }
+            setOpen(isOpen);
+        }}>
             <DialogTrigger asChild>{children}</DialogTrigger>
             <DialogContent className="sm:max-w-[625px] p-0">
                 <DialogHeader className="p-6 pb-0">
@@ -569,7 +639,7 @@ export function ItemFormDialog({ children, item, warehouseName, userRole, units,
                         {item ? t('itemForm.editDescription') : t('itemForm.addDescription')}
                     </DialogDescription>
                 </DialogHeader>
-                <ItemForm item={item} warehouseName={warehouseName} onFormSubmit={() => setOpen(false)} userRole={userRole} units={units} allItems={allItems} />
+                <ItemForm item={item} warehouseName={warehouseName} onFormSubmit={handleFormSubmit} userRole={userRole} units={units} allItems={allItems} />
             </DialogContent>
         </Dialog>
     )

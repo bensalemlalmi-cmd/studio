@@ -63,8 +63,8 @@ export async function generateDescriptionAction(itemName: string, category: stri
 // Mock actions for inventory management
 export async function addItemAction(data: any) {
     try {
-        await addInventoryItem(data);
-        return { success: true, message: 'Item added successfully!' };
+        const newItem = await addInventoryItem(data);
+        return { success: true, message: 'Item added successfully!', item: newItem };
     } catch(e) {
         return { success: false, message: 'Failed to add item.' };
     }

@@ -458,6 +458,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                             {showCreateOption && (
                                <CommandItem
                                   key="create-new"
+                                  value={`__create__${categorySearch}`}
                                   onSelect={() => {
                                       field.onChange(categorySearch);
                                       setIsCategoryPopoverOpen(false);
@@ -721,7 +722,12 @@ export function ItemFormDialog({ children, item, warehouseName, warehouseId, use
             setOpen(isOpen);
         }}>
             <DialogTrigger asChild>{children}</DialogTrigger>
-            <DialogContent className="sm:max-w-[625px] p-0">
+            <DialogContent 
+                className="sm:max-w-[625px] p-0"
+                onOpenAutoFocus={(e) => {
+                  e.preventDefault();
+                }}
+            >
                 <DialogHeader className="p-6 pb-0">
                     <DialogTitle>{item ? t('itemForm.editTitle') : t('itemForm.addTitle')}</DialogTitle>
                     <DialogDescription>

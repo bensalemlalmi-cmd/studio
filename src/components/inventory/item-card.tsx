@@ -25,13 +25,15 @@ import {
     DialogTitle,
     DialogTrigger,
   } from '@/components/ui/dialog';
-import { deleteItemAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useLanguage } from '@/context/language-provider';
 import { ItemDetails } from './item-details';
 import { cn } from '@/lib/utils';
 import React, { useState, useEffect } from 'react';
 import { PrintableBarcodeDialog } from './printable-barcode';
+import { useFirestore, deleteDocumentNonBlocking } from '@/firebase';
+import { doc } from 'firebase/firestore';
+
 
 interface ItemCardProps {
   item: InventoryItem;
@@ -47,25 +49,22 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
   const isLowStock = item.qty <= item.min_stock;
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
+  const firestore = useFirestore();
 
   useEffect(() => {
     setIsClient(true);
   }, []);
 
-  const handleDelete = async () => {
-    const result = await deleteItemAction(item.id, warehouseName);
-    if (result.success) {
-      toast({
-        title: "Success",
-        description: result.message,
-      });
-    } else {
-      toast({
-        variant: 'destructive',
-        title: "Error",
-        description: result.message,
-      });
-    }
+  const handleDelete = () => {
+    if (!firestore) return;
+    // Note: In a real-world app, you might want to check if this item is part of any
+    // existing delivery notes before allowing deletion. This logic is simplified for now.
+    const itemRef = doc(firestore, 'inventoryItems', item.id);
+    deleteDocumentNonBlocking(itemRef);
+    toast({
+      title: "Deletion Initiated",
+      description: `Deletion for item "${item.item_name}" has been initiated.`,
+    });
   };
 
   return (

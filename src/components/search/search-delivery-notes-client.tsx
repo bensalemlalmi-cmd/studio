@@ -25,18 +25,19 @@ function CancellationDialog({ note, warehouseId, onOpenChange, onCancelSuccess }
     const { t } = useLanguage();
     const { toast } = useToast();
     const [reason, setReason] = useState('');
-    const [returnedQuantities, setReturnedQuantities] = useState<Record<number, number>>({});
+    const [returnedQuantities, setReturnedQuantities] = useState<Record<string, number>>({});
+    const items = note.items || [];
 
     useEffect(() => {
-        const initialQtys: Record<number, number> = {};
-        note.items.forEach(item => {
+        const initialQtys: Record<string, number> = {};
+        items.forEach(item => {
             initialQtys[item.inventoryItem.id] = 0;
         });
         setReturnedQuantities(initialQtys);
         setReason('');
-    }, [note]);
+    }, [note, items]);
 
-    const handleQuantityChange = (itemId: number, value: string, maxQuantity: number) => {
+    const handleQuantityChange = (itemId: string, value: string, maxQuantity: number) => {
         const newQuantity = parseInt(value, 10);
         if (isNaN(newQuantity) || newQuantity < 0) {
              setReturnedQuantities(prev => ({ ...prev, [itemId]: 0 }));
@@ -55,7 +56,7 @@ function CancellationDialog({ note, warehouseId, onOpenChange, onCancelSuccess }
 
         const itemsToReturn = Object.entries(returnedQuantities)
             .map(([itemId, quantity]) => ({
-                inventoryItemId: Number(itemId),
+                inventoryItemId: itemId,
                 quantity,
             }))
             .filter(item => item.quantity > 0);
@@ -101,7 +102,7 @@ function CancellationDialog({ note, warehouseId, onOpenChange, onCancelSuccess }
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {note.items.map(item => (
+                                {items.map(item => (
                                     <TableRow key={item.inventoryItem.id}>
                                         <TableCell>{item.inventoryItem.item_name}</TableCell>
                                         <TableCell className="text-center">{item.quantity}</TableCell>
@@ -159,7 +160,7 @@ export function SearchDeliveryNotesClient({ initialNotes, beneficiaries, warehou
           return (
             note.id.toLowerCase().includes(lowerSearchTerm) ||
             note.beneficiary.toLowerCase().includes(lowerSearchTerm) ||
-            note.items.some(item => item.inventoryItem.item_name.toLowerCase().includes(lowerSearchTerm))
+            (note.items || []).some(item => item.inventoryItem.item_name.toLowerCase().includes(lowerSearchTerm))
           );
         }
         return true;

@@ -43,7 +43,7 @@ export function SearchPurchaseOrdersClient({ initialOrders, warehouseId }: Searc
           const lowerSearchTerm = searchTerm.toLowerCase();
           return (
             order.id.toLowerCase().includes(lowerSearchTerm) ||
-            order.items.some(item => item.itemName.toLowerCase().includes(lowerSearchTerm))
+            (order.items || []).some(item => item.itemName.toLowerCase().includes(lowerSearchTerm))
           );
         }
         return true;

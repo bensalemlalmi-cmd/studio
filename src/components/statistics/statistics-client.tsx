@@ -58,11 +58,11 @@ export function StatisticsClient({ analysis, units, vehicles, warehouseId, pendi
     const { t } = useLanguage();
     const router = useRouter();
     const { toast } = useToast();
-    const [selectedItems, setSelectedItems] = useState<number[]>([]);
+    const [selectedItems, setSelectedItems] = useState<string[]>([]);
     
     const itemsToOrder = [...analysis.outOfStock, ...analysis.lowStock];
 
-    const handleToggleItem = (itemId: number) => {
+    const handleToggleItem = (itemId: string) => {
         setSelectedItems(prev => 
             prev.includes(itemId) ? prev.filter(id => id !== itemId) : [...prev, itemId]
         );
@@ -255,7 +255,7 @@ export function StatisticsClient({ analysis, units, vehicles, warehouseId, pendi
                                                 {t('purchaseOrder.noteNumber')} {po.id} - <span className="text-muted-foreground">{format(po.date, 'P')}</span>
                                             </h4>
                                             <div className="space-y-1 pl-4 border-l-2">
-                                                {po.items.map(item => (
+                                                {(po.items || []).map(item => (
                                                      <div key={item.id} className="flex items-center justify-between text-sm">
                                                         <p>{item.itemName}</p>
                                                         <p className="font-medium">{item.quantity} {item.unit}</p>

@@ -17,6 +17,7 @@ interface PurchaseOrderPreviewProps {
 export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
   const { t } = useLanguage();
   const [showPrices, setShowPrices] = useState(true);
+  const items = note.items || [];
 
   const handlePrint = () => {
     const printContentEl = document.getElementById('print-area-po');
@@ -148,7 +149,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
 
     if (showPrices) {
         headers = ["N°", "Désignation des matériels", "Unité", "Quantité", "Prix Unitaire (DA)", "Prix Total (DA)"];
-        data = note.items.map((item, index) => ({
+        data = items.map((item, index) => ({
             "N°": (index + 1).toString().padStart(2, '0'),
             "Désignation": `${item.itemName} - ${item.category}`,
             "Unité": item.unit,
@@ -158,7 +159,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
         }));
     } else {
         headers = ["N°", "Désignation des matériels", "Unité", "Quantité"];
-        data = note.items.map((item, index) => ({
+        data = items.map((item, index) => ({
             "N°": (index + 1).toString().padStart(2, '0'),
             "Désignation": `${item.itemName} - ${item.category}`,
             "Unité": item.unit,
@@ -177,7 +178,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
     xlsx.writeFile(wb, `Bon_de_Commande_${note.id.replace(/\//g, '_')}.xlsx`);
   };
 
-  const totalValue = note.items.reduce((sum, item) => sum + (item.quantity * (item.unitPrice || 0)), 0);
+  const totalValue = items.reduce((sum, item) => sum + (item.quantity * (item.unitPrice || 0)), 0);
 
   return (
     <div className="p-6">
@@ -213,7 +214,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
                 </tr>
                 </thead>
                 <tbody>
-                {note.items.map((item, index) => (
+                {items.map((item, index) => (
                     <tr key={index}>
                         <td className="border border-black p-2 center">{(index + 1).toString().padStart(2, '0')}</td>
                         <td className="border border-black p-2">{item.itemName} - {item.category}</td>

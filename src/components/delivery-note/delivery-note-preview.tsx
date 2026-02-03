@@ -14,8 +14,9 @@ interface DeliveryNotePreviewProps {
 
 export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
   const { t } = useLanguage();
+  const items = note.items || [];
   const totalRows = 12; // Define a total number of rows for the table
-  const emptyRowsCount = Math.max(0, totalRows - note.items.length);
+  const emptyRowsCount = Math.max(0, totalRows - items.length);
   const rowHeight = 38; // Corresponds to the `height: 38px` in CSS
 
   const handlePrint = () => {
@@ -86,7 +87,7 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
   };
 
   const handleExportToExcel = () => {
-    const data = note.items.map(item => ({
+    const data = items.map(item => ({
       "Désignation des Articles": `${item.inventoryItem.item_name} - ${item.inventoryItem.category}`,
       "Quantité": `${item.quantity} ${item.inventoryItem.unit}`,
       "Immatriculation du véhicule": item.vehicleRegistration,
@@ -141,7 +142,7 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
                 </tr>
                 </thead>
                 <tbody>
-                {note.items.map((item, index) => (
+                {items.map((item, index) => (
                     <tr key={index}>
                     <td className="border border-gray-300 p-2">{item.inventoryItem.item_name} - {item.inventoryItem.category}</td>
                     <td className="border border-gray-300 p-2 text-center">{item.quantity} {item.inventoryItem.unit}</td>
@@ -150,7 +151,7 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
                 ))}
                 {emptyRowsCount > 0 && (
                     <tr>
-                         <td colSpan={3} className="p-0 border-gray-300" style={{ borderTopWidth: note.items.length > 0 ? '1px' : '0', borderBottomWidth: '1px', borderLeftWidth: '1px', borderRightWidth: '1px' }}>
+                         <td colSpan={3} className="p-0 border-gray-300" style={{ borderTopWidth: items.length > 0 ? '1px' : '0', borderBottomWidth: '1px', borderLeftWidth: '1px', borderRightWidth: '1px' }}>
                             <div className="relative" style={{ height: `${emptyRowsCount * rowHeight}px` }}>
                                  {/* This div is for the Z line */}
                                 <div 

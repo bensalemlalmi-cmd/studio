@@ -61,7 +61,7 @@ export function VehicleManagementDialog({ vehicles, warehouseId, children }: Veh
         if (!firestore) return;
 
         const isUsed = deliveryNotes.some(note => 
-            note.items.some(item => item.vehicleRegistration.startsWith(registrationNumber))
+            (note.items || []).some(item => item.vehicleRegistration.startsWith(registrationNumber))
         );
     
         if (isUsed) {

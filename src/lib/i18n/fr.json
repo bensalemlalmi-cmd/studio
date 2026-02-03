@@ -43,7 +43,8 @@
     "editUserDesc": "Modifiez les informations de l'utilisateur. Laissez le mot de passe vide pour ne pas le changer.",
     "passwordOptional": "Optionnel",
     "passwordPlaceholder": "Laissez vide pour garder l'actuel",
-    "noWarehouses": "Aucun entrepôt trouvé.",
+    "noWarehouses": "Aucun entrepôt n'a été créé",
+    "noWarehousesDesc": "Commencez par ajouter votre premier entrepôt en utilisant le bouton 'Ajouter un nouvel entrepôt'.",
     "items": "{count} articles",
     "totalStockValue": "Valeur totale du stock"
   },

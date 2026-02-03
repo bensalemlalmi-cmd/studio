@@ -301,7 +301,11 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                                     )
                                 })}
                                 {stores.length === 0 && !isLoading && (
-                                    <p className="text-sm text-muted-foreground col-span-full">{t('adminDashboard.noWarehouses')}</p>
+                                    <div className="col-span-1 md:col-span-2 lg:col-span-3 flex flex-col items-center justify-center text-center p-10 bg-muted/30 rounded-lg border-2 border-dashed">
+                                        <Building className="h-12 w-12 text-muted-foreground mb-4" />
+                                        <h3 className="text-lg font-semibold">{t('adminDashboard.noWarehouses')}</h3>
+                                        <p className="text-sm text-muted-foreground mt-1 max-w-sm">{t('adminDashboard.noWarehousesDesc')}</p>
+                                    </div>
                                 )}
                             </div>
                         </CardContent>

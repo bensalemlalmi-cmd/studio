@@ -10,8 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { PlusCircle, Trash2, Search } from 'lucide-react';
-import { useFirestore, useUser, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
-import { collection, doc, onSnapshot } from 'firebase/firestore';
+import { useFirestore, useUser, addDocumentNonBlocking, deleteDocumentNonBlocking, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -36,25 +36,23 @@ export function VehicleManagementDialog({ vehicles, warehouseId, children }: Veh
     const { user } = useUser();
     const [open, setOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
-    const [deliveryNotes, setDeliveryNotes] = useState<DeliveryNote[]>([]);
     
     const form = useForm<AddVehicleFormValues>({
         resolver: zodResolver(addVehicleSchema),
         defaultValues: { registrationNumber: '', type: '' },
     });
+
+    const deliveryNotesQuery = useMemoFirebase(() => {
+        if (!firestore || !user || !open) return null;
+        return collection(firestore, 'deliveryNotes');
+    }, [firestore, user, open]);
+
+    const { data: deliveryNotesData } = useCollection<DeliveryNote>(deliveryNotesQuery);
+    const deliveryNotes = deliveryNotesData || [];
     
     useEffect(() => {
-        if (open && user && firestore) {
-          const unsubscribe = onSnapshot(collection(firestore, 'deliveryNotes'), (snapshot) => {
-              setDeliveryNotes(snapshot.docs.map(doc => doc.data() as DeliveryNote));
-          });
-          return () => unsubscribe();
-        }
-    }, [open, user, firestore]);
-
-    useEffect(() => {
         if (open) {
-          setSearchTerm(''); // Reset search on open
+          setSearchTerm('');
           form.reset();
         }
     }, [open, form]);

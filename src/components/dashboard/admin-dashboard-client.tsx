@@ -65,7 +65,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     const { t } = useLanguage();
     const { toast } = useToast();
     const firestore = useFirestore();
-    const { isUserLoading } = useUser();
+    const { user, isUserLoading } = useUser(); // Get user object
 
     const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | undefined>(undefined);
@@ -74,19 +74,19 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     const addStoreFormRef = useRef<HTMLFormElement>(null);
 
     const storesQuery = useMemoFirebase(() => {
-        if (!firestore || isUserLoading) return null;
+        if (!firestore || !user) return null; // Use !user instead of isUserLoading
         return collection(firestore, 'stores');
-    }, [firestore, isUserLoading]);
+    }, [firestore, user]); // Depend on user object
     
     const usersQuery = useMemoFirebase(() => {
-        if (!firestore || isUserLoading) return null;
+        if (!firestore || !user) return null; // Use !user
         return collection(firestore, 'users');
-    }, [firestore, isUserLoading]);
+    }, [firestore, user]); // Depend on user
     
     const inventoryQuery = useMemoFirebase(() => {
-        if (!firestore || isUserLoading) return null;
+        if (!firestore || !user) return null; // Use !user
         return collection(firestore, 'inventoryItems');
-    }, [firestore, isUserLoading]);
+    }, [firestore, user]); // Depend on user
     
     const { data: storesData, isLoading: storesLoading, error: storesError } = useCollection<Store>(storesQuery);
     const { data: usersData, isLoading: usersLoading, error: usersError } = useCollection<User>(usersQuery);
@@ -379,5 +379,3 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
         </div>
     );
 }
-
-    

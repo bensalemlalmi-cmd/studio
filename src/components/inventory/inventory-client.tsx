@@ -51,22 +51,22 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
   const [showLowStockOnly, setShowLowStockOnly] = useState(false);
   const router = useRouter();
   const firestore = useFirestore();
-  const { isUserLoading } = useUser();
+  const { user, isUserLoading } = useUser();
 
   const inventoryItemsQuery = useMemoFirebase(() => {
-    if (!firestore || isUserLoading) return null;
+    if (!firestore || !user) return null;
     return query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName))
-  }, [firestore, warehouseName, isUserLoading]);
+  }, [firestore, warehouseName, user]);
   
   const vehiclesQuery = useMemoFirebase(() => {
-    if (!firestore || isUserLoading) return null;
+    if (!firestore || !user) return null;
     return collection(firestore, 'vehicles');
-  }, [firestore, isUserLoading]);
+  }, [firestore, user]);
   
   const unitsQuery = useMemoFirebase(() => {
-    if (!firestore || isUserLoading) return null;
+    if (!firestore || !user) return null;
     return collection(firestore, 'units');
-  }, [firestore, isUserLoading]);
+  }, [firestore, user]);
   
   const { data: itemsData, isLoading: itemsLoading, error: itemsError } = useCollection<InventoryItem>(inventoryItemsQuery);
   const { data: vehiclesData, isLoading: vehiclesLoading, error: vehiclesError } = useCollection<Vehicle>(vehiclesQuery);
@@ -156,5 +156,3 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
     </div>
   );
 }
-
-    

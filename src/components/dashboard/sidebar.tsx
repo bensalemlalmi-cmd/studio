@@ -23,17 +23,17 @@ export function DashboardSidebar({ warehouseName, warehouseId, userRole }: Dashb
   const { t } = useLanguage();
   const pathname = usePathname();
   const firestore = useFirestore();
-  const { isUserLoading } = useUser();
+  const { user } = useUser();
   
   const unitsQuery = useMemoFirebase(() => {
-    if (!firestore || isUserLoading) return null;
+    if (!firestore || !user) return null;
     return collection(firestore, 'units');
-  }, [firestore, isUserLoading]);
+  }, [firestore, user]);
   
   const inventoryQuery = useMemoFirebase(() => {
-    if (!firestore || isUserLoading) return null;
+    if (!firestore || !user) return null;
     return query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName));
-  }, [firestore, warehouseName, isUserLoading]);
+  }, [firestore, warehouseName, user]);
     
   const { data: unitsData } = useCollection<Unit>(unitsQuery);
   const { data: allItemsData } = useCollection<InventoryItem>(inventoryQuery);
@@ -126,5 +126,3 @@ export function DashboardSidebar({ warehouseName, warehouseId, userRole }: Dashb
     </aside>
   );
 }
-
-    

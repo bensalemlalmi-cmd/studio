@@ -64,14 +64,14 @@ export function LoginForm() {
       if (userDocSnap.exists()) {
         const sessionUser: User = { id: firebaseUser.uid, ...userDocSnap.data() } as User;
         await createSessionAction(sessionUser);
-        window.location.assign('/');
+        router.push('/');
       } else {
          // Recovery for existing Auth user but missing Firestore doc.
          const newUserDocData: Omit<User, 'id'> = { email: username.trim(), role: 'Admin', warehouse: '' };
          await setDoc(doc(firestore, 'users', firebaseUser.uid), newUserDocData);
          const sessionUser: User = { id: firebaseUser.uid, ...newUserDocData };
          await createSessionAction(sessionUser);
-         window.location.assign('/');
+         router.push('/');
       }
     } catch (signInError: any) {
       // Sign in failed. Let's try to sign up instead.
@@ -88,7 +88,7 @@ export function LoginForm() {
           
           const sessionUser: User = { id: user.uid, ...newAdminData };
           await createSessionAction(sessionUser);
-          window.location.assign('/');
+          router.push('/');
 
         } catch (signUpError: any) {
           if (signUpError.code === 'auth/email-already-in-use') {

@@ -63,7 +63,7 @@ export function InventoryCountClient({ initialItems, warehouseName }: { initialI
             return;
         }
 
-        const result = await saveInventoryCountAction(itemsToUpdate);
+        const result = await saveInventoryCountAction(itemsToUpdate, warehouseName);
 
         if (result.success && result.report) {
             toast({ title: t('adminDashboard.success'), description: result.message });

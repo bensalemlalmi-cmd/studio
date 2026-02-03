@@ -115,5 +115,64 @@ export async function importItemsAction(
   }
 }
 
+export async function saveInventoryCountAction(
+  countedItems: CountedItemForReport[],
+  warehouseName: string
+): Promise<{ success: boolean; message: string; report?: InventoryCountReport }> {
+  try {
+    const batch = adminDb.batch();
+    const itemsRef = adminDb.collection('inventoryItems');
+
+    // 1. Update inventory quantities for items with a difference
+    countedItems.forEach(item => {
+      if (item.difference !== 0) {
+        const itemRef = itemsRef.doc(item.id);
+        batch.update(itemRef, { qty: item.countedQty });
+      }
+    });
+
+    await batch.commit();
+
+    // 2. Create an inventory count report document
+    const totalDifferenceValue = countedItems.reduce((acc, item) => acc + (item.difference * item.pmp), 0);
+    const reportRef = adminDb.collection('inventoryCounts').doc();
+
+    const reportData: Omit<InventoryCountReport, 'id'> = {
+      date: new Date(),
+      warehouseName: warehouseName,
+      items: countedItems,
+      totalDifferenceValue: totalDifferenceValue,
+    };
+    
+    await reportRef.set(reportData);
+
+    const warehouseSlug = warehouseName.toLowerCase().replace(/ /g, '-');
+    revalidatePath(`/warehouse/${warehouseSlug}/inventory-count`);
+    revalidatePath(`/warehouse/${warehouseSlug}`);
+    revalidatePath(`/warehouse/${warehouseSlug}/history`);
+
+
+    const reportWithId: InventoryCountReport = {
+        id: reportRef.id,
+        ...reportData
+    };
+    
+    const serializableReport = JSON.parse(JSON.stringify(reportWithId));
+
+    return {
+      success: true,
+      message: 'Inventory count saved successfully and stock updated.',
+      report: serializableReport,
+    };
+
+  } catch (e: any) {
+    console.error('Failed to save inventory count:', e);
+    return {
+      success: false,
+      message: e.message || 'An error occurred while saving the inventory count.',
+    };
+  }
+}
+
 // NOTE: Other actions might exist here in a full implementation, 
 // but are omitted for this specific fix.

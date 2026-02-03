@@ -10,8 +10,8 @@ import { useLanguage } from '@/context/language-provider';
 import React, { useEffect, useState } from 'react';
 import type { Unit, InventoryItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { useFirestore, useUser } from '@/firebase';
-import { collection, query, where, onSnapshot } from 'firebase/firestore';
+import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
 
 interface DashboardSidebarProps {
   warehouseName: string;
@@ -23,35 +23,20 @@ export function DashboardSidebar({ warehouseName, warehouseId, userRole }: Dashb
   const { t } = useLanguage();
   const pathname = usePathname();
   const firestore = useFirestore();
-  const { user, isUserLoading } = useUser();
+  const { isUserLoading } = useUser();
   
-  const [units, setUnits] = useState<Unit[]>([]);
-  const [allItems, setAllItems] = useState<InventoryItem[]>([]);
+  const unitsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'units') : null, [firestore]);
+  const inventoryQuery = useMemoFirebase(() => 
+    firestore ? query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName)) : null, 
+    [firestore, warehouseName]
+  );
+    
+  const { data: unitsData } = useCollection<Unit>(unitsQuery);
+  const { data: allItemsData } = useCollection<InventoryItem>(inventoryQuery);
 
-  useEffect(() => {
-    if (isUserLoading || !user || !firestore) {
-      if (!isUserLoading) {
-        setUnits([]);
-        setAllItems([]);
-      }
-      return;
-    }
-
-    const unitsUnsubscribe = onSnapshot(collection(firestore, 'units'), (snapshot) => {
-      setUnits(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Unit[]);
-    });
-
-    const inventoryQuery = query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName));
-    const inventoryUnsubscribe = onSnapshot(inventoryQuery, (snapshot) => {
-      setAllItems(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as InventoryItem[]);
-    });
-
-    return () => {
-      unitsUnsubscribe();
-      inventoryUnsubscribe();
-    };
-  }, [user, isUserLoading, firestore, warehouseName]);
-
+  const units = unitsData || [];
+  const allItems = allItemsData || [];
+  
   const warehouseUrl = `/warehouse/${warehouseId}`;
   const statisticsUrl = `${warehouseUrl}/statistics`;
   const reportsUrl = `${warehouseUrl}/reports`;

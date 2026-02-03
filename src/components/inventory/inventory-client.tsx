@@ -12,9 +12,10 @@ import { useLanguage } from '@/context/language-provider';
 import { VehicleManagementDialog } from '@/components/vehicle/vehicle-management-dialog';
 import { UnitManagementDialog } from '../inventory/unit-management-dialog';
 import { ImportDialog } from './import-dialog';
-import { useFirestore, useUser } from '@/firebase';
-import { collection, query, where, onSnapshot, Unsubscribe } from 'firebase/firestore';
+import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
 
 interface InventoryClientProps {
   warehouseName: string;
@@ -46,63 +47,35 @@ function InventorySkeleton() {
 export function InventoryClient({ warehouseName, userRole, warehouseId }: InventoryClientProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const { t } = useLanguage();
+  const { toast } = useToast();
   const [showLowStockOnly, setShowLowStockOnly] = useState(false);
   const router = useRouter();
   const firestore = useFirestore();
-  const { user, isUserLoading } = useUser();
+  const { isUserLoading } = useUser();
 
-  const [initialItems, setInitialItems] = useState<InventoryItem[]>([]);
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
-  const [units, setUnits] = useState<Unit[]>([]);
-  const [dataLoaded, setDataLoaded] = useState(false);
+  const inventoryItemsQuery = useMemoFirebase(() => 
+      firestore ? query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName)) : null,
+      [firestore, warehouseName]
+  );
+  const vehiclesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'vehicles') : null, [firestore]);
+  const unitsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'units') : null, [firestore]);
+  
+  const { data: itemsData, isLoading: itemsLoading, error: itemsError } = useCollection<InventoryItem>(inventoryItemsQuery);
+  const { data: vehiclesData, isLoading: vehiclesLoading, error: vehiclesError } = useCollection<Vehicle>(vehiclesQuery);
+  const { data: unitsData, isLoading: unitsLoading, error: unitsError } = useCollection<Unit>(unitsQuery);
+
+  const items = itemsData || [];
+  const vehicles = vehiclesData || [];
+  const units = unitsData || [];
+
+  const isLoading = isUserLoading || itemsLoading || vehiclesLoading || unitsLoading;
 
   useEffect(() => {
-    if (isUserLoading) {
-      setDataLoaded(false);
-      return;
-    }
-    if (!user || !firestore) {
-      setInitialItems([]);
-      setVehicles([]);
-      setUnits([]);
-      setDataLoaded(true);
-      return;
-    }
-
-    setDataLoaded(false);
-    const listeners: Unsubscribe[] = [];
-
-    const inventoryQuery = query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName));
-    const inventoryUnsubscribe = onSnapshot(inventoryQuery, (snapshot) => {
-        setInitialItems(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }) as InventoryItem));
-        setDataLoaded(true);
-    }, (error) => {
-        console.error("Error fetching inventory: ", error);
-        setDataLoaded(true);
-    });
-    listeners.push(inventoryUnsubscribe);
-
-    const vehiclesUnsubscribe = onSnapshot(collection(firestore, 'vehicles'), (snapshot) => {
-        setVehicles(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }) as Vehicle));
-    });
-    listeners.push(vehiclesUnsubscribe);
-
-    const unitsUnsubscribe = onSnapshot(collection(firestore, 'units'), (snapshot) => {
-        setUnits(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }) as Unit));
-    });
-    listeners.push(unitsUnsubscribe);
-
-    return () => {
-        listeners.forEach(unsub => unsub());
-    };
-  }, [isUserLoading, user, firestore, warehouseName]);
-
-  const items = initialItems || [];
-  const vehiclesData = vehicles || [];
-  const unitsData = units || [];
+    if (itemsError) toast({ variant: 'destructive', title: 'Error', description: `Failed to load inventory: ${itemsError.message}` });
+    if (vehiclesError) toast({ variant: 'destructive', title: 'Error', description: `Failed to load vehicles: ${vehiclesError.message}` });
+    if (unitsError) toast({ variant: 'destructive', title: 'Error', description: `Failed to load units: ${unitsError.message}` });
+  }, [itemsError, vehiclesError, unitsError, toast]);
   
-  const isLoading = isUserLoading || !dataLoaded;
-
   const baseFilteredItems = useMemo(() => (items).filter(item =>
     item.itemName.toLowerCase().includes(searchTerm.toLowerCase()) ||
     item.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -144,13 +117,13 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
             
             {userRole === 'Admin' && (
                 <div className="flex items-center gap-2">
-                    <UnitManagementDialog units={unitsData} allItems={items}>
+                    <UnitManagementDialog units={units} allItems={items}>
                         <Button variant="outline" className="items-center gap-2">
                             <Ruler className="h-4 w-4" />
                             {t('unitManagement.title')}
                         </Button>
                     </UnitManagementDialog>
-                    <VehicleManagementDialog vehicles={vehiclesData} warehouseId={warehouseId}>
+                    <VehicleManagementDialog vehicles={vehicles} warehouseId={warehouseId}>
                         <Button variant="outline" className="items-center gap-2">
                             <Truck className="h-4 w-4" />
                             {t('warehouse.manageVehicles')}
@@ -160,7 +133,7 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
                 </div>
             )}
             
-            <ItemFormDialog warehouseName={warehouseName} warehouseId={warehouseId} userRole={userRole} units={unitsData} allItems={items}>
+            <ItemFormDialog warehouseName={warehouseName} warehouseId={warehouseId} userRole={userRole} units={units} allItems={items}>
                 <Button className="items-center gap-2 bg-accent hover:bg-accent/90">
                     <PlusCircle className="h-4 w-4" />
                     {t('warehouse.addItem')}
@@ -170,7 +143,7 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
       </div>
       
       <div className="flex-1 min-h-0">
-        <InventoryList items={filteredItems} warehouseName={warehouseName} warehouseId={warehouseId} userRole={userRole} units={unitsData} allItems={items} />
+        <InventoryList items={filteredItems} warehouseName={warehouseName} warehouseId={warehouseId} userRole={userRole} units={units} allItems={items} />
       </div>
     </div>
   );

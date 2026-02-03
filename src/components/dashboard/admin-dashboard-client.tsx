@@ -16,8 +16,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Building, MoreHorizontal, PlusCircle, Trash2, ArrowRight, Package, DollarSign } from 'lucide-react';
 import { UserForm } from './user-form';
-import { useFirestore, useUser, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
-import { collection, onSnapshot, Unsubscribe, doc } from 'firebase/firestore';
+import { useFirestore, useUser, addDocumentNonBlocking, deleteDocumentNonBlocking, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
 
@@ -67,52 +67,31 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     const firestore = useFirestore();
     const { isUserLoading } = useUser();
 
-    // Initialize state with empty arrays, data will be fetched client-side
-    const [stores, setStores] = useState<Store[]>([]);
-    const [users, setUsers] = useState<User[]>([]);
-    const [inventory, setInventory] = useState<InventoryItem[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
-    
     const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | undefined>(undefined);
     const [addStoreDialogOpen, setAddStoreDialogOpen] = useState(false);
     
     const addStoreFormRef = useRef<HTMLFormElement>(null);
 
-    // This effect attaches real-time listeners after the initial server render.
+    const storesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'stores') : null, [firestore]);
+    const usersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'users') : null, [firestore]);
+    const inventoryQuery = useMemoFirebase(() => firestore ? collection(firestore, 'inventoryItems') : null, [firestore]);
+    
+    const { data: storesData, isLoading: storesLoading, error: storesError } = useCollection<Store>(storesQuery);
+    const { data: usersData, isLoading: usersLoading, error: usersError } = useCollection<User>(usersQuery);
+    const { data: inventoryData, isLoading: inventoryLoading, error: inventoryError } = useCollection<InventoryItem>(inventoryQuery);
+
+    const stores = storesData || [];
+    const users = usersData || [];
+    const inventory = inventoryData || [];
+
+    const isLoading = isUserLoading || storesLoading || usersLoading || inventoryLoading;
+
     useEffect(() => {
-        // Wait for firebase to be initialized
-        if (!firestore || isUserLoading) return;
-
-        setIsLoading(true);
-        const listeners: Unsubscribe[] = [];
-
-        const storesUnsubscribe = onSnapshot(collection(firestore, 'stores'), (snapshot) => {
-            setStores(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Store[]);
-        });
-        listeners.push(storesUnsubscribe);
-        
-        const usersUnsubscribe = onSnapshot(collection(firestore, 'users'), (snapshot) => {
-            setUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as User[]);
-        });
-        listeners.push(usersUnsubscribe);
-        
-        const inventoryUnsubscribe = onSnapshot(collection(firestore, 'inventoryItems'), (snapshot) => {
-            setInventory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as InventoryItem[]);
-            // Consider loading finished after all data is initially fetched
-            setIsLoading(false);
-        }, (error) => {
-            console.error("Error fetching inventory:", error);
-            toast({ variant: 'destructive', title: 'Error', description: 'Failed to load inventory data.' });
-            setIsLoading(false);
-        });
-        listeners.push(inventoryUnsubscribe);
-
-        return () => {
-            listeners.forEach(unsub => unsub());
-        };
-
-    }, [firestore, toast, isUserLoading]);
+        if (storesError) toast({ variant: 'destructive', title: 'Error', description: `Failed to load warehouse data: ${storesError.message}` });
+        if (usersError) toast({ variant: 'destructive', title: 'Error', description: `Failed to load user data: ${usersError.message}` });
+        if (inventoryError) toast({ variant: 'destructive', title: 'Error', description: `Failed to load inventory data: ${inventoryError.message}` });
+    }, [storesError, usersError, inventoryError, toast]);
     
     const handleAddStore = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -189,8 +168,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
         setSelectedUser(undefined);
     }, []);
 
-    // Combine auth loading with data loading
-    const showSkeleton = isUserLoading || isLoading;
+    const showSkeleton = isLoading;
 
     return (
         <div className="flex min-h-screen w-full flex-col bg-muted/40">

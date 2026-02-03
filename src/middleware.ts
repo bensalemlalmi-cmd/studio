@@ -39,33 +39,24 @@ export async function middleware(request: NextRequest) {
     
     const assignedWarehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-');
     const assignedWarehousePath = `/warehouse/${assignedWarehouseSlug}`;
-
-    // Normalize both the current path and the assigned path to prevent encoding issues.
-    const normalizedPathname = decodeURIComponent(pathname).normalize('NFC');
-    const normalizedAssignedPath = decodeURIComponent(assignedWarehousePath).normalize('NFC');
-
-    // If the user is already in their assigned warehouse path, allow access.
-    if (normalizedPathname.startsWith(normalizedAssignedPath)) {
+    
+    // Allow access if the current path starts with the assigned warehouse path.
+    if (pathname.startsWith(assignedWarehousePath)) {
       return NextResponse.next();
     } else {
-      // The user is not in their assigned path. Redirect them to it.
-      const redirectUrl = new URL(assignedWarehousePath, request.url);
-
-      // RADICAL FIX: Check if we are about to redirect to the same URL.
-      // This detects a redirect loop caused by a faulty session or encoding mismatch.
-      if (redirectUrl.href === request.url.href) {
-        // LOOP DETECTED. Break the cycle by logging the user out.
-        const response = NextResponse.redirect(new URL('/login', request.url));
-        response.cookies.delete('session'); // Delete the faulty cookie
-        return response;
-      }
-      
-      // If no loop is detected, proceed with the normal redirect.
-      return NextResponse.redirect(redirectUrl);
+      // For any other path, redirect them to their assigned warehouse's root.
+      // This prevents employees from accessing the admin dashboard or other warehouses.
+      return NextResponse.redirect(new URL(assignedWarehousePath, request.url));
     }
   }
   
-  // Admin user can access any page (other than /login, which is handled above).
+  // Admin user routing
+  if (user.role === 'Admin') {
+    // If an admin is inside a warehouse path, that's fine.
+    // If an admin is at the root, they should stay there.
+    // No specific redirection is needed for admins beyond the initial /login check.
+  }
+  
   return NextResponse.next();
 }
 

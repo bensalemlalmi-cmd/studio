@@ -17,8 +17,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Building, MoreHorizontal, PlusCircle, Trash2, ArrowRight, Package, DollarSign } from 'lucide-react';
 import { UserForm } from './user-form';
-import { useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, useUser } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
+import { useAuth, useFirestore, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { collection, doc, onSnapshot, Unsubscribe } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
 
 interface AdminDashboardClientProps {
@@ -63,34 +63,72 @@ function AdminDashboardSkeleton() {
     );
 }
 
-
 export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps) {
     const { t } = useLanguage();
     const { toast } = useToast();
-    const router = useRouter();
     const firestore = useFirestore();
-    const { user: authUser, isUserLoading: isAuthLoading } = useUser(); // Get auth user state
+    const auth = useAuth();
 
-    const [isClient, setIsClient] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
+    const [stores, setStores] = useState<Store[]>([]);
+    const [users, setUsers] = useState<User[]>([]);
+    const [inventory, setInventory] = useState<InventoryItem[]>([]);
+
     useEffect(() => {
-        setIsClient(true);
-    }, []);
+        if (!auth || !firestore) return;
 
-    // Queries now depend on firestore AND the authenticated user being present.
-    const storesQuery = useMemoFirebase(() => (firestore && authUser) ? collection(firestore, 'stores') : null, [firestore, authUser]);
-    const { data: storesData, isLoading: isLoadingStores } = useCollection<Store>(storesQuery);
-    
-    const usersQuery = useMemoFirebase(() => (firestore && authUser) ? collection(firestore, 'users') : null, [firestore, authUser]);
-    const { data: usersData, isLoading: isLoadingUsers } = useCollection<User>(usersQuery);
-    
-    const inventoryQuery = useMemoFirebase(() => (firestore && authUser) ? collection(firestore, 'inventoryItems') : null, [firestore, authUser]);
-    const { data: inventoryData, isLoading: isLoadingInventory } = useCollection<InventoryItem>(inventoryQuery);
+        // This is the main subscription to auth state.
+        // It ensures Firestore listeners are only set up AFTER a user is confirmed.
+        const authUnsubscribe = auth.onAuthStateChanged(user => {
+            if (user) {
+                // User is signed in, set up Firestore listeners.
+                const listeners: Unsubscribe[] = [];
 
-    const stores = storesData || [];
-    const users = usersData || [];
-    const inventory = inventoryData || [];
-    
-    const isLoading = !isClient || isAuthLoading || isLoadingStores || isLoadingUsers || isLoadingInventory;
+                const storesUnsubscribe = onSnapshot(collection(firestore, 'stores'), 
+                    (snapshot) => {
+                        const storesData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Store[];
+                        setStores(storesData);
+                    },
+                    (error) => { console.error("Error fetching stores:", error); setStores([]); }
+                );
+                listeners.push(storesUnsubscribe);
+
+                const usersUnsubscribe = onSnapshot(collection(firestore, 'users'),
+                    (snapshot) => {
+                        const usersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as User[];
+                        setUsers(usersData);
+                    },
+                    (error) => { console.error("Error fetching users:", error); setUsers([]); }
+                );
+                listeners.push(usersUnsubscribe);
+                
+                const inventoryUnsubscribe = onSnapshot(collection(firestore, 'inventoryItems'),
+                    (snapshot) => {
+                        const inventoryData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as InventoryItem[];
+                        setInventory(inventoryData);
+                    },
+                    (error) => { console.error("Error fetching inventory:", error); setInventory([]); }
+                );
+                listeners.push(inventoryUnsubscribe);
+
+                setIsLoading(false);
+
+                // This function will be called when the user signs out
+                return () => {
+                    listeners.forEach(unsubscribe => unsubscribe());
+                };
+            } else {
+                // User is signed out.
+                setIsLoading(false);
+                setStores([]);
+                setUsers([]);
+                setInventory([]);
+            }
+        });
+
+        // Cleanup the auth subscription when the component unmounts.
+        return () => authUnsubscribe();
+    }, [auth, firestore]);
 
     const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | undefined>(undefined);
@@ -286,7 +324,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                                                 </div>
                                             )
                                         })}
-                                        {stores.length === 0 && !isLoadingStores && (
+                                        {stores.length === 0 && !isLoading && (
                                             <p className="text-sm text-muted-foreground col-span-full">{t('adminDashboard.noWarehouses')}</p>
                                         )}
                                     </div>
@@ -342,6 +380,11 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                                                     </TableCell>
                                                 </TableRow>
                                             ))}
+                                             {users.length === 0 && !isLoading && (
+                                                <TableRow>
+                                                    <TableCell colSpan={4} className="h-24 text-center">{t('deliveryNote.noResults')}</TableCell>
+                                                </TableRow>
+                                            )}
                                         </TableBody>
                                     </Table>
                                 </CardContent>

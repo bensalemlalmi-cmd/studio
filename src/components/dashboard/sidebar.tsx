@@ -7,11 +7,11 @@ import { Building, History, FilePieChart, FileText, ArrowLeft, PlusCircle, Shopp
 import { Button } from '../ui/button';
 import { ItemFormDialog } from '../inventory/item-form';
 import { useLanguage } from '@/context/language-provider';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import type { Unit, InventoryItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { useAuth, useFirestore } from '@/firebase';
+import { collection, query, where, onSnapshot } from 'firebase/firestore';
 
 interface DashboardSidebarProps {
   warehouseName: string;
@@ -23,18 +23,37 @@ export function DashboardSidebar({ warehouseName, warehouseId, userRole }: Dashb
   const { t } = useLanguage();
   const pathname = usePathname();
   const firestore = useFirestore();
-  const { user: authUser } = useUser(); // Get auth user state
+  const auth = useAuth();
+  
+  const [units, setUnits] = useState<Unit[]>([]);
+  const [allItems, setAllItems] = useState<InventoryItem[]>([]);
 
-  const unitsQuery = useMemoFirebase(() => (firestore && authUser) ? collection(firestore, 'units') : null, [firestore, authUser]);
-  const { data: unitsData } = useCollection<Unit>(unitsQuery);
-  const units = unitsData || [];
+  useEffect(() => {
+    if (!auth || !firestore) return;
 
-  const inventoryQuery = useMemoFirebase(() => {
-    if (!firestore || !authUser) return null;
-    return query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName));
-  }, [firestore, authUser, warehouseName]);
-  const { data: allItemsData } = useCollection<InventoryItem>(inventoryQuery);
-  const allItems = allItemsData || [];
+    const authUnsubscribe = auth.onAuthStateChanged(user => {
+      if (user) {
+        const unitsUnsubscribe = onSnapshot(collection(firestore, 'units'), (snapshot) => {
+          setUnits(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Unit[]);
+        });
+
+        const inventoryQuery = query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName));
+        const inventoryUnsubscribe = onSnapshot(inventoryQuery, (snapshot) => {
+          setAllItems(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as InventoryItem[]);
+        });
+
+        return () => {
+          unitsUnsubscribe();
+          inventoryUnsubscribe();
+        };
+      } else {
+        setUnits([]);
+        setAllItems([]);
+      }
+    });
+
+    return () => authUnsubscribe();
+  }, [auth, firestore, warehouseName]);
 
   const warehouseUrl = `/warehouse/${warehouseId}`;
   const statisticsUrl = `${warehouseUrl}/statistics`;
@@ -121,5 +140,3 @@ export function DashboardSidebar({ warehouseName, warehouseId, userRole }: Dashb
     </aside>
   );
 }
-
-    

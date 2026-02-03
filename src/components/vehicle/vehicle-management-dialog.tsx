@@ -10,8 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { PlusCircle, Trash2, Search } from 'lucide-react';
-import { useFirestore, addDocumentNonBlocking, deleteDocumentNonBlocking, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
+import { useAuth, useFirestore, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -33,18 +33,24 @@ export function VehicleManagementDialog({ vehicles, warehouseId, children }: Veh
     const { t } = useLanguage();
     const { toast } = useToast();
     const firestore = useFirestore();
-    const { user: authUser } = useUser();
+    const auth = useAuth();
     const [open, setOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
+    const [deliveryNotes, setDeliveryNotes] = useState<DeliveryNote[]>([]);
     
     const form = useForm<AddVehicleFormValues>({
         resolver: zodResolver(addVehicleSchema),
         defaultValues: { registrationNumber: '', type: '' },
     });
     
-    const deliveryNotesQuery = useMemoFirebase(() => (firestore && authUser) ? collection(firestore, 'deliveryNotes') : null, [firestore, authUser]);
-    const { data: deliveryNotesData } = useCollection<DeliveryNote>(deliveryNotesQuery);
-    const deliveryNotes = deliveryNotesData || [];
+    useEffect(() => {
+        if (open && auth && firestore) {
+          const unsubscribe = onSnapshot(collection(firestore, 'deliveryNotes'), (snapshot) => {
+              setDeliveryNotes(snapshot.docs.map(doc => doc.data() as DeliveryNote));
+          });
+          return () => unsubscribe();
+        }
+    }, [open, auth, firestore]);
 
     useEffect(() => {
         if (open) {
@@ -178,5 +184,3 @@ export function VehicleManagementDialog({ vehicles, warehouseId, children }: Veh
         </Dialog>
     );
 }
-
-    

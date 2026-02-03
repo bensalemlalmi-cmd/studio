@@ -77,6 +77,14 @@ export function LoginForm() {
       // Sign in failed. Let's try to sign up instead.
       if (signInError.code === 'auth/user-not-found' || signInError.code === 'auth/invalid-credential') {
         try {
+          // Check if any user exists to prevent creating multiple admins
+          const metadataDoc = await getDoc(doc(firestore, 'metadata', 'user_setup'));
+          if (metadataDoc.exists() && metadataDoc.data().adminExists) {
+              setError(t('login.invalidCredentials')); // If admin exists, don't create a new one, just fail.
+              setLoading(false);
+              return;
+          }
+
           const userCredential = await createUserWithEmailAndPassword(auth, email, password);
           const user = userCredential.user;
           const newAdminData: Omit<User, 'id'> = { email: username.trim(), role: 'Admin', warehouse: '' };

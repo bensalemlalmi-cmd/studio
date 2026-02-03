@@ -17,6 +17,21 @@ function docSnapshotToObject<T>(doc: FirebaseFirestore.DocumentSnapshot): (T & {
     return { id: doc.id, ...doc.data() } as T & { id: string };
 }
 
+export async function getStores(): Promise<Store[]> {
+    const snapshot = await adminDb.collection('stores').get();
+    return snapshotToArray<Store>(snapshot);
+}
+
+export async function getUsers(): Promise<User[]> {
+    const snapshot = await adminDb.collection('users').get();
+    return snapshotToArray<User>(snapshot);
+}
+
+export async function getInventory(): Promise<InventoryItem[]> {
+    const snapshot = await adminDb.collection('inventoryItems').get();
+    return snapshotToArray<InventoryItem>(snapshot);
+}
+
 export async function getStoreByName(warehouseSlug: string): Promise<Store | null> {
     const warehouseName = warehouseSlug.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
     const snapshot = await adminDb.collection('stores').where('storeName', '==', warehouseName).limit(1).get();

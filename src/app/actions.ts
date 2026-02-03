@@ -117,30 +117,3 @@ export async function importItemsAction(
 
 // NOTE: Other actions might exist here in a full implementation, 
 // but are omitted for this specific fix.
-
-
-// Helper to convert snapshot to array of documents with IDs
-function snapshotToArray<T>(snapshot: FirebaseFirestore.QuerySnapshot): (T & { id: string })[] {
-    if (snapshot.empty) {
-        return [];
-    }
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as T & { id: string }));
-}
-
-export async function getAdminDashboardData() {
-  try {
-    const storesSnapshot = await adminDb.collection('stores').get();
-    const usersSnapshot = await adminDb.collection('users').get();
-    const inventorySnapshot = await adminDb.collection('inventoryItems').get();
-
-    const stores = snapshotToArray<Store>(storesSnapshot);
-    const users = snapshotToArray<User>(usersSnapshot);
-    const inventory = snapshotToArray<InventoryItem>(inventorySnapshot);
-
-    return { stores, users, inventory };
-  } catch (error) {
-    console.error("Error fetching admin dashboard data:", error);
-    // Return empty arrays on error to prevent crashing the page
-    return { stores: [], users: [], inventory: [] };
-  }
-}

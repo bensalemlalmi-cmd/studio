@@ -2,7 +2,6 @@ import { AdminDashboardClient } from '@/components/dashboard/admin-dashboard-cli
 import type { User } from '@/lib/types';
 import { getSession } from '@/lib/auth';
 import { redirect } from 'next/navigation';
-import { getAdminDashboardData } from '@/app/actions';
 
 export default async function Home() {
   const session = await getSession();
@@ -22,15 +21,10 @@ export default async function Home() {
     return null; // Stop rendering for non-admins
   }
 
-  // Fetch data on the server using the Admin SDK
-  const { stores, users, inventory } = await getAdminDashboardData();
-
+  // Data will be fetched on the client side by AdminDashboardClient
   return (
     <AdminDashboardClient 
       sessionUser={session.user} 
-      initialStores={stores}
-      initialUsers={users}
-      initialInventory={inventory}
     />
   );
 }

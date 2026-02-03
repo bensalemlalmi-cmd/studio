@@ -32,7 +32,7 @@ async function DashboardLayout({ children }: { children: React.ReactNode }) {
             <DashboardSidebar warehouseName={warehouseName} warehouseId={warehouseId} userRole={sessionUser.role} />
             <div className="flex flex-1 flex-col">
                 <DashboardHeader user={sessionUser} storeName={warehouseName} />
-                <main className="flex-1 bg-muted/40 p-4 md:p-6">{children}</main>
+                <main className="flex flex-1 flex-col bg-muted/40 p-4 md:p-6">{children}</main>
             </div>
         </div>
     );

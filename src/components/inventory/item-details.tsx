@@ -36,7 +36,7 @@ export function ItemDetails({ item }: ItemDetailsProps) {
                 <div className="relative aspect-square w-full cursor-pointer overflow-hidden rounded-lg border">
                 <Image
                     src={item.image_path || 'https://placehold.co/400x400/e2e8f0/64748b'}
-                    alt={item.item_name}
+                    alt={item.item_name || 'Item image'}
                     fill
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                     className="object-cover transition-transform duration-300 hover:scale-110"
@@ -51,7 +51,7 @@ export function ItemDetails({ item }: ItemDetailsProps) {
                 <div className="relative aspect-video w-full">
                     <Image
                         src={item.image_path || 'https://placehold.co/800x600/e2e8f0/64748b'}
-                        alt={item.item_name}
+                        alt={item.item_name || 'Item image'}
                         fill
                         className="object-contain"
                         data-ai-hint={item.image_hint || "product image"}

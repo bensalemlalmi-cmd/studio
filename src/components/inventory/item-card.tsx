@@ -78,7 +78,7 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
         <div className="relative h-28 w-28 flex-shrink-0">
           <Image
             src={item.image_path || 'https://placehold.co/200x200/e2e8f0/64748b'}
-            alt={item.item_name}
+            alt={item.item_name || 'Item image'}
             fill
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             className="rounded-md object-cover"

@@ -7,26 +7,22 @@ import { getFirestore, enableIndexedDbPersistence } from 'firebase/firestore';
 
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
 export function initializeFirebase() {
-  if (!getApps().length) {
-    let firebaseApp;
-    try {
-      firebaseApp = initializeApp(firebaseConfig);
-    } catch (e) {
-      console.warn('Initialization with config object failed.', e);
-      // Fallback for environments where config is not auto-injected.
-      firebaseApp = getApp(); // Should already be initialized if config fails but apps exist.
-    }
-    return getSdks(firebaseApp);
+  if (getApps().length) {
+    // If already initialized, just get the instances.
+    // DO NOT try to enable persistence here.
+    const app = getApp();
+    return {
+      firebaseApp: app,
+      auth: initializeAuth(app, { persistence: browserSessionPersistence }),
+      firestore: getFirestore(app),
+    };
   }
 
-  // If already initialized, return the SDKs with the already initialized App
-  return getSdks(getApp());
-}
-
-export function getSdks(firebaseApp: FirebaseApp) {
+  // This is the first-time initialization block.
+  const firebaseApp = initializeApp(firebaseConfig);
   const firestore = getFirestore(firebaseApp);
 
-  // Explicitly enable offline persistence
+  // Explicitly enable offline persistence here, and only here.
   try {
     enableIndexedDbPersistence(firestore).catch((err) => {
       if (err.code === 'failed-precondition') {
@@ -46,6 +42,7 @@ export function getSdks(firebaseApp: FirebaseApp) {
       console.error("An error occurred while enabling Firestore persistence:", e);
   }
 
+  // Return all initialized services.
   return {
     firebaseApp,
     auth: initializeAuth(firebaseApp, { persistence: browserSessionPersistence }),

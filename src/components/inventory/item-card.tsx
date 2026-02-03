@@ -74,8 +74,8 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
         ? "border-destructive/40 bg-destructive/5 hover:border-destructive/60"
         : "hover:border-primary/50"
     )}>
-      <CardContent className="flex gap-4 p-4">
-        <div className="relative h-28 w-28 flex-shrink-0">
+      <CardContent className="flex flex-col sm:flex-row gap-4 p-4">
+        <div className="relative h-28 w-full sm:w-28 flex-shrink-0">
           <Image
             src={item.image_path || 'https://placehold.co/200x200/e2e8f0/64748b'}
             alt={item.item_name || 'Item image'}
@@ -106,7 +106,7 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
           </div>
 
           <div className="mt-auto pt-3 flex flex-wrap items-end justify-between gap-y-2">
-            <div className="flex items-baseline gap-6">
+            <div className="flex items-baseline gap-4">
                 <div>
                     <p className="text-xs text-muted-foreground">{t('warehouse.quantity')}</p>
                     <p className={`text-xl font-bold ${isLowStock ? 'text-destructive' : 'text-primary'}`}>{item.qty}</p>

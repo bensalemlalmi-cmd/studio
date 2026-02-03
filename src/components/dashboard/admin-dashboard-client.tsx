@@ -89,7 +89,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     const stores = storesData || [];
     const users = usersData || [];
     const inventory = inventoryData || [];
-    // The main loading state now considers auth loading as well and client mount state.
+    
     const isLoading = !isClient || isAuthLoading || isLoadingStores || isLoadingUsers || isLoadingInventory;
 
     const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
@@ -286,7 +286,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                                                 </div>
                                             )
                                         })}
-                                        {stores.length === 0 && !isLoadingStores && !isAuthLoading && (
+                                        {stores.length === 0 && !isLoadingStores && (
                                             <p className="text-sm text-muted-foreground col-span-full">{t('adminDashboard.noWarehouses')}</p>
                                         )}
                                     </div>

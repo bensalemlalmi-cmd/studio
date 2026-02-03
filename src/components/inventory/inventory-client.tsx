@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { InventoryList } from '@/components/inventory/inventory-list';
 import { ItemFormDialog } from '@/components/inventory/item-form';
 import { Button } from '@/components/ui/button';
-import { Search } from 'lucide-react';
+import { PlusCircle, Search } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
 import { VehicleManagementDialog } from '@/components/vehicle/vehicle-management-dialog';
 import { UnitManagementDialog } from '../inventory/unit-management-dialog';
@@ -101,7 +101,7 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
   }
 
   return (
-    <div className="flex flex-col gap-4 h-full">
+    <div className="space-y-4">
       <div className="space-y-4">
         <div className="relative w-full">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-6 w-6 text-muted-foreground" />
@@ -140,13 +140,14 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
             
             <ItemFormDialog warehouseName={warehouseName} warehouseId={warehouseId} userRole={userRole} units={units} allItems={items}>
                 <Button className="items-center gap-2 bg-accent hover:bg-accent/90">
+                    <PlusCircle className="h-4 w-4" />
                     {t('warehouse.addItem')}
                 </Button>
             </ItemFormDialog>
         </div>
       </div>
       
-      <div className="flex-1 min-h-0">
+      <div>
         <InventoryList items={filteredItems} warehouseName={warehouseName} warehouseId={warehouseId} userRole={userRole} units={units} allItems={items} />
       </div>
     </div>

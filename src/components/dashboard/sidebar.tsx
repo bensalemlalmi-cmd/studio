@@ -2,16 +2,15 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Building, History, FilePieChart, FileText, ArrowLeft, PlusCircle, ShoppingCart, FileSearch, BarChart3, FileScan } from 'lucide-react';
 import { Button } from '../ui/button';
 import { ItemFormDialog } from '../inventory/item-form';
 import { useLanguage } from '@/context/language-provider';
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import type { Unit, InventoryItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
+import { ArrowLeft } from 'lucide-react';
 
 interface DashboardSidebarProps {
   warehouseName: string;
@@ -42,87 +41,57 @@ export function DashboardSidebar({ warehouseName, warehouseId, userRole }: Dashb
   const allItems = allItemsData || [];
   
   const warehouseUrl = `/warehouse/${warehouseId}`;
-  const statisticsUrl = `${warehouseUrl}/statistics`;
-  const reportsUrl = `${warehouseUrl}/reports`;
-  const historyUrl = `${warehouseUrl}/history`;
-  const deliveryNoteUrl = `${warehouseUrl}/delivery-note`;
-  const purchaseOrderUrl = `${warehouseUrl}/purchase-order`;
-  const searchDeliveryNoteUrl = `${warehouseUrl}/search-delivery-notes`;
-  const searchPurchaseOrderUrl = `${warehouseUrl}/search-purchase-orders`;
-  const inventoryCountUrl = `${warehouseUrl}/inventory-count`;
 
   const navLinks = [
-    { href: statisticsUrl, icon: BarChart3, label: t('sidebar.statistics'), role: 'Admin' },
-    { href: reportsUrl, icon: FilePieChart, label: t('sidebar.reports') },
-    { href: historyUrl, icon: History, label: t('sidebar.history') },
-    { href: inventoryCountUrl, icon: FileScan, label: t('sidebar.inventoryCount'), role: 'Admin' },
-    { href: deliveryNoteUrl, icon: FileText, label: t('sidebar.addDeliveryNote') },
-    { href: purchaseOrderUrl, icon: ShoppingCart, label: t('sidebar.addPurchaseOrder') },
-    { href: searchDeliveryNoteUrl, icon: FileSearch, label: t('sidebar.searchDeliveryNote'), role: 'Admin' },
-    { href: searchPurchaseOrderUrl, icon: FileSearch, label: t('sidebar.searchPurchaseOrder'), role: 'Admin' },
+    { href: `${warehouseUrl}/statistics`, label: t('sidebar.statistics'), role: 'Admin' },
+    { href: warehouseUrl, label: t('warehouse.headerTitle')},
+    { href: `${warehouseUrl}/reports`, label: t('sidebar.reports') },
+    { href: `${warehouseUrl}/history`, label: t('sidebar.history') },
+    { href: `${warehouseUrl}/inventory-count`, label: t('sidebar.inventoryCount'), role: 'Admin' },
+    { href: `${warehouseUrl}/delivery-note`, label: t('sidebar.addDeliveryNote') },
+    { href: `${warehouseUrl}/purchase-order`, label: t('sidebar.addPurchaseOrder') },
+    { href: `${warehouseUrl}/search-delivery-notes`, label: t('sidebar.searchDeliveryNote'), role: 'Admin' },
+    { href: `${warehouseUrl}/search-purchase-orders`, label: t('sidebar.searchPurchaseOrder'), role: 'Admin' },
   ];
   
   return (
-    <aside className="hidden border-r bg-background sm:flex sm:flex-col">
-        <TooltipProvider>
-          <nav className="flex flex-col items-center gap-4 px-2 py-4">
-            <Link
-              href={warehouseUrl}
-              className="group flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:h-8 md:w-8 md:text-base"
-            >
-              <Building className="h-4 w-4 transition-all group-hover:scale-110" />
-              <span className="sr-only">DTP Inventory</span>
-            </Link>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <ItemFormDialog warehouseName={warehouseName} warehouseId={warehouseId} userRole={userRole} units={units} allItems={allItems}>
-                  <Button variant="outline" size="icon" className="h-9 w-9 bg-accent text-accent-foreground hover:bg-accent/90 hover:text-accent-foreground">
-                    <PlusCircle className="h-5 w-5" />
-                    <span className="sr-only">{t('sidebar.addItem')}</span>
-                  </Button>
-                </ItemFormDialog>
-              </TooltipTrigger>
-              <TooltipContent side="right">{t('sidebar.addItem')}</TooltipContent>
-            </Tooltip>
+    <aside className="hidden border-r bg-background sm:flex sm:flex-col w-64 p-4">
+        <div className="mb-4">
+            <h2 className="text-xl font-bold">{warehouseName}</h2>
+        </div>
+        
+        <ItemFormDialog warehouseName={warehouseName} warehouseId={warehouseId} userRole={userRole} units={units} allItems={allItems}>
+            <Button className="w-full mb-4">{t('sidebar.addItem')}</Button>
+        </ItemFormDialog>
+
+        <nav className="flex flex-col gap-2">
             {navLinks.map((link) => (
                 (link.role && link.role !== userRole) ? null : (
-                <Tooltip key={link.href}>
-                    <TooltipTrigger asChild>
-                        <Link
-                            href={link.href}
-                            className={cn(
-                                'flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:text-foreground md:h-8 md:w-8',
-                                pathname === link.href ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'
-                            )}
-                        >
-                            <link.icon className="h-5 w-5" />
-                            <span className="sr-only">{link.label}</span>
-                        </Link>
-                    </TooltipTrigger>
-                    <TooltipContent side="right">{link.label}</TooltipContent>
-                </Tooltip>
+                <Link
+                    key={link.href}
+                    href={link.href}
+                    className={cn(
+                        'px-3 py-2 text-sm font-medium rounded-md hover:bg-accent hover:text-accent-foreground',
+                        pathname === link.href ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'
+                    )}
+                >
+                    {link.label}
+                </Link>
                 )
             ))}
-          </nav>
-          {userRole === 'Admin' && (
-            <div className="mt-auto">
-              <nav className="flex flex-col items-center gap-4 px-2 py-4">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Link
-                      href="/"
-                      className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8"
-                    >
-                      <ArrowLeft className="h-5 w-5" />
-                      <span className="sr-only">{t('warehouse.backToAdmin')}</span>
-                    </Link>
-                  </TooltipTrigger>
-                  <TooltipContent side="right">{t('warehouse.backToAdmin')}</TooltipContent>
-                </Tooltip>
-              </nav>
-            </div>
-          )}
-        </TooltipProvider>
+        </nav>
+
+        {userRole === 'Admin' && (
+        <div className="mt-auto">
+            <Link
+                href="/"
+                className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+            >
+                <ArrowLeft className="h-4 w-4" />
+                {t('warehouse.backToAdmin')}
+            </Link>
+        </div>
+        )}
     </aside>
   );
 }

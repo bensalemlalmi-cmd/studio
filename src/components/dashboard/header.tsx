@@ -2,9 +2,9 @@
 
 import type { User } from '@/lib/types';
 import { UserNav } from '@/components/dashboard/user-nav';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
-import { PanelLeft, Building, FileText, ArrowLeft, ShoppingCart, FileSearch, History, FilePieChart, BarChart3, FileScan } from 'lucide-react';
+import { PanelLeft, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { LanguageSwitcher } from '../language-switcher';
 import { useLanguage } from '@/context/language-provider';
@@ -17,24 +17,15 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
   const pathname = usePathname();
 
   const warehouseUrl = `/warehouse/${storeName.toLowerCase().replace(/ /g, '-')}`;
-  const statisticsUrl = `${warehouseUrl}/statistics`;
-  const reportsUrl = `${warehouseUrl}/reports`;
-  const historyUrl = `${warehouseUrl}/history`;
-  const deliveryNoteUrl = `${warehouseUrl}/delivery-note`;
-  const purchaseOrderUrl = `${warehouseUrl}/purchase-order`;
-  const searchDeliveryNoteUrl = `${warehouseUrl}/search-delivery-notes`;
-  const searchPurchaseOrderUrl = `${warehouseUrl}/search-purchase-orders`;
-  const inventoryCountUrl = `${warehouseUrl}/inventory-count`;
-
   const navLinks = [
-    { href: statisticsUrl, icon: BarChart3, label: t('sidebar.statistics'), role: 'Admin' },
-    { href: reportsUrl, icon: FilePieChart, label: t('sidebar.reports') },
-    { href: historyUrl, icon: History, label: t('sidebar.history') },
-    { href: inventoryCountUrl, icon: FileScan, label: t('sidebar.inventoryCount'), role: 'Admin' },
-    { href: deliveryNoteUrl, icon: FileText, label: t('sidebar.addDeliveryNote') },
-    { href: purchaseOrderUrl, icon: ShoppingCart, label: t('sidebar.addPurchaseOrder') },
-    { href: searchDeliveryNoteUrl, icon: FileSearch, label: t('sidebar.searchDeliveryNote'), role: 'Admin' },
-    { href: searchPurchaseOrderUrl, icon: FileSearch, label: t('sidebar.searchPurchaseOrder'), role: 'Admin' },
+    { href: `${warehouseUrl}/statistics`, label: t('sidebar.statistics'), role: 'Admin' },
+    { href: `${warehouseUrl}/reports`, label: t('sidebar.reports') },
+    { href: `${warehouseUrl}/history`, label: t('sidebar.history') },
+    { href: `${warehouseUrl}/inventory-count`, label: t('sidebar.inventoryCount'), role: 'Admin' },
+    { href: `${warehouseUrl}/delivery-note`, label: t('sidebar.addDeliveryNote') },
+    { href: `${warehouseUrl}/purchase-order`, label: t('sidebar.addPurchaseOrder') },
+    { href: `${warehouseUrl}/search-delivery-notes`, label: t('sidebar.searchDeliveryNote'), role: 'Admin' },
+    { href: `${warehouseUrl}/search-purchase-orders`, label: t('sidebar.searchPurchaseOrder'), role: 'Admin' },
   ];
 
   return (
@@ -47,16 +38,9 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="sm:max-w-xs">
-              <SheetHeader>
-                <SheetTitle className="sr-only">Main Menu</SheetTitle>
-              </SheetHeader>
-              <nav className="grid gap-6 text-lg font-medium pt-6">
-                <Link
-                  href={warehouseUrl}
-                  className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:text-base"
-                >
-                  <Building className="h-5 w-5 transition-all group-hover:scale-110" />
-                  <span className="sr-only">DTP Inventory</span>
+              <nav className="grid gap-4 text-lg font-medium pt-6">
+                 <Link href={warehouseUrl} className="font-bold text-lg">
+                    {storeName}
                 </Link>
                 {navLinks.map((link) => (
                     (link.role && link.role !== user.role) ? null : (
@@ -64,18 +48,17 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
                         key={link.href}
                         href={link.href}
                         className={cn(
-                            'flex items-center gap-4 px-2.5 hover:text-foreground',
-                            pathname === link.href ? 'text-foreground' : 'text-muted-foreground'
+                            'block px-2.5 py-1.5 rounded-md hover:bg-muted',
+                            pathname === link.href ? 'bg-muted font-semibold' : 'text-muted-foreground'
                         )}
                     >
-                        <link.icon className="h-5 w-5" />
                         {link.label}
                     </Link>
                     )
                 ))}
                 {user.role === 'Admin' && (
-                    <Link href="/" className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
-                        <ArrowLeft className="h-5 w-5" />
+                    <Link href="/" className="flex items-center gap-2 px-2.5 text-muted-foreground hover:text-foreground">
+                        <ArrowLeft className="h-4 w-4" />
                         {t('warehouse.backToAdmin')}
                     </Link>
                 )}

@@ -101,7 +101,7 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col h-full gap-4">
       <div className="space-y-4">
         <div className="relative w-full">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-6 w-6 text-muted-foreground" />
@@ -147,7 +147,7 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
         </div>
       </div>
       
-      <div>
+      <div className="flex-1 min-h-0">
         <InventoryList items={filteredItems} warehouseName={warehouseName} warehouseId={warehouseId} userRole={userRole} units={units} allItems={items} />
       </div>
     </div>

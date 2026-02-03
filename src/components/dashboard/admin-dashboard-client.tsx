@@ -16,31 +16,62 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Building, MoreHorizontal, PlusCircle, Trash2, ArrowRight, Package, DollarSign } from 'lucide-react';
 import { UserForm } from './user-form';
-import { useFirestore, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
-import { collection, doc, onSnapshot, Unsubscribe } from 'firebase/firestore';
+import { useFirestore, useUser, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { collection, onSnapshot, Unsubscribe, doc } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
+
 
 interface AdminDashboardClientProps {
     sessionUser: Omit<User, 'password'>;
-    initialStores: Store[];
-    initialUsers: User[];
-    initialInventory: InventoryItem[];
+}
+
+function DashboardSkeleton() {
+    return (
+        <div className="flex-1 p-4 sm:px-6 sm:py-0 space-y-8">
+            <div className="mb-8">
+                <Skeleton className="h-8 w-64" />
+                <Skeleton className="h-4 w-96 mt-2" />
+            </div>
+            <Card>
+                <CardHeader>
+                    <div className="flex items-center justify-between">
+                        <Skeleton className="h-8 w-48" />
+                        <Skeleton className="h-10 w-44" />
+                    </div>
+                </CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <Skeleton className="h-44 w-full" />
+                    <Skeleton className="h-44 w-full" />
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <div className="flex items-center justify-between">
+                         <Skeleton className="h-8 w-56" />
+                        <Skeleton className="h-10 w-40" />
+                    </div>
+                     <Skeleton className="h-4 w-80 mt-2" />
+                </CardHeader>
+                <CardContent>
+                    <Skeleton className="h-48 w-full" />
+                </CardContent>
+            </Card>
+        </div>
+    )
 }
 
 
-export function AdminDashboardClient({ 
-    sessionUser,
-    initialStores,
-    initialUsers,
-    initialInventory
-}: AdminDashboardClientProps) {
+export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps) {
     const { t } = useLanguage();
     const { toast } = useToast();
     const firestore = useFirestore();
+    const { isUserLoading } = useUser();
 
-    // Initialize state with server-fetched data
-    const [stores, setStores] = useState<Store[]>(initialStores);
-    const [users, setUsers] = useState<User[]>(initialUsers);
-    const [inventory, setInventory] = useState<InventoryItem[]>(initialInventory);
+    // Initialize state with empty arrays, data will be fetched client-side
+    const [stores, setStores] = useState<Store[]>([]);
+    const [users, setUsers] = useState<User[]>([]);
+    const [inventory, setInventory] = useState<InventoryItem[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
     
     const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | undefined>(undefined);
@@ -48,11 +79,12 @@ export function AdminDashboardClient({
     
     const addStoreFormRef = useRef<HTMLFormElement>(null);
 
-    // This effect will attach real-time listeners after the initial server render.
-    // This is good for UX and doesn't cause hydration errors.
+    // This effect attaches real-time listeners after the initial server render.
     useEffect(() => {
-        if (!firestore) return;
-        
+        // Wait for firebase to be initialized
+        if (!firestore || isUserLoading) return;
+
+        setIsLoading(true);
         const listeners: Unsubscribe[] = [];
 
         const storesUnsubscribe = onSnapshot(collection(firestore, 'stores'), (snapshot) => {
@@ -67,6 +99,12 @@ export function AdminDashboardClient({
         
         const inventoryUnsubscribe = onSnapshot(collection(firestore, 'inventoryItems'), (snapshot) => {
             setInventory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as InventoryItem[]);
+            // Consider loading finished after all data is initially fetched
+            setIsLoading(false);
+        }, (error) => {
+            console.error("Error fetching inventory:", error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Failed to load inventory data.' });
+            setIsLoading(false);
         });
         listeners.push(inventoryUnsubscribe);
 
@@ -74,7 +112,7 @@ export function AdminDashboardClient({
             listeners.forEach(unsub => unsub());
         };
 
-    }, [firestore]);
+    }, [firestore, toast, isUserLoading]);
     
     const handleAddStore = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -151,7 +189,9 @@ export function AdminDashboardClient({
         setSelectedUser(undefined);
     }, []);
 
-    // No isLoading or Skeleton logic needed, as the page is server-rendered.
+    // Combine auth loading with data loading
+    const showSkeleton = isUserLoading || isLoading;
+
     return (
         <div className="flex min-h-screen w-full flex-col bg-muted/40">
             <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
@@ -164,6 +204,8 @@ export function AdminDashboardClient({
                     <UserNav user={sessionUser} />
                 </div>
             </header>
+            
+            {showSkeleton ? <DashboardSkeleton /> : (
             <main className="flex-1 p-4 sm:px-6 sm:py-0">
                 <div className="mb-8">
                     <h2 className="text-2xl font-bold tracking-tight">{t('adminDashboard.title')}</h2>
@@ -258,7 +300,7 @@ export function AdminDashboardClient({
                                         </div>
                                     )
                                 })}
-                                {stores.length === 0 && (
+                                {stores.length === 0 && !isLoading && (
                                     <p className="text-sm text-muted-foreground col-span-full">{t('adminDashboard.noWarehouses')}</p>
                                 )}
                             </div>
@@ -314,7 +356,7 @@ export function AdminDashboardClient({
                                             </TableCell>
                                         </TableRow>
                                     ))}
-                                    {users.length === 0 && (
+                                    {users.length === 0 && !isLoading && (
                                         <TableRow>
                                             <TableCell colSpan={4} className="h-24 text-center">{t('deliveryNote.noResults')}</TableCell>
                                         </TableRow>
@@ -325,6 +367,8 @@ export function AdminDashboardClient({
                     </Card>
                 </div>
             </main>
+            )}
+
              <Dialog open={editUserDialogOpen} onOpenChange={(isOpen) => {
                 if (!isOpen) {
                     setSelectedUser(undefined);

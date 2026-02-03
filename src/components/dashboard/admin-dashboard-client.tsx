@@ -17,7 +17,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Building, MoreHorizontal, PlusCircle, Trash2, ArrowRight, Package, DollarSign } from 'lucide-react';
 import { UserForm } from './user-form';
-import { useAuth, useFirestore, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useUser, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
 import { collection, doc, onSnapshot, Unsubscribe } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
 
@@ -67,68 +67,60 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     const { t } = useLanguage();
     const { toast } = useToast();
     const firestore = useFirestore();
-    const auth = useAuth();
+    const { user, isUserLoading } = useUser();
 
-    const [isLoading, setIsLoading] = useState(true);
     const [stores, setStores] = useState<Store[]>([]);
     const [users, setUsers] = useState<User[]>([]);
     const [inventory, setInventory] = useState<InventoryItem[]>([]);
+    const [dataLoaded, setDataLoaded] = useState(false);
 
     useEffect(() => {
-        if (!auth || !firestore) return;
+        if (isUserLoading) {
+            setDataLoaded(false);
+            return;
+        }
+        if (!firestore || !user) {
+            setStores([]);
+            setUsers([]);
+            setInventory([]);
+            setDataLoaded(true);
+            return;
+        }
 
-        // This is the main subscription to auth state.
-        // It ensures Firestore listeners are only set up AFTER a user is confirmed.
-        const authUnsubscribe = auth.onAuthStateChanged(user => {
-            if (user) {
-                // User is signed in, set up Firestore listeners.
-                const listeners: Unsubscribe[] = [];
+        const listeners: Unsubscribe[] = [];
 
-                const storesUnsubscribe = onSnapshot(collection(firestore, 'stores'), 
-                    (snapshot) => {
-                        const storesData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Store[];
-                        setStores(storesData);
-                    },
-                    (error) => { console.error("Error fetching stores:", error); setStores([]); }
-                );
-                listeners.push(storesUnsubscribe);
+        const storesUnsubscribe = onSnapshot(collection(firestore, 'stores'), 
+            (snapshot) => {
+                const storesData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Store[];
+                setStores(storesData);
+            },
+            (error) => { console.error("Error fetching stores:", error); setStores([]); }
+        );
+        listeners.push(storesUnsubscribe);
 
-                const usersUnsubscribe = onSnapshot(collection(firestore, 'users'),
-                    (snapshot) => {
-                        const usersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as User[];
-                        setUsers(usersData);
-                    },
-                    (error) => { console.error("Error fetching users:", error); setUsers([]); }
-                );
-                listeners.push(usersUnsubscribe);
-                
-                const inventoryUnsubscribe = onSnapshot(collection(firestore, 'inventoryItems'),
-                    (snapshot) => {
-                        const inventoryData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as InventoryItem[];
-                        setInventory(inventoryData);
-                    },
-                    (error) => { console.error("Error fetching inventory:", error); setInventory([]); }
-                );
-                listeners.push(inventoryUnsubscribe);
+        const usersUnsubscribe = onSnapshot(collection(firestore, 'users'),
+            (snapshot) => {
+                const usersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as User[];
+                setUsers(usersData);
+            },
+            (error) => { console.error("Error fetching users:", error); setUsers([]); }
+        );
+        listeners.push(usersUnsubscribe);
+        
+        const inventoryUnsubscribe = onSnapshot(collection(firestore, 'inventoryItems'),
+            (snapshot) => {
+                const inventoryData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as InventoryItem[];
+                setInventory(inventoryData);
+                setDataLoaded(true);
+            },
+            (error) => { console.error("Error fetching inventory:", error); setInventory([]); setDataLoaded(true); }
+        );
+        listeners.push(inventoryUnsubscribe);
 
-                setIsLoading(false);
-
-                // This function will be called when the user signs out
-                return () => {
-                    listeners.forEach(unsubscribe => unsubscribe());
-                };
-            } else {
-                // User is signed out.
-                setIsLoading(false);
-                setStores([]);
-                setUsers([]);
-                setInventory([]);
-            }
-        });
-
-        // Cleanup the auth subscription when the component unmounts.
-        return () => authUnsubscribe();
-    }, [auth, firestore]);
+        return () => {
+            listeners.forEach(unsubscribe => unsubscribe());
+        };
+    }, [user, firestore, isUserLoading]);
 
     const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | undefined>(undefined);
@@ -215,6 +207,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
         setSelectedUser(undefined);
     }, []);
 
+    const isLoading = isUserLoading || !dataLoaded;
 
     return (
         <div className="flex min-h-screen w-full flex-col bg-muted/40">

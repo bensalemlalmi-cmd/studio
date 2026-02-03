@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { PlusCircle, Trash2, Search } from 'lucide-react';
-import { useAuth, useFirestore, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useUser, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
 import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
@@ -33,7 +33,7 @@ export function VehicleManagementDialog({ vehicles, warehouseId, children }: Veh
     const { t } = useLanguage();
     const { toast } = useToast();
     const firestore = useFirestore();
-    const auth = useAuth();
+    const { user } = useUser();
     const [open, setOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [deliveryNotes, setDeliveryNotes] = useState<DeliveryNote[]>([]);
@@ -44,13 +44,13 @@ export function VehicleManagementDialog({ vehicles, warehouseId, children }: Veh
     });
     
     useEffect(() => {
-        if (open && auth && firestore) {
+        if (open && user && firestore) {
           const unsubscribe = onSnapshot(collection(firestore, 'deliveryNotes'), (snapshot) => {
               setDeliveryNotes(snapshot.docs.map(doc => doc.data() as DeliveryNote));
           });
           return () => unsubscribe();
         }
-    }, [open, auth, firestore]);
+    }, [open, user, firestore]);
 
     useEffect(() => {
         if (open) {

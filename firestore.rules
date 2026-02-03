@@ -120,7 +120,7 @@ service cloud.firestore {
      */
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
-      allow list: if isAdmin();
+      allow list: if isSignedIn();
       allow create: if request.auth.uid == userId; // Allow any authenticated user to create their own profile
       allow update: if isUpdatingOwnProfileSafely(userId) || isAdmin();
       allow delete: if isAdmin();
@@ -138,7 +138,7 @@ service cloud.firestore {
      *   write control with administrators.
      */
     match /stores/{storeId} {
-      allow get, list: if isAdmin();
+      allow get, list: if isSignedIn();
       allow create, update, delete: if isAdmin();
     }
 

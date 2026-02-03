@@ -105,7 +105,7 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
             {item.supplier && <div className="flex items-center gap-1"><Building className="h-3 w-3" /><span>{item.supplier}</span></div>}
           </div>
 
-          <div className="mt-auto pt-3 flex items-end justify-between">
+          <div className="mt-auto pt-3 flex flex-wrap items-end justify-between gap-y-2">
             <div className="flex items-baseline gap-6">
                 <div>
                     <p className="text-xs text-muted-foreground">{t('warehouse.quantity')}</p>

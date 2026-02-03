@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,12 +15,23 @@ import type { User } from '@/lib/types';
 import { logoutAction } from '@/app/actions';
 import { LogOut } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export function UserNav({ user }: { user: User }) {
   const { t } = useLanguage();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
   // Defensively handle cases where user or user.email might not be defined during render cycles.
   const username = user?.email || '';
   const initials = username.substring(0, 2).toUpperCase();
+
+  if (!isClient) {
+    return <Skeleton className="h-10 w-10 rounded-full" />;
+  }
 
   return (
     <DropdownMenu>

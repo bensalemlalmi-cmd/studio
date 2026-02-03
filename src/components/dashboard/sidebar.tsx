@@ -25,11 +25,15 @@ export function DashboardSidebar({ warehouseName, warehouseId, userRole }: Dashb
   const firestore = useFirestore();
   const { isUserLoading } = useUser();
   
-  const unitsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'units') : null, [firestore]);
-  const inventoryQuery = useMemoFirebase(() => 
-    firestore ? query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName)) : null, 
-    [firestore, warehouseName]
-  );
+  const unitsQuery = useMemoFirebase(() => {
+    if (!firestore || isUserLoading) return null;
+    return collection(firestore, 'units');
+  }, [firestore, isUserLoading]);
+  
+  const inventoryQuery = useMemoFirebase(() => {
+    if (!firestore || isUserLoading) return null;
+    return query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName));
+  }, [firestore, warehouseName, isUserLoading]);
     
   const { data: unitsData } = useCollection<Unit>(unitsQuery);
   const { data: allItemsData } = useCollection<InventoryItem>(inventoryQuery);
@@ -122,3 +126,5 @@ export function DashboardSidebar({ warehouseName, warehouseId, userRole }: Dashb
     </aside>
   );
 }
+
+    

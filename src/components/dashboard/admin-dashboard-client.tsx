@@ -73,9 +73,20 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     
     const addStoreFormRef = useRef<HTMLFormElement>(null);
 
-    const storesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'stores') : null, [firestore]);
-    const usersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'users') : null, [firestore]);
-    const inventoryQuery = useMemoFirebase(() => firestore ? collection(firestore, 'inventoryItems') : null, [firestore]);
+    const storesQuery = useMemoFirebase(() => {
+        if (!firestore || isUserLoading) return null;
+        return collection(firestore, 'stores');
+    }, [firestore, isUserLoading]);
+    
+    const usersQuery = useMemoFirebase(() => {
+        if (!firestore || isUserLoading) return null;
+        return collection(firestore, 'users');
+    }, [firestore, isUserLoading]);
+    
+    const inventoryQuery = useMemoFirebase(() => {
+        if (!firestore || isUserLoading) return null;
+        return collection(firestore, 'inventoryItems');
+    }, [firestore, isUserLoading]);
     
     const { data: storesData, isLoading: storesLoading, error: storesError } = useCollection<Store>(storesQuery);
     const { data: usersData, isLoading: usersLoading, error: usersError } = useCollection<User>(usersQuery);
@@ -368,3 +379,5 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
         </div>
     );
 }
+
+    

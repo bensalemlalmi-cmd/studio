@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import type { InventoryItem, InventoryCountReport, CountedItemForReport } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,17 +15,61 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { InventoryCountPreview } from './inventory-count-preview';
 import { InventoryWorksheetPrint } from './inventory-worksheet-print';
 import { Check, Search } from 'lucide-react';
+import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import { Skeleton } from '../ui/skeleton';
 
+function InventoryCountSkeleton() {
+    return (
+        <Card>
+            <CardHeader>
+                <Skeleton className="h-8 w-1/2" />
+                <Skeleton className="h-4 w-3/4 mt-2" />
+            </CardHeader>
+            <CardContent>
+                <div className="flex justify-between items-center mb-4">
+                    <Skeleton className="h-10 w-64" />
+                    <div className="flex gap-2">
+                        <Skeleton className="h-10 w-28" />
+                        <Skeleton className="h-10 w-44" />
+                    </div>
+                </div>
+                <Skeleton className="h-[65vh] w-full" />
+            </CardContent>
+        </Card>
+    );
+}
 
-export function InventoryCountClient({ initialItems, warehouseName }: { initialItems: InventoryItem[], warehouseName: string }) {
+export function InventoryCountClient({ warehouseName }: { warehouseName: string }) {
     const { t } = useLanguage();
     const { toast } = useToast();
     const [searchTerm, setSearchTerm] = useState('');
-    const [countedItems, setCountedItems] = useState<Record<number, number | null>>({});
+    const [countedItems, setCountedItems] = useState<Record<string, number | null>>({});
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     const [reportData, setReportData] = useState<InventoryCountReport | null>(null);
 
+    const firestore = useFirestore();
+    const { user, isUserLoading } = useUser();
+
+    const inventoryItemsQuery = useMemoFirebase(() => {
+        if (!firestore || !user) return null;
+        return query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName));
+    }, [firestore, user, warehouseName]);
+
+    const { data: initialItems, isLoading: itemsLoading, error: itemsError } = useCollection<InventoryItem>(inventoryItemsQuery);
+
+    const isLoading = isUserLoading || itemsLoading;
     const safeInitialItems = initialItems || [];
+
+    useEffect(() => {
+        if (itemsError) {
+            toast({
+                variant: 'destructive',
+                title: 'Error loading data',
+                description: itemsError.message,
+            });
+        }
+    }, [itemsError, toast]);
 
     const processedItems: CountedItemForReport[] = useMemo(() => 
         safeInitialItems.map(item => {
@@ -33,7 +77,7 @@ export function InventoryCountClient({ initialItems, warehouseName }: { initialI
             const difference = countedQty !== null ? countedQty - item.qty : 0;
             return {
                 id: item.id,
-                name: item.item_name,
+                name: item.itemName,
                 category: item.category,
                 unit: item.unit,
                 pmp: item.pmp,
@@ -49,7 +93,7 @@ export function InventoryCountClient({ initialItems, warehouseName }: { initialI
             item.category.toLowerCase().includes(searchTerm.toLowerCase())
         ), [processedItems, searchTerm]);
 
-    const handleCountChange = (itemId: number, value: string) => {
+    const handleCountChange = (itemId: string, value: string) => {
         const newCount = value === '' ? null : parseInt(value, 10);
         if (newCount !== null && (isNaN(newCount) || newCount < 0)) return;
         setCountedItems(prev => ({ ...prev, [itemId]: newCount }));
@@ -76,6 +120,10 @@ export function InventoryCountClient({ initialItems, warehouseName }: { initialI
     };
     
     const isSaveDisabled = Object.values(countedItems).every(val => val === null);
+
+    if (isLoading) {
+        return <InventoryCountSkeleton />;
+    }
 
     return (
         <>
@@ -142,7 +190,7 @@ export function InventoryCountClient({ initialItems, warehouseName }: { initialI
                                             <Input
                                                 type="number"
                                                 className="text-center"
-                                                value={(item.countedQty as number | null) ?? ''}
+                                                value={(countedItems[item.id] as number | null) ?? ''}
                                                 onChange={(e) => handleCountChange(item.id, e.target.value)}
                                                 min={0}
                                             />

@@ -1,7 +1,11 @@
-import { getInventoryByWarehouse, getStoreByName } from "@/lib/data";
 import { InventoryCountClient } from "@/components/inventory/inventory-count-client";
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
+
+// Helper function to capitalize words
+function capitalize(str: string) {
+    return str.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+}
 
 export default async function InventoryCountPage({ params }: { params: { warehouseId: string } }) {
   const session = await getSession();
@@ -15,16 +19,10 @@ export default async function InventoryCountPage({ params }: { params: { warehou
       redirect(warehouseUrl);
   }
 
-  const store = await getStoreByName(params.warehouseId);
-
-  if (!store) {
-    notFound();
-  }
-  
-  const inventoryItems = await getInventoryByWarehouse(params.warehouseId);
+  // No longer fetching data server-side to avoid admin SDK issues
+  const warehouseName = capitalize(params.warehouseId);
 
   return <InventoryCountClient 
-    initialItems={inventoryItems} 
-    warehouseName={store.store_name} 
+    warehouseName={warehouseName} 
   />;
 }

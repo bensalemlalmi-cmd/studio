@@ -12,8 +12,8 @@ import { useLanguage } from '@/context/language-provider';
 import { VehicleManagementDialog } from '@/components/vehicle/vehicle-management-dialog';
 import { UnitManagementDialog } from '../inventory/unit-management-dialog';
 import { ImportDialog } from './import-dialog';
-import { useAuth, useFirestore } from '@/firebase';
-import { collection, query, where, onSnapshot } from 'firebase/firestore';
+import { useFirestore, useUser } from '@/firebase';
+import { collection, query, where, onSnapshot, Unsubscribe } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
 
 interface InventoryClientProps {
@@ -49,54 +49,59 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
   const [showLowStockOnly, setShowLowStockOnly] = useState(false);
   const router = useRouter();
   const firestore = useFirestore();
-  const auth = useAuth();
+  const { user, isUserLoading } = useUser();
 
   const [initialItems, setInitialItems] = useState<InventoryItem[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [dataLoaded, setDataLoaded] = useState(false);
 
   useEffect(() => {
-      if (!auth || !firestore) return;
+    if (isUserLoading) {
+      setDataLoaded(false);
+      return;
+    }
+    if (!user || !firestore) {
+      setInitialItems([]);
+      setVehicles([]);
+      setUnits([]);
+      setDataLoaded(true);
+      return;
+    }
 
-      const authUnsubscribe = auth.onAuthStateChanged(user => {
-          if (user) {
-              const inventoryQuery = query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName));
-              const inventoryUnsubscribe = onSnapshot(inventoryQuery, (snapshot) => {
-                  setInitialItems(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }) as InventoryItem));
-                  setIsLoading(false);
-              }, (error) => {
-                  console.error("Error fetching inventory: ", error);
-                  setIsLoading(false);
-              });
+    setDataLoaded(false);
+    const listeners: Unsubscribe[] = [];
 
-              const vehiclesUnsubscribe = onSnapshot(collection(firestore, 'vehicles'), (snapshot) => {
-                  setVehicles(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }) as Vehicle));
-              });
+    const inventoryQuery = query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName));
+    const inventoryUnsubscribe = onSnapshot(inventoryQuery, (snapshot) => {
+        setInitialItems(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }) as InventoryItem));
+        setDataLoaded(true);
+    }, (error) => {
+        console.error("Error fetching inventory: ", error);
+        setDataLoaded(true);
+    });
+    listeners.push(inventoryUnsubscribe);
 
-              const unitsUnsubscribe = onSnapshot(collection(firestore, 'units'), (snapshot) => {
-                  setUnits(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }) as Unit));
-              });
+    const vehiclesUnsubscribe = onSnapshot(collection(firestore, 'vehicles'), (snapshot) => {
+        setVehicles(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }) as Vehicle));
+    });
+    listeners.push(vehiclesUnsubscribe);
 
-              return () => {
-                  inventoryUnsubscribe();
-                  vehiclesUnsubscribe();
-                  unitsUnsubscribe();
-              };
-          } else {
-              setIsLoading(false);
-              setInitialItems([]);
-              setVehicles([]);
-              setUnits([]);
-          }
-      });
+    const unitsUnsubscribe = onSnapshot(collection(firestore, 'units'), (snapshot) => {
+        setUnits(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }) as Unit));
+    });
+    listeners.push(unitsUnsubscribe);
 
-      return () => authUnsubscribe();
-  }, [auth, firestore, warehouseName]);
+    return () => {
+        listeners.forEach(unsub => unsub());
+    };
+  }, [isUserLoading, user, firestore, warehouseName]);
 
   const items = initialItems || [];
   const vehiclesData = vehicles || [];
   const unitsData = units || [];
+  
+  const isLoading = isUserLoading || !dataLoaded;
 
   const baseFilteredItems = useMemo(() => (items).filter(item =>
     item.itemName.toLowerCase().includes(searchTerm.toLowerCase()) ||

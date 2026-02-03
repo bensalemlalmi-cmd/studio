@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { FileUp, UploadCloud, Loader2, CheckCircle, Info, Download } from 'lucide-react';
+import { UploadCloud, Loader2, CheckCircle, Info, Download } from 'lucide-react';
 import type { InventoryItem } from '@/lib/types';
 import { importItemsAction } from '@/app/actions';
 
@@ -195,7 +195,6 @@ export function ImportDialog({ warehouseName, onImportSuccess }: ImportDialogPro
         }}>
             <DialogTrigger asChild>
                 <Button variant="outline">
-                    <FileUp className="mr-2 h-4 w-4" />
                     {t('import.button')}
                 </Button>
             </DialogTrigger>

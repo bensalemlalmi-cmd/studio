@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { InventoryList } from '@/components/inventory/inventory-list';
 import { ItemFormDialog } from '@/components/inventory/item-form';
 import { Button } from '@/components/ui/button';
-import { Search, PlusCircle, Truck, Ruler, AlertTriangle, FileUp } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
 import { VehicleManagementDialog } from '@/components/vehicle/vehicle-management-dialog';
 import { UnitManagementDialog } from '../inventory/unit-management-dialog';
@@ -119,7 +119,6 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
               className="items-center gap-2"
               onClick={() => setShowLowStockOnly(!showLowStockOnly)}
             >
-              <AlertTriangle className="h-4 w-4" />
               {t('warehouse.lowStockFilter')}
             </Button>
             
@@ -127,13 +126,11 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
                 <div className="flex items-center gap-2">
                     <UnitManagementDialog units={units} allItems={items}>
                         <Button variant="outline" className="items-center gap-2">
-                            <Ruler className="h-4 w-4" />
                             {t('unitManagement.title')}
                         </Button>
                     </UnitManagementDialog>
                     <VehicleManagementDialog vehicles={vehicles} warehouseId={warehouseId}>
                         <Button variant="outline" className="items-center gap-2">
-                            <Truck className="h-4 w-4" />
                             {t('warehouse.manageVehicles')}
                         </Button>
                     </VehicleManagementDialog>
@@ -143,7 +140,6 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
             
             <ItemFormDialog warehouseName={warehouseName} warehouseId={warehouseId} userRole={userRole} units={units} allItems={items}>
                 <Button className="items-center gap-2 bg-accent hover:bg-accent/90">
-                    <PlusCircle className="h-4 w-4" />
                     {t('warehouse.addItem')}
                 </Button>
             </ItemFormDialog>

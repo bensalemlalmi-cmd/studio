@@ -72,18 +72,12 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     const [stores, setStores] = useState<Store[]>([]);
     const [users, setUsers] = useState<User[]>([]);
     const [inventory, setInventory] = useState<InventoryItem[]>([]);
-    const [dataLoaded, setDataLoaded] = useState(false);
 
     useEffect(() => {
-        if (isUserLoading) {
-            setDataLoaded(false);
-            return;
-        }
-        if (!firestore || !user) {
+        if (!user || !firestore) {
             setStores([]);
             setUsers([]);
             setInventory([]);
-            setDataLoaded(true);
             return;
         }
 
@@ -111,26 +105,21 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
             (snapshot) => {
                 const inventoryData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as InventoryItem[];
                 setInventory(inventoryData);
-                setDataLoaded(true);
             },
-            (error) => { console.error("Error fetching inventory:", error); setInventory([]); setDataLoaded(true); }
+            (error) => { console.error("Error fetching inventory:", error); setInventory([]); }
         );
         listeners.push(inventoryUnsubscribe);
 
         return () => {
             listeners.forEach(unsubscribe => unsubscribe());
         };
-    }, [user, firestore, isUserLoading]);
+    }, [user, firestore]);
 
     const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | undefined>(undefined);
     const [addStoreDialogOpen, setAddStoreDialogOpen] = useState(false);
     
     const addStoreFormRef = useRef<HTMLFormElement>(null);
-
-    const inventoryByStore = (storeName: string) => {
-        return inventory.filter(item => item.warehouse === storeName);
-    }
     
     const handleAddStore = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -207,7 +196,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
         setSelectedUser(undefined);
     }, []);
 
-    const isLoading = isUserLoading || !dataLoaded;
+    const isLoading = isUserLoading;
 
     return (
         <div className="flex min-h-screen w-full flex-col bg-muted/40">
@@ -260,7 +249,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                                 <CardContent>
                                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                         {stores.map(store => {
-                                            const storeInventory = inventoryByStore(store.storeName);
+                                            const storeInventory = inventory.filter(item => item.warehouse === store.storeName);
                                             const itemCount = storeInventory.length;
                                             const totalValue = storeInventory.reduce((acc, item) => acc + (item.qty * item.pmp), 0);
 

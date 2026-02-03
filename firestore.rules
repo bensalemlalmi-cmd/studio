@@ -138,8 +138,7 @@ service cloud.firestore {
      *   write control with administrators.
      */
     match /stores/{storeId} {
-      allow get: if isSignedIn();
-      allow list: if isAdmin();
+      allow get, list: if isSignedIn();
       allow create, update, delete: if isAdmin();
     }
 
@@ -155,7 +154,7 @@ service cloud.firestore {
      *   (their assigned warehouse) are checked against the resource's attributes.
      */
     match /inventoryItems/{inventoryItemId} {
-      allow get: if canAccessWarehouseData(resource.data.warehouse);
+      allow get: if isSignedIn();
       // WARNING: `list` is allowed for any signed-in user. The client application MUST
       // enforce a query filter (e.g., `where('warehouse', '==', user.warehouse)`) to prevent
       // users from seeing data from other warehouses. Rules alone cannot enforce this.
@@ -177,7 +176,7 @@ service cloud.firestore {
      *   integrity by ensuring the creator is the user of record.
      */
     match /transactions/{transactionId} {
-      allow get: if canAccessWarehouseData(resource.data.warehouse);
+      allow get: if isSignedIn();
       // WARNING: `list` is allowed for any signed-in user. The client application MUST
       // enforce a query filter (e.g., `where('warehouse', '==', user.warehouse)`) to prevent
       // users from seeing data from other warehouses. Rules alone cannot enforce this.
@@ -225,7 +224,7 @@ service cloud.firestore {
      * @description Warehouse-scoped documents.
      */
     match /deliveryNotes/{deliveryNoteId} {
-        allow get: if canAccessWarehouseData(resource.data.warehouseId);
+        allow get: if isSignedIn();
         allow list: if isSignedIn(); // Must be filtered on client
         allow create: if canAccessWarehouseData(request.resource.data.warehouseId);
         allow update: if resource != null && canAccessWarehouseData(resource.data.warehouseId);
@@ -233,7 +232,7 @@ service cloud.firestore {
     }
     
     match /purchaseOrders/{purchaseOrderId} {
-        allow get: if canAccessWarehouseData(resource.data.warehouseId);
+        allow get: if isSignedIn();
         allow list: if isSignedIn(); // Must be filtered on client
         allow create: if canAccessWarehouseData(request.resource.data.warehouseId);
         allow update: if resource != null && canAccessWarehouseData(resource.data.warehouseId);
@@ -241,7 +240,7 @@ service cloud.firestore {
     }
     
     match /cancellationNotes/{cancellationNoteId} {
-        allow get: if canAccessWarehouseData(resource.data.warehouseId);
+        allow get: if isSignedIn();
         allow list: if isSignedIn(); // Must be filtered on client
         allow create: if canAccessWarehouseData(request.resource.data.warehouseId);
         allow update: if resource != null && canAccessWarehouseData(resource.data.warehouseId);

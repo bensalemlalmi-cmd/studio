@@ -21,7 +21,7 @@ export default async function HistoryPage({ params }: { params: { warehouseId: s
   // "Sortie" events from delivery notes for the current warehouse
   allDeliveryNotes.forEach(note => {
     if (note.status === 'valid' || note.status === 'partially-cancelled') {
-        note.items.forEach((item: DeliveryNoteItem) => {
+        (note.items || []).forEach((item: DeliveryNoteItem) => {
             if (item.inventoryItem.warehouse.toLowerCase().replace(/ /g, '-') === warehouseSlug) {
                 events.push({
                     date: new Date(note.date),
@@ -37,7 +37,7 @@ export default async function HistoryPage({ params }: { params: { warehouseId: s
   // "Retour" events from cancellation notes
   allCancellationNotes.forEach(note => {
     if (note.warehouseId === params.warehouseId) {
-        const itemsSummary = note.itemsReturned.map(i => `${i.quantity} x ${i.inventoryItem.item_name}`).join(', ');
+        const itemsSummary = (note.itemsReturned || []).map(i => `${i.quantity} x ${i.inventoryItem.item_name}`).join(', ');
          events.push({
             date: new Date(note.date),
             type: 'Entrée',

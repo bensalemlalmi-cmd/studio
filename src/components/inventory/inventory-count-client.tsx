@@ -25,8 +25,10 @@ export function InventoryCountClient({ initialItems, warehouseName }: { initialI
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     const [reportData, setReportData] = useState<InventoryCountReport | null>(null);
 
+    const safeInitialItems = initialItems || [];
+
     const processedItems: CountedItemForReport[] = useMemo(() => 
-        initialItems.map(item => {
+        safeInitialItems.map(item => {
             const countedQty = countedItems[item.id] ?? null;
             const difference = countedQty !== null ? countedQty - item.qty : 0;
             return {
@@ -39,7 +41,7 @@ export function InventoryCountClient({ initialItems, warehouseName }: { initialI
                 countedQty: countedQty!, // Will be filtered out if null before action
                 difference: difference
             };
-        }), [initialItems, countedItems]);
+        }), [safeInitialItems, countedItems]);
     
     const filteredItems = useMemo(() =>
         processedItems.filter(item =>

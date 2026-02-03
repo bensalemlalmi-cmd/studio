@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore } from '@/firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
-import { doc, setDoc, getDoc, collection, writeBatch } from 'firebase/firestore';
+import { doc, setDoc, getDoc, collection, writeBatch, type Firestore } from 'firebase/firestore';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,57 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 // This is the fixed domain that will be appended to usernames.
 const AUTH_DOMAIN = '@inventory.system';
+
+async function seedInitialData(firestore: Firestore) {
+  const batch = writeBatch(firestore);
+
+  const storesData = [{ storeName: "Magasin Principal" }, { storeName: "Magasin Secondaire" }];
+  storesData.forEach(store => {
+      const storeRef = doc(collection(firestore, "stores"));
+      batch.set(storeRef, store);
+  });
+
+  const unitsData = [{ name: "Pièce" }, { name: "Kg" }, { name: "Litre" }, { name: "Mètre" }, { name: "Jeu" }];
+  unitsData.forEach(unit => {
+      const unitRef = doc(collection(firestore, "units"));
+      batch.set(unitRef, unit);
+  });
+
+  const vehiclesData = [
+      { registrationNumber: "12345-116-01", type: "Camion" },
+      { registrationNumber: "54321-116-02", type: "Voiture" }
+  ];
+  vehiclesData.forEach(vehicle => {
+      const vehicleRef = doc(collection(firestore, "vehicles"));
+      batch.set(vehicleRef, vehicle);
+  });
+
+  const beneficiariesData = [{ name: "Service A" }, { name: "Service B" }];
+  beneficiariesData.forEach(beneficiary => {
+      const beneficiaryRef = doc(collection(firestore, "beneficiaries"));
+      batch.set(beneficiaryRef, beneficiary);
+  });
+
+  const itemsData = [
+      { itemName: "Filtre à air", category: "Filtres", qty: 50, pmp: 850.50, unit: "Pièce", minStock: 10, imagePath: PlaceHolderImages[0].imageUrl, imageHint: PlaceHolderImages[0].imageHint, supplier: 'Fournisseur A' },
+      { itemName: "Huile Moteur 10W40", category: "Lubrifiants", qty: 100, pmp: 3200.00, unit: "Litre", minStock: 20, imagePath: PlaceHolderImages[1].imageUrl, imageHint: PlaceHolderImages[1].imageHint, supplier: 'Fournisseur B' },
+      { itemName: "Pneu 205/55 R16", category: "Pneumatiques", qty: 24, pmp: 12500.00, unit: "Pièce", minStock: 8, imagePath: PlaceHolderImages[2].imageUrl, imageHint: PlaceHolderImages[2].imageHint, supplier: 'Fournisseur A' },
+  ];
+
+  itemsData.forEach((item, index) => {
+      const itemRef = doc(collection(firestore, "inventoryItems"));
+      batch.set(itemRef, {
+          ...item,
+          warehouse: "Magasin Principal",
+          entryDate: new Date().toISOString(),
+          barcode: `BC${Date.now().toString().slice(-6)}${Math.floor(Math.random()*100)}`,
+          ref: `${item.category.substring(0,3).toUpperCase()}-00${index+1}`
+      });
+  });
+
+  await batch.commit();
+}
+
 
 export function LoginForm() {
   const { t } = useLanguage();
@@ -60,6 +111,23 @@ export function LoginForm() {
       // 1. Try to sign in
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       const firebaseUser = userCredential.user;
+      
+      // --- Seeding logic for existing user ---
+      const metadataDocRef = doc(firestore, 'metadata', 'user_setup');
+      const metadataDoc = await getDoc(metadataDocRef);
+
+      if (!metadataDoc.exists() || !metadataDoc.data().seedDataImported) {
+          if (firebaseUser) {
+              const userDocSnapForRole = await getDoc(doc(firestore, 'users', firebaseUser.uid));
+              if (userDocSnapForRole.exists() && userDocSnapForRole.data().role === 'Admin') {
+                await seedInitialData(firestore);
+                await setDoc(metadataDocRef, { adminExists: true, seedDataImported: true }, { merge: true });
+                toast({ title: "Données initiales créées", description: "Des exemples de données ont été ajoutés à votre application." });
+              }
+          }
+      }
+      // --- End seeding logic ---
+
       const userDocSnap = await getDoc(doc(firestore, 'users', firebaseUser.uid));
 
       if (userDocSnap.exists()) {
@@ -77,9 +145,10 @@ export function LoginForm() {
     } catch (signInError: any) {
       // Sign in failed. Let's try to sign up instead.
       if (signInError.code === 'auth/user-not-found' || signInError.code === 'auth/invalid-credential') {
+        const metadataDocRef = doc(firestore, 'metadata', 'user_setup');
         try {
           // Check if any user exists to prevent creating multiple admins
-          const metadataDoc = await getDoc(doc(firestore, 'metadata', 'user_setup'));
+          const metadataDoc = await getDoc(metadataDocRef);
           if (metadataDoc.exists() && metadataDoc.data().adminExists) {
               setError(t('login.invalidCredentials')); // If admin exists, don't create a new one, just fail.
               setLoading(false);
@@ -91,60 +160,13 @@ export function LoginForm() {
           const newAdminData: Omit<User, 'id'> = { email: username.trim(), role: 'Admin', warehouse: '' };
           
           await setDoc(doc(firestore, 'users', user.uid), newAdminData);
-          await setDoc(doc(firestore, 'metadata', 'user_setup'), { adminExists: true }, { merge: true });
 
           // --- SEED INITIAL DATA ---
-          const batch = writeBatch(firestore);
-
-          const storesData = [{ storeName: "Magasin Principal" }, { storeName: "Magasin Secondaire" }];
-          storesData.forEach(store => {
-              const storeRef = doc(collection(firestore, "stores"));
-              batch.set(storeRef, store);
-          });
-
-          const unitsData = [{ name: "Pièce" }, { name: "Kg" }, { name: "Litre" }, { name: "Mètre" }, { name: "Jeu" }];
-          unitsData.forEach(unit => {
-              const unitRef = doc(collection(firestore, "units"));
-              batch.set(unitRef, unit);
-          });
-
-          const vehiclesData = [
-              { registrationNumber: "12345-116-01", type: "Camion" },
-              { registrationNumber: "54321-116-02", type: "Voiture" }
-          ];
-          vehiclesData.forEach(vehicle => {
-              const vehicleRef = doc(collection(firestore, "vehicles"));
-              batch.set(vehicleRef, vehicle);
-          });
-
-          const beneficiariesData = [{ name: "Service A" }, { name: "Service B" }];
-          beneficiariesData.forEach(beneficiary => {
-              const beneficiaryRef = doc(collection(firestore, "beneficiaries"));
-              batch.set(beneficiaryRef, beneficiary);
-          });
-
-          const itemsData = [
-              { itemName: "Filtre à air", category: "Filtres", qty: 50, pmp: 850.50, unit: "Pièce", minStock: 10, imagePath: PlaceHolderImages[0].imageUrl, imageHint: PlaceHolderImages[0].imageHint, supplier: 'Fournisseur A' },
-              { itemName: "Huile Moteur 10W40", category: "Lubrifiants", qty: 100, pmp: 3200.00, unit: "Litre", minStock: 20, imagePath: PlaceHolderImages[1].imageUrl, imageHint: PlaceHolderImages[1].imageHint, supplier: 'Fournisseur B' },
-              { itemName: "Pneu 205/55 R16", category: "Pneumatiques", qty: 24, pmp: 12500.00, unit: "Pièce", minStock: 8, imagePath: PlaceHolderImages[2].imageUrl, imageHint: PlaceHolderImages[2].imageHint, supplier: 'Fournisseur A' },
-          ];
-
-          itemsData.forEach((item, index) => {
-              const itemRef = doc(collection(firestore, "inventoryItems"));
-              batch.set(itemRef, {
-                  ...item,
-                  warehouse: "Magasin Principal",
-                  entryDate: new Date().toISOString(),
-                  barcode: `BC${Date.now().toString().slice(-6)}${Math.floor(Math.random()*100)}`,
-                  ref: `${item.category.substring(0,3).toUpperCase()}-00${index+1}`
-              });
-          });
-
-          await batch.commit();
+          await seedInitialData(firestore);
+          await setDoc(metadataDocRef, { adminExists: true, seedDataImported: true }, { merge: true });
           // --- END SEEDING ---
 
-
-          toast({ title: 'Compte Admin Créé', description: 'Votre compte administrateur a été créé avec succès.' });
+          toast({ title: 'Compte Admin Créé', description: 'Votre compte administrateur a été créé avec succès et des données initiales ont été chargées.' });
           
           const sessionUser: User = { id: user.uid, ...newAdminData };
           await createSessionAction(sessionUser);

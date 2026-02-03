@@ -288,6 +288,10 @@
         "adminExists": {
           "type": "boolean",
           "description": "Flag to indicate if the initial admin user has been created."
+        },
+        "seedDataImported": {
+          "type": "boolean",
+          "description": "Flag to indicate if the initial seed data has been imported."
         }
       }
     }

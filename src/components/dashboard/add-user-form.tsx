@@ -21,7 +21,7 @@ import { getAuth, createUserWithEmailAndPassword } from 'firebase/auth';
 import { useFirestore } from '@/firebase';
 import { doc, setDoc } from 'firebase/firestore';
 
-const AUTH_DOMAIN = process.env.NEXT_PUBLIC_AUTH_DOMAIN || '@inventory.system';
+const AUTH_DOMAIN = '@inventory.system';
 
 const addUserFormSchema = z.object({
     username: z.string().min(1, 'Username is required'),

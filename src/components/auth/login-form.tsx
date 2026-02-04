@@ -15,9 +15,9 @@ import { useLanguage } from '@/context/language-provider';
 import { createSessionAction } from '@/app/actions';
 import type { User } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { AUTH_DOMAIN } from '@/lib/config';
 
 // This is the fixed domain that will be appended to usernames.
-const AUTH_DOMAIN = '@inventory.system';
 
 async function seedInitialData(firestore: Firestore) {
   const batch = writeBatch(firestore);

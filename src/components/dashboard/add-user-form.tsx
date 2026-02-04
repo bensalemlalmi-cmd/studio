@@ -14,14 +14,13 @@ import { DialogFooter } from '@/components/ui/dialog';
 import { Loader2 } from 'lucide-react';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { AUTH_DOMAIN } from '@/lib/config';
 
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, deleteApp } from 'firebase/app';
 import { getAuth, createUserWithEmailAndPassword } from 'firebase/auth';
 import { useFirestore } from '@/firebase';
 import { doc, setDoc } from 'firebase/firestore';
-
-const AUTH_DOMAIN = '@inventory.system';
 
 const addUserFormSchema = z.object({
     username: z.string().min(1, 'Username is required'),

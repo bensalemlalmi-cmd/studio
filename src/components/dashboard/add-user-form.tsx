@@ -63,7 +63,7 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
             <form
                 ref={formRef}
                 action={formAction}
-                onSubmit={form.handleSubmit(() => formRef.current?.submit())}
+                onSubmit={form.handleSubmit(() => formRef.current?.requestSubmit())}
                 className="space-y-4"
             >
                 <FormField

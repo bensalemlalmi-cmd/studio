@@ -1,24 +1,16 @@
-import { getInventoryByWarehouse, getStoreByName, getVehicles, getBeneficiaries } from "@/lib/data";
 import { ReportClient } from "@/components/reports/report-client";
-import { notFound } from "next/navigation";
+
+function capitalize(str: string) {
+    if (!str) return '';
+    return str.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+}
 
 export default async function ReportsPage({ params }: { params: { warehouseId: string } }) {
-  const store = await getStoreByName(params.warehouseId);
-
-  if (!store) {
-    notFound();
-  }
-
-  const inventoryItems = await getInventoryByWarehouse(params.warehouseId);
-  const vehicles = await getVehicles();
-  const beneficiaries = await getBeneficiaries();
+  const warehouseName = capitalize(params.warehouseId);
 
   return (
     <ReportClient 
-        inventoryItems={inventoryItems} 
-        vehicles={vehicles} 
-        beneficiaries={beneficiaries}
-        warehouseName={store.store_name} 
+        warehouseName={warehouseName} 
         warehouseId={params.warehouseId}
     />
   );

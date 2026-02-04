@@ -19,18 +19,52 @@ import { generateConsumptionReportAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { ReportPreview } from '@/components/reports/report-preview';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import { Skeleton } from '../ui/skeleton';
+
+function ReportSkeleton() {
+    return (
+        <div className="space-y-6">
+            <Card>
+                <CardHeader>
+                    <Skeleton className="h-8 w-1/2" />
+                    <Skeleton className="h-4 w-3/4 mt-2" />
+                </CardHeader>
+                <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                        <div className="space-y-2">
+                            <Skeleton className="h-5 w-24" />
+                            <Skeleton className="h-10 w-full" />
+                        </div>
+                        <div className="space-y-2">
+                            <Skeleton className="h-5 w-20" />
+                            <Skeleton className="h-10 w-full" />
+                        </div>
+                        <div className="space-y-2">
+                            <Skeleton className="h-5 w-20" />
+                            <Skeleton className="h-10 w-full" />
+                        </div>
+                    </div>
+                    <div className="flex justify-end mt-4">
+                        <Skeleton className="h-10 w-44" />
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+    );
+}
 
 interface ReportClientProps {
-    inventoryItems: InventoryItem[];
-    vehicles: Vehicle[];
-    beneficiaries: Beneficiary[];
     warehouseName: string;
     warehouseId: string;
 }
 
-export function ReportClient({ inventoryItems, vehicles, beneficiaries, warehouseName, warehouseId }: ReportClientProps) {
+export function ReportClient({ warehouseName, warehouseId }: ReportClientProps) {
     const { t, language } = useLanguage();
     const { toast } = useToast();
+    const firestore = useFirestore();
+    const { user, isUserLoading } = useUser();
 
     const [date, setDate] = useState<DateRange | undefined>();
     const [filterType, setFilterType] = useState<'warehouse' | 'vehicle' | 'item' | 'beneficiary'>('warehouse');
@@ -39,6 +73,31 @@ export function ReportClient({ inventoryItems, vehicles, beneficiaries, warehous
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     
     const [state, formAction] = useActionState(generateConsumptionReportAction, undefined);
+
+    // Data fetching
+    const inventoryQuery = useMemoFirebase(() => {
+        if (!firestore || !user) return null;
+        return query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName));
+    }, [firestore, user, warehouseName]);
+
+    const vehiclesQuery = useMemoFirebase(() => {
+        if (!firestore || !user) return null;
+        return collection(firestore, 'vehicles');
+    }, [firestore, user]);
+
+    const beneficiariesQuery = useMemoFirebase(() => {
+        if (!firestore || !user) return null;
+        return collection(firestore, 'beneficiaries');
+    }, [firestore, user]);
+
+    const { data: inventoryItemsData, isLoading: inventoryLoading, error: inventoryError } = useCollection<InventoryItem>(inventoryQuery);
+    const { data: vehiclesData, isLoading: vehiclesLoading, error: vehiclesError } = useCollection<Vehicle>(vehiclesQuery);
+    const { data: beneficiariesData, isLoading: beneficiariesLoading, error: beneficiariesError } = useCollection<Beneficiary>(beneficiariesQuery);
+
+    const inventoryItems = inventoryItemsData || [];
+    const vehicles = vehiclesData || [];
+    const beneficiaries = beneficiariesData || [];
+    const isLoading = isUserLoading || inventoryLoading || vehiclesLoading || beneficiariesLoading;
     
     useEffect(() => {
         // Set initial date range only on client to avoid hydration mismatch
@@ -47,6 +106,12 @@ export function ReportClient({ inventoryItems, vehicles, beneficiaries, warehous
             to: new Date(),
         })
     }, []);
+    
+    useEffect(() => {
+        if (inventoryError) toast({ variant: 'destructive', title: 'Error', description: inventoryError.message });
+        if (vehiclesError) toast({ variant: 'destructive', title: 'Error', description: vehiclesError.message });
+        if (beneficiariesError) toast({ variant: 'destructive', title: 'Error', description: beneficiariesError.message });
+    }, [inventoryError, vehiclesError, beneficiariesError, toast]);
 
     useEffect(() => {
         if(state?.success) {
@@ -60,6 +125,10 @@ export function ReportClient({ inventoryItems, vehicles, beneficiaries, warehous
     useEffect(() => {
         setFilterValue('');
     }, [filterType]);
+
+    if (isLoading) {
+        return <ReportSkeleton />;
+    }
     
     return (
         <div className="space-y-6">

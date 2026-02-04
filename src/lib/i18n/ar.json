@@ -134,7 +134,7 @@
     "close": "إغلاق",
     "generateImageWithAI": "إنشاء صورة بالذكاء الاصطناعي",
     "imageGenerated": "تم إنشاء الصورة!",
-    "imageGeneratedDesc": "تمت إضافة الصورة التي تم إنشاؤها بواسطة الذكاء الاصطناعي.",
+    "imageGeneratedDesc": "تمت إضافة الصورة التي تم إنشاؤه بواسطة الذكاء الاصطناعي.",
     "generateImageError": "تعذر إنشاء الصورة."
   },
   "barcodeScanner": {

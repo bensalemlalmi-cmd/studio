@@ -33,6 +33,31 @@ export async function addUserAction(prevState: any, formData: FormData): Promise
     return { success: false, message: SERVER_ERROR_MESSAGE };
 }
 
+export async function deleteUserAction(userId: string): Promise<{ success: boolean; message: string }> {
+    if (!userId) {
+        return { success: false, message: 'User ID is missing.' };
+    }
+    try {
+        await adminAuth.deleteUser(userId);
+    } catch (error: any) {
+        // If the user doesn't exist in Auth, we can still try to delete them from Firestore.
+        // This handles cases of orphaned Firestore documents.
+        if (error.code !== 'auth/user-not-found') {
+            console.error("Admin SDK Error deleting auth user:", error.message);
+            return { success: false, message: "Server configuration error: Could not delete user from authentication system. Please contact support." };
+        }
+    }
+
+    try {
+        await adminDb.collection('users').doc(userId).delete();
+        revalidatePath('/'); // Revalidate the admin dashboard page.
+        return { success: true, message: 'User deleted successfully.' };
+    } catch (error: any) {
+        console.error("Firestore Error deleting user doc:", error.message);
+        return { success: false, message: `Failed to delete user record from database: ${error.message}` };
+    }
+}
+
 
 export async function editCategoryAction(prevState: any, formData: FormData): Promise<{ success?: boolean; message?: string; errors?: any }> {
     return { success: false, message: SERVER_ERROR_MESSAGE };

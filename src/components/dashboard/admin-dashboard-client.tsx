@@ -12,7 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Building, MoreHorizontal, PlusCircle, Trash2, ArrowRight, Package, DollarSign } from 'lucide-react';
 import { UserForm } from './user-form';
@@ -20,6 +20,7 @@ import { useFirestore, useUser, addDocumentNonBlocking, deleteDocumentNonBlockin
 import { collection, doc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AddUserForm } from './add-user-form';
+import { deleteUserAction } from '@/app/actions';
 
 
 interface AdminDashboardClientProps {
@@ -71,6 +72,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
     const [addUserDialogOpen, setAddUserDialogOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | undefined>(undefined);
+    const [userToDelete, setUserToDelete] = useState<User | null>(null);
     const [addStoreDialogOpen, setAddStoreDialogOpen] = useState(false);
     
     const addStoreFormRef = useRef<HTMLFormElement>(null);
@@ -159,6 +161,17 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
         setEditUserDialogOpen(false);
         setSelectedUser(undefined);
     }, []);
+
+    const handleDeleteUser = async () => {
+        if (!userToDelete) return;
+        const result = await deleteUserAction(userToDelete.id);
+        if (result.success) {
+            toast({ title: t('adminDashboard.success'), description: result.message });
+        } else {
+            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message, duration: 8000 });
+        }
+        setUserToDelete(null);
+    };
 
     const showSkeleton = isLoading;
 
@@ -327,12 +340,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                                                             className="text-destructive focus:bg-destructive/30 focus:text-destructive-foreground"
                                                             onSelect={(e) => {
                                                                 e.preventDefault();
-                                                                toast({
-                                                                    variant: 'destructive',
-                                                                    title: t('adminDashboard.deleteUserDisabledTitle'),
-                                                                    description: t('adminDashboard.deleteUserDisabledDesc'),
-                                                                    duration: 8000
-                                                                });
+                                                                setUserToDelete(user);
                                                             }}
                                                         >
                                                             {t('adminDashboard.deleteUser')}
@@ -369,6 +377,21 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                     {selectedUser && <UserForm key={selectedUser.id} stores={stores} user={selectedUser} onFinished={handleEditUserFinished} />}
                 </DialogContent>
             </Dialog>
+
+             <AlertDialog open={!!userToDelete} onOpenChange={(isOpen) => !isOpen && setUserToDelete(null)}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>{t('adminDashboard.deleteUserTitle')}</AlertDialogTitle>
+                        <AlertDialogDescription>
+                           {t('adminDashboard.deleteUserDesc')} <strong>{userToDelete?.email}</strong>?
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel onClick={() => setUserToDelete(null)}>{t('warehouse.cancel')}</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDeleteUser} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }

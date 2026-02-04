@@ -47,9 +47,7 @@
     "noWarehousesDesc": "ابدأ بإضافة المستودع الأول باستخدام زر 'إضافة مستودع جديد'.",
     "items": "{count} مواد",
     "totalStockValue": "القيمة الإجمالية للمخزون",
-    "usernameTaken": "اسم المستخدم هذا مُستخدم بالفعل.",
-    "deleteUserDisabledTitle": "تم تعطيل الحذف",
-    "deleteUserDisabledDesc": "تم تعطيل حذف المستخدمين لمنع عدم تناسق البيانات. قد يكون المستخدم 'admin' موجودًا بالفعل في نظام المصادقة."
+    "usernameTaken": "اسم المستخدم هذا مُستخدم بالفعل."
   },
   "warehouse": {
     "headerTitle": "مستودع",
@@ -246,7 +244,7 @@
     "addSupplier": "إضافة مورد",
     "name": "اسم المورد",
     "deleteTitle": "حذف المورد؟",
-    "deleteDesc": "هل أنت متأكد أنك تريد حذف المورد",
+    "deleteDesc": "هل أنت متأكد من رغبتك في حذف المورد",
     "noSuppliers": "لم يتم العثور على موردين.",
     "searchPlaceholder": "ابحث بالاسم..."
   },

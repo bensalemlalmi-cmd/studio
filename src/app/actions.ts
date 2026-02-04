@@ -34,7 +34,49 @@ export async function addUserAction(prevState: any, formData: FormData): Promise
 }
 
 export async function deleteUserAction(userId: string): Promise<{ success: boolean; message: string }> {
-    return { success: false, message: SERVER_ERROR_MESSAGE };
+    if (!userId) {
+        return { success: false, message: 'User ID is missing.' };
+    }
+
+    try {
+        // This is the part that will likely fail due to environment issues.
+        // We attempt it first.
+        await adminAuth.deleteUser(userId);
+
+        // If Auth deletion is successful, proceed to delete from Firestore.
+        const userDocRef = adminDb.collection('users').doc(userId);
+        if ((await userDocRef.get()).exists) {
+            await userDocRef.delete();
+        }
+        revalidatePath('/');
+        return { success: true, message: 'User deleted successfully.' };
+
+    } catch (error: any) {
+        console.error("Error in deleteUserAction:", error);
+
+        // Specific check for the credential error from the environment
+        if (error.code === 'app/invalid-credential' || (error.message && error.message.includes('Credential implementation'))) {
+             return { success: false, message: SERVER_ERROR_MESSAGE };
+        }
+        
+        // Handle case where user is already deleted from Auth but might exist in Firestore
+        if (error.code === 'auth/user-not-found') {
+            try {
+                const userDocRef = adminDb.collection('users').doc(userId);
+                if ((await userDocRef.get()).exists) {
+                    await userDocRef.delete();
+                    revalidatePath('/');
+                    return { success: true, message: 'Orphaned user record deleted from database.' };
+                }
+                // If not in Auth and not in Firestore, it's effectively gone.
+                return { success: false, message: 'User not found in Auth or database.'};
+            } catch (dbError: any) {
+                 return { success: false, message: dbError.message || 'An error occurred while cleaning up the database.' };
+            }
+        }
+
+        return { success: false, message: error.message || 'An unknown error occurred.' };
+    }
 }
 
 

@@ -1,46 +1,32 @@
 
-import { getInventoryByWarehouse, getBeneficiaries, getStoreByName, getVehicles, getDeliveryNoteById } from "@/lib/data";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { DeliveryNoteForm } from "@/components/delivery-note/delivery-note-form";
 import { getSession } from "@/lib/auth";
+
+function capitalize(str: string) {
+    if (!str) return '';
+    return str.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+}
 
 export default async function DeliveryNotePage({ params, searchParams }: { params: { warehouseId: string }, searchParams: { id?: string } }) {
   const session = await getSession();
   if (!session) {
     redirect('/login');
   }
-  
-  const store = await getStoreByName(params.warehouseId);
 
-  if (!store) {
-    notFound();
+  // For editing, only admins are allowed.
+  if (searchParams.id && session.user.role !== 'Admin') {
+    redirect(`/warehouse/${params.warehouseId}/delivery-note`);
   }
   
-  let existingNote = null;
-  if (searchParams.id) {
-    // Only admins can edit
-    if (session.user.role !== 'Admin') {
-      redirect(`/warehouse/${params.warehouseId}/delivery-note`);
-    }
-    existingNote = await getDeliveryNoteById(searchParams.id);
+  const warehouseName = capitalize(params.warehouseId);
 
-    if (!existingNote || existingNote.warehouseId !== params.warehouseId || existingNote.status !== 'valid') {
-        notFound();
-    }
-  }
-
-  const inventoryItems = await getInventoryByWarehouse(params.warehouseId);
-  const beneficiaries = await getBeneficiaries();
-  const vehicles = await getVehicles();
-
+  // Data fetching is moved to the client component.
   return (
     <DeliveryNoteForm
-      inventoryItems={inventoryItems}
-      beneficiaries={beneficiaries}
-      vehicles={vehicles}
-      warehouseName={store.store_name}
+      warehouseName={warehouseName}
       warehouseId={params.warehouseId}
-      existingNote={existingNote}
+      noteId={searchParams.id}
     />
   );
 }

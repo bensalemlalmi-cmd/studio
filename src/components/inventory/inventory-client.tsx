@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import type { InventoryItem, Vehicle, Unit } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { InventoryList } from '@/components/inventory/inventory-list';
@@ -17,8 +16,6 @@ import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebas
 import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
-
 
 interface InventoryClientProps {
   warehouseName: string;
@@ -53,7 +50,6 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
   const { toast } = useToast();
   const [showLowStockOnly, setShowLowStockOnly] = useState(false);
   const router = useRouter();
-  const pathname = usePathname();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
 
@@ -82,19 +78,6 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
 
   const isLoading = isUserLoading || itemsLoading || vehiclesLoading || unitsLoading;
 
-  const warehouseUrl = `/warehouse/${warehouseId}`;
-  const navLinks = [
-    { href: warehouseUrl, label: t('warehouse.headerTitle')},
-    { href: `${warehouseUrl}/statistics`, label: t('sidebar.statistics'), role: 'Admin' },
-    { href: `${warehouseUrl}/reports`, label: t('sidebar.reports') },
-    { href: `${warehouseUrl}/history`, label: t('sidebar.history') },
-    { href: `${warehouseUrl}/inventory-count`, label: t('sidebar.inventoryCount'), role: 'Admin' },
-    { href: `${warehouseUrl}/delivery-note`, label: t('sidebar.addDeliveryNote') },
-    { href: `${warehouseUrl}/purchase-order`, label: t('sidebar.addPurchaseOrder') },
-    { href: `${warehouseUrl}/search-delivery-notes`, label: t('sidebar.searchDeliveryNote'), role: 'Admin' },
-    { href: `${warehouseUrl}/search-purchase-orders`, label: t('sidebar.searchPurchaseOrder'), role: 'Admin' },
-  ];
-
   useEffect(() => {
     if (itemsError) toast({ variant: 'destructive', title: 'Error', description: `Failed to load inventory: ${itemsError.message}` });
     if (vehiclesError) toast({ variant: 'destructive', title: 'Error', description: `Failed to load vehicles: ${vehiclesError.message}` });
@@ -119,26 +102,6 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
 
   return (
     <div className="flex flex-col gap-4">
-       <div className="border-b pb-4 mb-2">
-         <nav className="flex flex-wrap gap-2">
-            {navLinks.map((link) => (
-                (link.role && link.role !== userRole) ? null : (
-                <Link
-                    key={link.href}
-                    href={link.href}
-                    passHref
-                >
-                    <Button
-                        variant={pathname === link.href ? 'default' : 'outline'}
-                    >
-                        {link.label}
-                    </Button>
-                </Link>
-                )
-            ))}
-        </nav>
-      </div>
-
       <div className="space-y-4">
         <div className="relative w-full">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-6 w-6 text-muted-foreground" />

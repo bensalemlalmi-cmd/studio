@@ -6,13 +6,28 @@ import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { PanelLeft, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { LanguageSwitcher } from '../language-switcher';
 import { useLanguage } from '@/context/language-provider';
 import React from 'react';
 
 export function DashboardHeader({ user, storeName }: { user: Omit<User, 'password'>, storeName: string }) {
   const { t } = useLanguage();
-  const warehouseUrl = `/warehouse/${storeName.toLowerCase().replace(/ /g, '-')}`;
+  const pathname = usePathname();
+  const warehouseId = storeName.toLowerCase().replace(/ /g, '-');
+  const warehouseUrl = `/warehouse/${warehouseId}`;
+
+  const navLinks = [
+    { href: warehouseUrl, label: t('warehouse.headerTitle')},
+    { href: `${warehouseUrl}/statistics`, label: t('sidebar.statistics'), role: 'Admin' },
+    { href: `${warehouseUrl}/reports`, label: t('sidebar.reports') },
+    { href: `${warehouseUrl}/history`, label: t('sidebar.history') },
+    { href: `${warehouseUrl}/inventory-count`, label: t('sidebar.inventoryCount'), role: 'Admin' },
+    { href: `${warehouseUrl}/delivery-note`, label: t('sidebar.addDeliveryNote') },
+    { href: `${warehouseUrl}/purchase-order`, label: t('sidebar.addPurchaseOrder') },
+    { href: `${warehouseUrl}/search-delivery-notes`, label: t('sidebar.searchDeliveryNote'), role: 'Admin' },
+    { href: `${warehouseUrl}/search-purchase-orders`, label: t('sidebar.searchPurchaseOrder'), role: 'Admin' },
+  ];
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
@@ -24,18 +39,37 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="sm:max-w-xs">
-              <nav className="grid gap-4 text-lg font-medium pt-6">
+              <div className="p-4 border-b">
                  <Link href={warehouseUrl} className="font-bold text-lg">
                     {storeName}
                 </Link>
-                
-                {/* The nav links have been moved to inventory-client.tsx */}
+              </div>
+              <nav className="grid gap-2 p-4">
+                 {navLinks.map((link) => (
+                    (link.role && link.role !== user.role) ? null : (
+                    <Link
+                        key={link.href}
+                        href={link.href}
+                        passHref
+                    >
+                        <Button
+                            variant={pathname === link.href ? 'secondary' : 'ghost'}
+                            className="w-full justify-start"
+                        >
+                            {link.label}
+                        </Button>
+                    </Link>
+                    )
+                ))}
 
                 {user.role === 'Admin' && (
-                    <Link href="/" className="flex items-center gap-2 px-2.5 text-muted-foreground hover:text-foreground">
-                        <ArrowLeft className="h-4 w-4" />
-                        {t('warehouse.backToAdmin')}
-                    </Link>
+                    <>
+                      <div className="my-2 border-t -mx-4" />
+                      <Link href="/" className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground">
+                          <ArrowLeft className="h-4 w-4" />
+                          {t('warehouse.backToAdmin')}
+                      </Link>
+                    </>
                 )}
               </nav>
             </SheetContent>

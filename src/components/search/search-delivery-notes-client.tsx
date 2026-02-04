@@ -20,6 +20,28 @@ import { Badge } from '../ui/badge';
 import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
 import { CancellationNotePreview } from './cancellation-note-preview';
+import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import { Skeleton } from '../ui/skeleton';
+
+
+function SearchDNotesSkeleton() {
+    return (
+        <Card>
+            <CardHeader>
+                <Skeleton className="h-8 w-1/2" />
+                <Skeleton className="h-4 w-3/4 mt-2" />
+            </CardHeader>
+            <CardContent>
+                <div className="flex flex-col sm:flex-row gap-4 mb-4">
+                    <Skeleton className="h-10 flex-grow" />
+                    <Skeleton className="h-10 w-full sm:w-[240px]" />
+                </div>
+                <Skeleton className="h-[60vh] w-full" />
+            </CardContent>
+        </Card>
+    )
+}
 
 function CancellationDialog({ note, warehouseId, onOpenChange, onCancelSuccess }: { note: DeliveryNote; warehouseId: string; onOpenChange: (open: boolean) => void; onCancelSuccess: (note: CancellationNote) => void; }) {
     const { t } = useLanguage();
@@ -132,22 +154,44 @@ function CancellationDialog({ note, warehouseId, onOpenChange, onCancelSuccess }
 }
 
 interface SearchDeliveryNotesClientProps {
-  initialNotes: DeliveryNote[];
-  beneficiaries: Beneficiary[];
   warehouseId: string;
 }
 
-export function SearchDeliveryNotesClient({ initialNotes, beneficiaries, warehouseId }: SearchDeliveryNotesClientProps) {
+export function SearchDeliveryNotesClient({ warehouseId }: SearchDeliveryNotesClientProps) {
   const { t } = useLanguage();
   const router = useRouter();
+  const { toast } = useToast();
+  const firestore = useFirestore();
+  const { user, isUserLoading } = useUser();
+
   const [searchTerm, setSearchTerm] = useState('');
   const [beneficiaryFilter, setBeneficiaryFilter] = useState('all');
   const [selectedNote, setSelectedNote] = useState<DeliveryNote | null>(null);
-
   const [noteToCancel, setNoteToCancel] = useState<DeliveryNote | null>(null);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [cancellationNotePreview, setCancellationNotePreview] = useState<CancellationNote | null>(null);
 
+  const notesQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'deliveryNotes'), where('warehouseId', '==', warehouseId));
+  }, [firestore, user, warehouseId]);
+
+  const beneficiariesQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return collection(firestore, 'beneficiaries');
+  }, [firestore, user]);
+
+  const { data: notesData, isLoading: notesLoading, error: notesError } = useCollection<DeliveryNote>(notesQuery);
+  const { data: beneficiariesData, isLoading: beneficiariesLoading, error: beneficiariesError } = useCollection<Beneficiary>(beneficiariesQuery);
+
+  const isLoading = isUserLoading || notesLoading || beneficiariesLoading;
+  const initialNotes = notesData || [];
+  const beneficiaries = beneficiariesData || [];
+  
+  useEffect(() => {
+    if (notesError) toast({ variant: 'destructive', title: 'Error', description: `Failed to load delivery notes: ${notesError.message}` });
+    if (beneficiariesError) toast({ variant: 'destructive', title: 'Error', description: `Failed to load beneficiaries: ${beneficiariesError.message}` });
+  }, [notesError, beneficiariesError, toast]);
 
   const filteredNotes = useMemo(() => {
     return initialNotes
@@ -177,6 +221,10 @@ export function SearchDeliveryNotesClient({ initialNotes, beneficiaries, warehou
     cancelled: { text: t('search.statusCancelled'), variant: 'outline', className: '' },
     'partially-cancelled': { text: t('search.statusPartiallyCancelled'), variant: 'destructive', className: 'bg-yellow-500/20 text-yellow-700 border-yellow-500/30' }
   };
+  
+  if (isLoading) {
+    return <SearchDNotesSkeleton />;
+  }
 
   return (
     <>

@@ -1,5 +1,4 @@
 
-import { getDeliveryNotes, getBeneficiaries, getStoreByName } from "@/lib/data";
 import { notFound, redirect } from "next/navigation";
 import { SearchDeliveryNotesClient } from "@/components/search/search-delivery-notes-client";
 import { getSession } from "@/lib/auth";
@@ -16,22 +15,8 @@ export default async function SearchDeliveryNotesPage({ params }: { params: { wa
       redirect(warehouseUrl);
   }
 
-  const store = await getStoreByName(params.warehouseId);
-  if (!store) {
-    notFound();
-  }
-
-  const allDeliveryNotes = await getDeliveryNotes();
-  const beneficiaries = await getBeneficiaries();
-  
-  // Filter notes for the current warehouse
-  const warehouseDeliveryNotes = allDeliveryNotes.filter(note => note.warehouseId === params.warehouseId);
-
+  // Data fetching is now handled on the client.
   return (
-    <SearchDeliveryNotesClient 
-      initialNotes={warehouseDeliveryNotes}
-      beneficiaries={beneficiaries}
-      warehouseId={params.warehouseId}
-    />
+    <SearchDeliveryNotesClient warehouseId={params.warehouseId} />
   );
 }

@@ -57,7 +57,8 @@
     "totalStockValue": "Valeur totale du stock",
     "usernameTaken": "Cette adresse e-mail est déjà utilisée.",
     "passwordChangeDisabled": "La modification des mots de passe des utilisateurs est une fonction de serveur réservée à l'administrateur, qui est actuellement indisponible en raison de problèmes de configuration du serveur.",
-    "userCreatedVerify": "Utilisateur créé. Il devra vérifier son e-mail avant de pouvoir se connecter."
+    "userCreatedVerify": "Utilisateur créé. Il devra vérifier son e-mail avant de pouvoir se connecter.",
+    "userCreatedSuccess": "Utilisateur créé. Il peut maintenant se connecter."
   },
   "warehouse": {
     "headerTitle": "Entrepôt",

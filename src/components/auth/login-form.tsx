@@ -101,8 +101,12 @@ export function LoginForm() {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       const firebaseUser = userCredential.user;
       
-      // 1a. Check if email is verified
-      if (!firebaseUser.emailVerified) {
+      const metadataDocRef = doc(firestore, 'metadata', 'user_setup');
+      const metadataDoc = await getDoc(metadataDocRef);
+      const adminAlreadyExists = metadataDoc.exists() && metadataDoc.data().adminExists;
+
+      // 1a. Check if email is verified (ONLY for first admin)
+      if (!firebaseUser.emailVerified && !adminAlreadyExists) {
         await sendEmailVerification(firebaseUser);
         setError(t('login.emailNotVerifiedResent'));
         setLoading(false);
@@ -110,10 +114,7 @@ export function LoginForm() {
       }
 
       // 1b. --- Seeding logic for first VERIFIED admin login ---
-      const metadataDocRef = doc(firestore, 'metadata', 'user_setup');
-      const metadataDoc = await getDoc(metadataDocRef);
-
-      if (metadataDoc.exists() && metadataDoc.data().adminExists && !metadataDoc.data().seedDataImported) {
+      if (adminAlreadyExists && !metadataDoc.data().seedDataImported) {
           const userDocSnapForRole = await getDoc(doc(firestore, 'users', firebaseUser.uid));
           if (userDocSnapForRole.exists() && userDocSnapForRole.data().role === 'Admin') {
             await seedInitialData(firestore);

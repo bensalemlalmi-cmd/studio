@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -18,23 +18,59 @@ import { PurchaseOrderPreview } from '../purchase-order/purchase-order-preview';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { receivePurchaseOrderAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
+import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import { Skeleton } from '../ui/skeleton';
 
+function SearchPurchaseOrdersSkeleton() {
+    return (
+        <Card>
+            <CardHeader>
+                <Skeleton className="h-8 w-1/2" />
+                <Skeleton className="h-4 w-3/4 mt-2" />
+            </CardHeader>
+            <CardContent>
+                <div className="flex flex-col sm:flex-row gap-4 mb-4">
+                    <Skeleton className="h-10 flex-grow" />
+                    <Skeleton className="h-10 w-full sm:w-[180px]" />
+                </div>
+                <Skeleton className="h-[60vh] w-full" />
+            </CardContent>
+        </Card>
+    );
+}
 
 interface SearchPurchaseOrdersClientProps {
-  initialOrders: PurchaseOrder[];
   warehouseId: string;
 }
 
-export function SearchPurchaseOrdersClient({ initialOrders, warehouseId }: SearchPurchaseOrdersClientProps) {
+export function SearchPurchaseOrdersClient({ warehouseId }: SearchPurchaseOrdersClientProps) {
   const { t } = useLanguage();
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'completed'>('all');
   const [selectedOrder, setSelectedOrder] = useState<PurchaseOrder | null>(null);
   const { toast } = useToast();
+  
+  const firestore = useFirestore();
+  const { user, isUserLoading } = useUser();
+  
+  const ordersQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'purchaseOrders'), where('warehouseId', '==', warehouseId));
+  }, [firestore, user, warehouseId]);
+
+  const { data: initialOrders, isLoading: ordersLoading, error: ordersError } = useCollection<PurchaseOrder>(ordersQuery);
+  const isLoading = isUserLoading || ordersLoading;
+
+  useEffect(() => {
+    if (ordersError) {
+        toast({ variant: 'destructive', title: 'Error', description: `Failed to load purchase orders: ${ordersError.message}` });
+    }
+  }, [ordersError, toast]);
 
   const filteredOrders = useMemo(() => {
-    return initialOrders
+    return (initialOrders || [])
       .filter(order => {
         if (statusFilter !== 'all' && order.status !== statusFilter) {
           return false;
@@ -59,10 +95,15 @@ export function SearchPurchaseOrdersClient({ initialOrders, warehouseId }: Searc
     const result = await receivePurchaseOrderAction(orderId, warehouseId);
     if (result.success) {
         toast({ title: t('adminDashboard.success'), description: result.message });
+        // The real-time listener from useCollection will automatically update the UI.
     } else {
         toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
     }
   };
+
+  if (isLoading) {
+      return <SearchPurchaseOrdersSkeleton />;
+  }
 
   return (
     <Dialog onOpenChange={(isOpen) => !isOpen && setSelectedOrder(null)}>

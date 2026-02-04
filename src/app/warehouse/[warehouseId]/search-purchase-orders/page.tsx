@@ -1,6 +1,5 @@
 
-import { getPurchaseOrders, getStoreByName } from "@/lib/data";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { SearchPurchaseOrdersClient } from "@/components/search/search-purchase-orders-client";
 import { getSession } from "@/lib/auth";
 
@@ -16,19 +15,9 @@ export default async function SearchPurchaseOrdersPage({ params }: { params: { w
       redirect(warehouseUrl);
   }
 
-  const store = await getStoreByName(params.warehouseId);
-  if (!store) {
-    notFound();
-  }
-
-  const allPurchaseOrders = await getPurchaseOrders();
-  
-  // Filter orders for the current warehouse
-  const warehousePurchaseOrders = allPurchaseOrders.filter(order => order.warehouseId === params.warehouseId);
-
+  // Data fetching is now handled on the client-side.
   return (
     <SearchPurchaseOrdersClient 
-      initialOrders={warehousePurchaseOrders}
       warehouseId={params.warehouseId}
     />
   );

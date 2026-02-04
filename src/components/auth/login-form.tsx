@@ -15,9 +15,6 @@ import { useLanguage } from '@/context/language-provider';
 import { createSessionAction } from '@/app/actions';
 import type { User } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { AUTH_DOMAIN } from '@/lib/config';
-
-// This is the fixed domain that will be appended to usernames.
 
 async function seedInitialData(firestore: Firestore) {
   const batch = writeBatch(firestore);
@@ -70,7 +67,7 @@ async function seedInitialData(firestore: Firestore) {
 }
 
 
-export function LoginForm() {
+export function LoginForm({ authDomain }: { authDomain: string }) {
   const { t } = useLanguage();
   const { toast } = useToast();
   const auth = useAuth();
@@ -105,7 +102,7 @@ export function LoginForm() {
         return;
     }
 
-    const email = `${username.trim()}${AUTH_DOMAIN}`;
+    const email = `${username.trim()}${authDomain}`;
 
     try {
       // 1. Try to sign in

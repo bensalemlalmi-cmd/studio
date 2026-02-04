@@ -1,13 +1,44 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import { LoginForm } from '@/components/auth/login-form';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Building } from 'lucide-react';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
+import { Building, Cog, Save, X } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
 import { LanguageSwitcher } from '@/components/language-switcher';
+import { AUTH_DOMAIN } from '@/lib/config';
+import { useToast } from '@/hooks/use-toast';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 export default function LoginPage() {
   const { t } = useLanguage();
+  const { toast } = useToast();
+  
+  const [authDomain, setAuthDomain] = useState(AUTH_DOMAIN);
+  const [isEditingDomain, setIsEditingDomain] = useState(false);
+  const [domainInput, setDomainInput] = useState(authDomain);
+  
+  useEffect(() => {
+    const storedDomain = localStorage.getItem('auth_domain');
+    if (storedDomain) {
+      setAuthDomain(storedDomain);
+      setDomainInput(storedDomain);
+    }
+  }, []);
+
+  const handleDomainSave = () => {
+    if (!domainInput.startsWith('@')) {
+      toast({ variant: 'destructive', title: 'Invalid Domain', description: 'Domain must start with @' });
+      return;
+    }
+    setAuthDomain(domainInput);
+    localStorage.setItem('auth_domain', domainInput);
+    setIsEditingDomain(false);
+    toast({ title: t('adminDashboard.success'), description: `${t('login.domainUpdated')} ${domainInput}` });
+  };
+  
   return (
     <div className="relative flex min-h-screen items-center justify-center bg-muted/40 p-4">
         <div className="absolute top-4 right-4">
@@ -24,8 +55,36 @@ export default function LoginPage() {
           <CardDescription>{t('login.description')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <LoginForm />
+          <LoginForm authDomain={authDomain} />
         </CardContent>
+        <CardFooter className="flex-col items-stretch text-center text-sm pt-4 border-t">
+          {isEditingDomain ? (
+            <div className="space-y-2 text-left">
+                <Label htmlFor="domain-input">{t('login.domainSettings')}</Label>
+                <div className="flex items-center gap-2">
+                    <Input 
+                        id="domain-input"
+                        value={domainInput}
+                        onChange={(e) => setDomainInput(e.target.value)}
+                        placeholder="@company.com"
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleDomainSave();
+                            }
+                        }}
+                    />
+                    <Button size="icon" onClick={handleDomainSave} aria-label="Save domain"><Save className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => { setIsEditingDomain(false); setDomainInput(authDomain); }} aria-label="Cancel domain edit"><X className="h-4 w-4"/></Button>
+                </div>
+            </div>
+          ) : (
+            <Button variant="link" className="text-xs text-muted-foreground h-auto p-1" onClick={() => setIsEditingDomain(true)}>
+                <Cog className="mr-2 h-3 w-3" />
+                <span>{authDomain}</span>
+            </Button>
+          )}
+        </CardFooter>
       </Card>
     </div>
   );

@@ -10,7 +10,9 @@
     "signingInButton": "Connexion...",
     "loginFailedTitle": "Échec de la connexion",
     "invalidCredentials": "Nom d'utilisateur ou mot de passe invalide",
-    "weakPassword": "Le mot de passe doit contenir au moins 6 caractères."
+    "weakPassword": "Le mot de passe doit contenir au moins 6 caractères.",
+    "domainSettings": "Configuration du domaine de l'entreprise",
+    "domainUpdated": "Domaine mis à jour avec succès :"
   },
   "adminDashboard": {
     "title": "Tableau de bord administrateur",

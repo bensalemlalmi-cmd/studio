@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -47,6 +47,14 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
     const [isLoading, setIsLoading] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
 
+    const [authDomain, setAuthDomain] = useState(AUTH_DOMAIN);
+    useEffect(() => {
+        const storedDomain = localStorage.getItem('auth_domain');
+        if (storedDomain) {
+            setAuthDomain(storedDomain);
+        }
+    }, []);
+
     const form = useForm<AddUserFormValues>({
         resolver: zodResolver(addUserFormSchema),
         defaultValues: {
@@ -68,7 +76,7 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
         setIsLoading(true);
         setFormError(null);
 
-        const email = `${values.username.trim()}${AUTH_DOMAIN}`;
+        const email = `${values.username.trim()}${authDomain}`;
         
         // Use a temporary app instance to create user without signing out the admin
         const tempAppName = `temp-user-creation-${Date.now()}`;

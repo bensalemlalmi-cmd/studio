@@ -10,7 +10,9 @@
     "signingInButton": "جارٍ تسجيل الدخول...",
     "loginFailedTitle": "فشل تسجيل الدخول",
     "invalidCredentials": "اسم المستخدم أو كلمة المرور غير صالحة",
-    "weakPassword": "يجب أن تتكون كلمة المرور من 6 أحرف على الأقل."
+    "weakPassword": "يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.",
+    "domainSettings": "تكوين نطاق الشركة",
+    "domainUpdated": "تم تحديث النطاق بنجاح:"
   },
   "adminDashboard": {
     "title": "لوحة تحكم المسؤول",

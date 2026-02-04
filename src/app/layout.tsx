@@ -27,9 +27,9 @@ async function DashboardLayout({ children }: { children: React.ReactNode }) {
     const warehouseName = capitalize(warehouseId);
 
     return (
-        <div className="flex flex-col min-h-screen w-full">
+        <div className="flex flex-col h-screen w-full">
             <DashboardHeader user={sessionUser} storeName={warehouseName} warehouseId={warehouseId} />
-            <main className="flex-1 overflow-auto bg-muted/40 p-4 md:p-6">{children}</main>
+            <main className="flex-1 overflow-y-auto bg-muted/40 p-4 md:p-6">{children}</main>
         </div>
     );
 }

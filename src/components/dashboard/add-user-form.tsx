@@ -127,7 +127,7 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
                         <FormLabel>{t('adminDashboard.role')}</FormLabel>
                         <Select onValueChange={field.onChange} value={field.value}>
                             <FormControl>
-                                <SelectTrigger id="role"><SelectValue placeholder={t('adminDashboard.selectRole')} /></SelectValue>
+                                <SelectTrigger id="role"><SelectValue placeholder={t('adminDashboard.selectRole')} /></SelectTrigger>
                             </FormControl>
                             <SelectContent>
                                 <SelectItem value="Admin">{t('adminDashboard.admin')}</SelectItem>

@@ -221,6 +221,7 @@
     "total": "Total (DA)",
     "grandTotal": "Total Général",
     "addedItems": "Articles sur le Bon de Commande",
+    "addedItemsDesc": "Gérez les articles de votre bon de commande ci-dessous.",
     "emptyNote": "Aucun article n'a encore été ajouté.",
     "designation": "Désignation des matériels",
     "reference": "Référence",

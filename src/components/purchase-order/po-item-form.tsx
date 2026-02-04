@@ -77,7 +77,7 @@ export function POItemForm({ item, units, onSave, children }: POItemFormProps) {
 
   const onSubmit = (values: ItemFormValues) => {
     const newItem: PurchaseOrderItem = {
-        id: item?.id || Date.now(),
+        id: item?.id || String(Date.now()),
         ...values,
         reference: values.reference || '',
     };

@@ -49,21 +49,27 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
     const selectedRole = form.watch('role');
 
     useEffect(() => {
-        if (state?.success) {
+        if (!state) return;
+
+        if (state.success) {
             toast({ title: t('adminDashboard.success'), description: state.message });
+            form.reset();
             onFinished();
-        } else if (state?.message && !state.errors) {
+        } else if (state.errors) {
+            Object.entries(state.errors).forEach(([field, messages]) => {
+                form.setError(field as keyof AddUserFormValues, {
+                    type: 'server',
+                    message: (messages as string[])[0]
+                });
+            });
+        } else if (state.message) {
             toast({ variant: 'destructive', title: t('adminDashboard.error'), description: state.message });
         }
-    }, [state, toast, t, onFinished]);
+    }, [state, toast, t, onFinished, form]);
     
     return (
         <Form {...form}>
-            <form
-                action={formAction}
-                onSubmit={form.handleSubmit(() => {})}
-                className="space-y-4"
-            >
+            <form action={formAction} className="space-y-4">
                 <FormField
                     control={form.control}
                     name="username"

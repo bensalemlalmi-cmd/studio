@@ -435,5 +435,21 @@
     "editTitle": "إعادة تسمية الفئة",
     "editDescription": "أدخل الاسم الجديد للفئة",
     "newName": "Nouveau nom de la catégorie"
+  },
+  "phoneCapture": {
+    "title": "استخدام كاميرا الهاتف",
+    "description": "امسح رمز الاستجابة السريعة هذا بهاتفك لالتقاط صورة وإرسالها هنا.",
+    "waiting": "في انتظار الصورة...",
+    "usePhoneButton": "استخدام كاميرا الهاتف",
+    "imageReceivedTitle": "تم استلام الصورة!",
+    "captureTitle": "التقاط صورة للمنتج",
+    "selectButton": "التقاط أو اختيار صورة",
+    "retakeButton": "إعادة التقاط الصورة",
+    "sendButton": "إرسال الصورة",
+    "sendingButton": "جارٍ الإرسال...",
+    "uploadSuccessTitle": "تم إرسال الصورة!",
+    "uploadSuccessDesc": "يمكنك الآن إغلاق هذه النافذة.",
+    "loginRequiredTitle": "تسجيل الدخول مطلوب",
+    "loginRequiredDesc": "يرجى تسجيل الدخول إلى حسابك على هاتفك للمتابعة. افتح التطبيق بشكل طبيعي، قم بتسجيل الدخول، ثم حاول مسح رمز الاستجابة السريعة مرة أخرى."
   }
 }

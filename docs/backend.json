@@ -295,6 +295,36 @@
           "description": "Flag to indicate if the initial seed data has been imported."
         }
       }
+    },
+    "ImageCaptureSession": {
+      "title": "Image Capture Session",
+      "type": "object",
+      "description": "Temporary session for capturing an image from a secondary device.",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "completed",
+            "error"
+          ]
+        },
+        "imageDataUri": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "status",
+        "createdAt"
+      ]
     }
   },
   "auth": {
@@ -355,6 +385,10 @@
     "/metadata/{docId}": {
       "schema": { "$ref": "#/entities/AppMetadata" },
       "description": "Stores application metadata, e.g., 'user_setup'."
+    },
+    "/image-capture-sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ImageCaptureSession" },
+      "description": "Stores temporary image capture sessions."
     }
   }
 }

@@ -435,5 +435,21 @@
     "editTitle": "Renommer la catégorie",
     "editDescription": "Entrez le nouveau nom pour la catégorie",
     "newName": "Nouveau nom de la catégorie"
+  },
+  "phoneCapture": {
+    "title": "Utiliser l'appareil photo du téléphone",
+    "description": "Scannez ce code QR avec votre téléphone pour prendre une photo et l'envoyer ici.",
+    "waiting": "En attente de l'image...",
+    "usePhoneButton": "Utiliser la caméra du téléphone",
+    "imageReceivedTitle": "Image reçue !",
+    "captureTitle": "Capturer une image pour l'article",
+    "selectButton": "Prendre ou choisir une photo",
+    "retakeButton": "Reprendre la photo",
+    "sendButton": "Envoyer l'image",
+    "sendingButton": "Envoi en cours...",
+    "uploadSuccessTitle": "Image envoyée !",
+    "uploadSuccessDesc": "Vous pouvez maintenant fermer cette fenêtre.",
+    "loginRequiredTitle": "Connexion requise",
+    "loginRequiredDesc": "Veuillez vous connecter à votre compte sur votre téléphone pour continuer. Ouvrez l'application normalement, connectez-vous, puis réessayez de scanner le code QR."
   }
 }

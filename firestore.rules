@@ -254,5 +254,15 @@ service cloud.firestore {
         allow delete: if isAdmin();
     }
 
+    /**
+     * @description Temporary sessions for cross-device image capture.
+     * Users can create a session for themselves.
+     * They can read and update their own sessions.
+     */
+    match /image-capture-sessions/{sessionId} {
+      allow create: if request.auth.uid == request.resource.data.userId;
+      allow read, update, delete: if request.auth.uid == resource.data.userId;
+    }
+
   }
 }

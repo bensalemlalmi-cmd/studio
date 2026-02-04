@@ -12,7 +12,7 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { InventoryItem, Unit } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { Sparkles, Camera, CheckCircle, Printer, Cog, Plus } from 'lucide-react';
+import { Sparkles, Camera, CheckCircle, Printer, Cog, Plus, Smartphone } from 'lucide-react';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useLanguage } from '@/context/language-provider';
 import {
@@ -31,9 +31,10 @@ import { PrintableBarcodeDialog } from './printable-barcode';
 import { UnitManagementDialog } from './unit-management-dialog';
 import { Label } from '../ui/label';
 import { CategoryManagementDialog } from './category-management-dialog';
-import { useFirestore, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
+import { useFirestore, useUser, addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { collection, doc, addDoc } from 'firebase/firestore';
 import { generateImageAction } from '@/app/actions';
+import { PhoneCaptureDialog } from './phone-capture-dialog';
 
 
 const createItemSchema = (oldQty: number = 0) => z.object({
@@ -158,11 +159,13 @@ const generateNextRef = (category: string, allItems: InventoryItem[]): string =>
 export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userRole, units, allItems }: ItemFormProps) {
   const { t } = useLanguage();
   const firestore = useFirestore();
+  const { user } = useUser();
   const [activeItem, setActiveItem] = useState<InventoryItem | null>(item || null);
   const [isStockAdditionMode, setIsStockAdditionMode] = useState(!!item);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const [justAddedItem, setJustAddedItem] = useState<InventoryItem | null>(null);
+  const [captureSessionId, setCaptureSessionId] = useState<string | null>(null);
 
   const existingCategories = useMemo(() => Array.from(new Set(allItems.map(i => i.category))).sort(), [allItems]);
   const [localCategories, setLocalCategories] = useState<string[]>(existingCategories);
@@ -327,6 +330,32 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
     }
   }
 
+  const handleInitiatePhoneCapture = async () => {
+    if (!firestore || !user) {
+        toast({ variant: 'destructive', title: t('error'), description: 'User or database not available.' });
+        return;
+    }
+    const sessionsCollection = collection(firestore, 'image-capture-sessions');
+    try {
+        const newSessionRef = await addDoc(sessionsCollection, {
+            userId: user.uid,
+            status: 'pending',
+            createdAt: new Date().toISOString(),
+        });
+        setCaptureSessionId(newSessionRef.id);
+    } catch(e) {
+        console.error("Failed to create capture session:", e);
+        toast({ variant: 'destructive', title: t('error'), description: 'Could not start phone capture session.' });
+    }
+  }
+
+  const handlePhoneCaptureComplete = (imageDataUri: string) => {
+    setImagePreview(imageDataUri);
+    form.setValue('image_path', imageDataUri, { shouldValidate: true });
+    form.setValue('image_hint', 'phone capture');
+    toast({ title: t('phoneCapture.imageReceivedTitle') });
+  }
+
   const onSubmit = (values: ItemFormValues) => {
     const dataToSend: { [key: string]: any } = { ...values, warehouse: warehouseName };
 
@@ -439,6 +468,19 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
   
   return (
     <Form {...form}>
+      <PhoneCaptureDialog
+        sessionId={captureSessionId}
+        onOpenChange={(open) => {
+            if (!open) {
+                if (captureSessionId && firestore) {
+                    const sessionRef = doc(firestore, 'image-capture-sessions', captureSessionId);
+                    deleteDocumentNonBlocking(sessionRef);
+                }
+                setCaptureSessionId(null);
+            }
+        }}
+        onSessionComplete={handlePhoneCaptureComplete}
+      />
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <ScrollArea className="h-[60vh] p-1">
           <div className="space-y-4 p-4">
@@ -457,6 +499,10 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                         <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isGeneratingImage}>
                             <Camera className="mr-2 h-4 w-4" />
                             {t('itemForm.uploadImage')}
+                        </Button>
+                        <Button type="button" variant="outline" onClick={handleInitiatePhoneCapture}>
+                            <Smartphone className="mr-2 h-4 w-4" />
+                            {t('phoneCapture.usePhoneButton')}
                         </Button>
                          <Button type="button" variant="outline" onClick={handleGenerateImage} disabled={isGeneratingImage || !form.getValues('item_name') || !form.getValues('category')}>
                             <Sparkles className={`mr-2 h-4 w-4 ${isGeneratingImage ? 'animate-spin' : ''}`} />

@@ -1,45 +1,54 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import type { User } from '@/lib/types';
 import { logoutAction } from '@/app/actions';
 import { LogOut } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
-import { Skeleton } from '@/components/ui/skeleton';
 
 export function UserNav({ user }: { user: User }) {
   const { t } = useLanguage();
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
-
   const username = user?.email || '';
   const initials = username.substring(0, 2).toUpperCase();
 
-  if (!isClient) {
-    return <Skeleton className="h-10 w-28 rounded-md" />;
-  }
-
   return (
-    <div className="flex items-center gap-4">
-        <div className="text-right">
-            <p className="text-sm font-medium leading-none">{username}</p>
-            <p className="text-xs leading-none text-muted-foreground">{user?.role}</p>
-        </div>
-        <Avatar>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" className="relative h-10 w-10 rounded-full">
+          <Avatar className="h-10 w-10">
             <AvatarImage src={`https://avatar.vercel.sh/${username}@inventory.system.png`} alt={`@${username}`} />
             <AvatarFallback>{initials}</AvatarFallback>
-        </Avatar>
+          </Avatar>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-56" align="end" forceMount>
+        <DropdownMenuLabel className="font-normal">
+          <div className="flex flex-col space-y-1">
+            <p className="text-sm font-medium leading-none">{username}</p>
+            <p className="text-xs leading-none text-muted-foreground">
+              {user?.role}
+            </p>
+          </div>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
         <form action={logoutAction}>
-            <Button type="submit" variant="outline" size="sm">
-                <LogOut className="mr-2 h-4 w-4" />
-                {t('userNav.logout')}
-            </Button>
+            <DropdownMenuItem asChild>
+                <button type="submit" className="w-full flex items-center cursor-pointer">
+                     <LogOut className="mr-2 h-4 w-4" />
+                    <span>{t('userNav.logout')}</span>
+                </button>
+            </DropdownMenuItem>
         </form>
-    </div>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

@@ -22,8 +22,6 @@ import {
 } from '@/components/ui/tooltip';
 import { useLanguage } from '@/context/language-provider';
 import { cn } from '@/lib/utils';
-import { UserNav } from '@/components/dashboard/user-nav';
-import { LanguageSwitcher } from '@/components/language-switcher';
 
 export function WarehouseNav({ user, warehouseId }: { user: Omit<User, 'password'>, warehouseId: string }) {
   const { t } = useLanguage();
@@ -43,43 +41,34 @@ export function WarehouseNav({ user, warehouseId }: { user: Omit<User, 'password
   ];
 
   return (
-    <div className="flex w-full items-center justify-between p-2 bg-card border rounded-lg shadow-sm">
-      <div className="flex-1" /> {/* Spacer */}
-      
-      <div className="flex flex-1 items-center justify-center">
-        <TooltipProvider>
-          <div className="flex items-center justify-center gap-1 rounded-full bg-muted/40 p-1">
-            {navLinks.map(link => (
-              (!link.role || link.role === user.role) && (
-                <Tooltip key={link.href}>
-                  <TooltipTrigger asChild>
-                    <Link href={link.href} passHref>
-                      <Button
-                        variant={pathname === link.href ? 'secondary' : 'ghost'}
-                        size="icon"
-                        className={cn("h-10 w-10 rounded-full", {
-                          'bg-primary text-primary-foreground hover:bg-primary/90': pathname === link.href
-                        })}
-                      >
-                        {link.icon}
-                        <span className="sr-only">{link.label}</span>
-                      </Button>
-                    </Link>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">
-                    <p>{link.label}</p>
-                  </TooltipContent>
-                </Tooltip>
-              )
-            ))}
-          </div>
-        </TooltipProvider>
-      </div>
-
-       <div className="flex flex-1 items-center justify-end gap-2">
-        <LanguageSwitcher />
-        <UserNav user={user} />
-      </div>
+    <div className="flex w-full items-center justify-center p-2 bg-card border rounded-lg shadow-sm">
+      <TooltipProvider>
+        <div className="flex items-center justify-center gap-1 rounded-full bg-muted/40 p-1">
+          {navLinks.map(link => (
+            (!link.role || link.role === user.role) && (
+              <Tooltip key={link.href}>
+                <TooltipTrigger asChild>
+                  <Link href={link.href} passHref>
+                    <Button
+                      variant={pathname === link.href ? 'secondary' : 'ghost'}
+                      size="icon"
+                      className={cn("h-10 w-10 rounded-full", {
+                        'bg-primary text-primary-foreground hover:bg-primary/90': pathname === link.href
+                      })}
+                    >
+                      {link.icon}
+                      <span className="sr-only">{link.label}</span>
+                    </Button>
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  <p>{link.label}</p>
+                </TooltipContent>
+              </Tooltip>
+            )
+          ))}
+        </div>
+      </TooltipProvider>
     </div>
   );
 }

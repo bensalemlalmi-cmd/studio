@@ -5,7 +5,7 @@ import { createSession, deleteSession, getSession } from '@/lib/auth';
 import { z } from 'zod';
 import type { DeliveryNoteItem, PurchaseOrderItem, Report, InventoryItem, User, DeliveryNote, PurchaseOrder, CancellationNote, InventoryCountReport, CountedItemForReport, Store, ConsumptionReportItem } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
-import { adminDb } from '@/lib/firebase-admin';
+import { adminDb, adminAuth } from '@/lib/firebase-admin';
 import admin from 'firebase-admin';
 import { getDeliveryNotes } from '@/lib/data';
 
@@ -27,6 +27,70 @@ export async function generateDescriptionAction(itemName: string, category: stri
     // This will be re-implemented after the Firebase migration.
     return { error: 'AI features are temporarily disabled during migration.' };
 }
+
+export async function addUserAction(prevState: any, formData: FormData): Promise<{ success?: boolean; message?: string; errors?: any }> {
+    const schema = z.object({
+        username: z.string().min(1, 'Username is required.'),
+        password: z.string().min(6, 'Password must be at least 6 characters.'),
+        role: z.string().min(1, 'Role is required'),
+        warehouse: z.string().optional(),
+    }).refine(data => {
+        if (data.role === 'Employé' && !data.warehouse) {
+            return false;
+        }
+        return true;
+    }, {
+        message: "Warehouse is required for role 'Employé'",
+        path: ['warehouse'],
+    });
+
+    const validatedFields = schema.safeParse(Object.fromEntries(formData.entries()));
+
+    if (!validatedFields.success) {
+        return {
+            errors: validatedFields.error.flatten().fieldErrors,
+            message: 'Invalid form data.',
+        };
+    }
+
+    const { username, password, role, warehouse } = validatedFields.data;
+    const email = `${username.trim()}@inventory.system`;
+
+    try {
+        // Check if user already exists in Auth
+        try {
+            await adminAuth.getUserByEmail(email);
+            return { message: 'User with this username already exists.' };
+        } catch (error: any) {
+            if (error.code !== 'auth/user-not-found') {
+                throw error; // Re-throw unexpected errors
+            }
+            // If user not found, proceed to create
+        }
+
+        // Create user in Firebase Auth
+        const userRecord = await adminAuth.createUser({
+            email: email,
+            password: password,
+            displayName: username.trim(),
+        });
+
+        // Create user document in Firestore
+        await adminDb.collection('users').doc(userRecord.uid).set({
+            email: username.trim(),
+            role: role,
+            warehouse: role === 'Employé' ? warehouse : '',
+        });
+        
+        revalidatePath('/'); // Revalidate admin dashboard
+        return { success: true, message: `User "${username.trim()}" created successfully.` };
+
+    } catch (e: any) {
+        console.error('Failed to add user:', e);
+        return { message: e.message || 'Database error: Failed to add user.' };
+    }
+}
+
 
 export async function editCategoryAction(prevState: any, formData: FormData): Promise<{ success?: boolean; message?: string; errors?: any }> {
     const schema = z.object({

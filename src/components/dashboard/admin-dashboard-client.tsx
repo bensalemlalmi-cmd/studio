@@ -19,6 +19,7 @@ import { UserForm } from './user-form';
 import { useFirestore, useUser, addDocumentNonBlocking, deleteDocumentNonBlocking, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
+import { AddUserForm } from './add-user-form';
 
 
 interface AdminDashboardClientProps {
@@ -68,6 +69,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     const { user, isUserLoading } = useUser(); // Get user object
 
     const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
+    const [addUserDialogOpen, setAddUserDialogOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | undefined>(undefined);
     const [addStoreDialogOpen, setAddStoreDialogOpen] = useState(false);
     
@@ -304,7 +306,18 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                         <CardHeader>
                             <CardTitle className="flex items-center justify-between">
                                 {t('adminDashboard.userManagement')}
-                                <Button><PlusCircle className="mr-2 h-4 w-4" />{t('adminDashboard.addNewUser')}</Button>
+                                <Dialog open={addUserDialogOpen} onOpenChange={setAddUserDialogOpen}>
+                                    <DialogTrigger asChild>
+                                        <Button><PlusCircle className="mr-2 h-4 w-4" />{t('adminDashboard.addNewUser')}</Button>
+                                    </DialogTrigger>
+                                    <DialogContent>
+                                        <DialogHeader>
+                                            <DialogTitle>{t('adminDashboard.addNewUser')}</DialogTitle>
+                                            <CardDescription>{t('adminDashboard.userManagementDesc')}</CardDescription>
+                                        </DialogHeader>
+                                        <AddUserForm stores={stores} onFinished={() => setAddUserDialogOpen(false)} />
+                                    </DialogContent>
+                                </Dialog>
                             </CardTitle>
                             <CardDescription>{t('adminDashboard.userManagementDesc')}</CardDescription>
                         </CardHeader>

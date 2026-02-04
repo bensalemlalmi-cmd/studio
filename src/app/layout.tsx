@@ -4,7 +4,6 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { Providers } from '@/components/providers';
 import { getSession } from '@/lib/auth';
-import { DashboardSidebar } from '@/components/dashboard/sidebar';
 import { DashboardHeader } from '@/components/dashboard/header';
 
 export const metadata: Metadata = {
@@ -28,12 +27,9 @@ async function DashboardLayout({ children }: { children: React.ReactNode }) {
     const warehouseName = capitalize(warehouseId);
 
     return (
-        <div className="flex min-h-screen w-full">
-            <DashboardSidebar warehouseName={warehouseName} warehouseId={warehouseId} userRole={sessionUser.role} />
-            <div className="flex flex-1 flex-col min-w-0">
-                <DashboardHeader user={sessionUser} storeName={warehouseName} />
-                <main className="flex-1 overflow-auto bg-muted/40 p-4 md:p-6">{children}</main>
-            </div>
+        <div className="flex flex-col min-h-screen w-full">
+            <DashboardHeader user={sessionUser} storeName={warehouseName} warehouseId={warehouseId} />
+            <main className="flex-1 overflow-auto bg-muted/40 p-4 md:p-6">{children}</main>
         </div>
     );
 }

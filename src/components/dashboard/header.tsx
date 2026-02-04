@@ -1,6 +1,6 @@
 'use client';
 
-import type { User } from '@/lib/types';
+import type { User, Unit, InventoryItem } from '@/lib/types';
 import { UserNav } from '@/components/dashboard/user-nav';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,8 @@ import {
     ShoppingCart,
     FileSearch,
     PanelLeft,
-    ArrowLeft
+    ArrowLeft,
+    PlusCircle
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -28,13 +29,34 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import { ItemFormDialog } from '../inventory/item-form';
+import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
 
 
-export function DashboardHeader({ user, storeName }: { user: Omit<User, 'password'>, storeName:string }) {
+export function DashboardHeader({ user, storeName, warehouseId }: { user: Omit<User, 'password'>, storeName: string, warehouseId: string }) {
   const { t } = useLanguage();
   const pathname = usePathname();
-  const warehouseId = storeName.toLowerCase().replace(/ /g, '-');
   const warehouseUrl = `/warehouse/${warehouseId}`;
+  
+  const firestore = useFirestore();
+  const { user: authUser } = useUser();
+  
+  const unitsQuery = useMemoFirebase(() => {
+    if (!firestore || !authUser) return null;
+    return collection(firestore, 'units');
+  }, [firestore, authUser]);
+  
+  const inventoryQuery = useMemoFirebase(() => {
+    if (!firestore || !authUser) return null;
+    return query(collection(firestore, 'inventoryItems'), where('warehouse', '==', storeName));
+  }, [firestore, storeName, authUser]);
+    
+  const { data: unitsData } = useCollection<Unit>(unitsQuery);
+  const { data: allItemsData } = useCollection<InventoryItem>(inventoryQuery);
+
+  const units = unitsData || [];
+  const allItems = allItemsData || [];
 
   const navLinks = [
     { href: warehouseUrl, label: t('warehouse.headerTitle'), icon: <LayoutGrid className="h-5 w-5" /> },
@@ -100,6 +122,12 @@ export function DashboardHeader({ user, storeName }: { user: Omit<User, 'passwor
             </div>
             <div className="ml-auto flex items-center gap-4">
                 <LanguageSwitcher />
+                <ItemFormDialog warehouseName={storeName} warehouseId={warehouseId} userRole={user.role} units={units} allItems={allItems}>
+                    <Button className="items-center gap-2 hidden sm:flex">
+                        <PlusCircle className="h-4 w-4" />
+                        {t('warehouse.addItem')}
+                    </Button>
+                </ItemFormDialog>
                 <UserNav user={user} />
             </div>
        </div>

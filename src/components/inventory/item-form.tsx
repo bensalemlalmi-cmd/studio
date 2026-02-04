@@ -468,7 +468,6 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                         ref={fileInputRef}
                         className="hidden"
                         accept="image/*"
-                        capture="environment"
                         onChange={handleImageChange}
                     />
                 </div>

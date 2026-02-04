@@ -12,7 +12,9 @@
     "invalidCredentials": "اسم المستخدم أو كلمة المرور غير صالحة",
     "weakPassword": "يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.",
     "domainSettings": "تكوين نطاق الشركة",
-    "domainUpdated": "تم تحديث النطاق بنجاح:"
+    "domainUpdated": "تم تحديث النطاق بنجاح:",
+    "companyDomain": "نطاق الشركة",
+    "domainSetupWarning": "تنبيه: لا يمكن تغيير هذا الإعداد إلا مرة واحدة، قبل إنشاء المسؤول الأول."
   },
   "adminDashboard": {
     "title": "لوحة تحكم المسؤول",

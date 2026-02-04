@@ -12,7 +12,9 @@
     "invalidCredentials": "Nom d'utilisateur ou mot de passe invalide",
     "weakPassword": "Le mot de passe doit contenir au moins 6 caractères.",
     "domainSettings": "Configuration du domaine de l'entreprise",
-    "domainUpdated": "Domaine mis à jour avec succès :"
+    "domainUpdated": "Domaine mis à jour avec succès :",
+    "companyDomain": "Domaine de l'entreprise",
+    "domainSetupWarning": "Attention : Ce paramètre ne peut être modifié qu'une seule fois, avant la création du premier administrateur."
   },
   "adminDashboard": {
     "title": "Tableau de bord administrateur",

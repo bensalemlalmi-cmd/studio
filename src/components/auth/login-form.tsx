@@ -67,14 +67,14 @@ async function seedInitialData(firestore: Firestore) {
 }
 
 
-export function LoginForm({ authDomain }: { authDomain: string }) {
+export function LoginForm() {
   const { t } = useLanguage();
   const { toast } = useToast();
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
 
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -90,13 +90,11 @@ export function LoginForm({ authDomain }: { authDomain: string }) {
       return;
     }
     
-    if (!username.trim() || !password.trim()) {
+    if (!email.trim() || !password.trim()) {
         setError(t('login.invalidCredentials'));
         setLoading(false);
         return;
     }
-
-    const email = `${username.trim()}${authDomain}`;
 
     try {
       // 1. Try to sign in
@@ -156,7 +154,7 @@ export function LoginForm({ authDomain }: { authDomain: string }) {
           await sendEmailVerification(user);
           
           // 2c. Create user document in Firestore and mark admin as existing
-          const newAdminData: Omit<User, 'id'> = { email: username.trim(), role: 'Admin', warehouse: '' };
+          const newAdminData: Omit<User, 'id'> = { email: email.trim(), role: 'Admin', warehouse: '' };
           await setDoc(doc(firestore, 'users', user.uid), newAdminData);
           await setDoc(metadataDocRef, { adminExists: true, seedDataImported: false }, { merge: true });
 
@@ -185,15 +183,16 @@ export function LoginForm({ authDomain }: { authDomain: string }) {
     <div className="space-y-4">
         <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-            <Label htmlFor="username">{t('login.usernameLabel')}</Label>
+            <Label htmlFor="email">{t('login.usernameLabel')}</Label>
             <Input 
-            id="username" 
-            name="username" 
-            type="text"
-            placeholder="admin"
+            id="email" 
+            name="email" 
+            type="email"
+            autoComplete="email"
+            placeholder={t('login.usernamePlaceholder')}
             required 
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             />
         </div>
         <div className="space-y-2">
@@ -201,7 +200,8 @@ export function LoginForm({ authDomain }: { authDomain: string }) {
             <Input 
             id="password" 
             name="password" 
-            type="password" 
+            type="password"
+            autoComplete="current-password"
             placeholder="••••••••" 
             required 
             value={password}

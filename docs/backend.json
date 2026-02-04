@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "User": {
@@ -7,7 +8,7 @@
       "properties": {
         "email": {
           "type": "string",
-          "description": "The email for the user. In the UI, this is treated as a username, and a fixed domain is appended automatically for Firebase Authentication.",
+          "description": "The user's unique email address.",
           "format": "email"
         },
         "role": {

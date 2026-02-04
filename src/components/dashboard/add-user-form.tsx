@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -14,7 +14,6 @@ import { DialogFooter } from '@/components/ui/dialog';
 import { Loader2 } from 'lucide-react';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AUTH_DOMAIN } from '@/lib/config';
 
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, deleteApp } from 'firebase/app';
@@ -23,7 +22,7 @@ import { useFirestore } from '@/firebase';
 import { doc, setDoc } from 'firebase/firestore';
 
 const addUserFormSchema = z.object({
-    username: z.string().min(1, 'Username is required'),
+    email: z.string().email('Invalid email address'),
     password: z.string().min(6, 'Password must be at least 6 characters'),
     role: z.string().min(1, 'Role is required'),
     warehouse: z.string().optional(),
@@ -47,18 +46,10 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
     const [isLoading, setIsLoading] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
 
-    const [authDomain, setAuthDomain] = useState(AUTH_DOMAIN);
-    useEffect(() => {
-        const storedDomain = localStorage.getItem('auth_domain');
-        if (storedDomain) {
-            setAuthDomain(storedDomain);
-        }
-    }, []);
-
     const form = useForm<AddUserFormValues>({
         resolver: zodResolver(addUserFormSchema),
         defaultValues: {
-            username: '',
+            email: '',
             password: '',
             role: 'Employé',
             warehouse: stores.length > 0 ? stores[0].storeName : '',
@@ -76,7 +67,7 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
         setIsLoading(true);
         setFormError(null);
 
-        const email = `${values.username.trim()}${authDomain}`;
+        const email = values.email.trim();
         
         // Use a temporary app instance to create user without signing out the admin
         const tempAppName = `temp-user-creation-${Date.now()}`;
@@ -93,7 +84,7 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
 
             // 3. Create user document in Firestore using the main instance
             const newUserDoc: Omit<User, 'id'> = {
-                email: values.username.trim(),
+                email: email,
                 role: values.role as 'Admin' | 'Employé',
                 warehouse: values.role === 'Employé' ? values.warehouse : '',
             };
@@ -121,10 +112,10 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
-                <FormField control={form.control} name="username" render={({ field }) => (
+                <FormField control={form.control} name="email" render={({ field }) => (
                     <FormItem>
                         <FormLabel>{t('adminDashboard.username')}</FormLabel>
-                        <FormControl><Input placeholder={t('login.usernamePlaceholder')} {...field} /></FormControl>
+                        <FormControl><Input type="email" placeholder={t('login.usernamePlaceholder')} {...field} /></FormControl>
                         <FormMessage />
                     </FormItem>
                 )} />

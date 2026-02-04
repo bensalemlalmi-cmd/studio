@@ -7,7 +7,6 @@ import {
     ArrowLeft,
     PlusCircle
 } from 'lucide-react';
-import { UserNav } from '@/components/dashboard/user-nav';
 import { Button } from '@/components/ui/button';
 import {
   Tooltip,
@@ -15,7 +14,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { LanguageSwitcher } from '../language-switcher';
 import { ItemFormDialog } from '../inventory/item-form';
 import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
@@ -73,7 +71,7 @@ export function DashboardHeader({ user, storeName, warehouseId }: { user: Omit<U
             )}
         </div>
 
-        {/* Right Side: Actions & User Menu */}
+        {/* Right Side: Actions */}
         <div className="flex items-center justify-end gap-2 sm:gap-4">
             <ItemFormDialog warehouseName={storeName} warehouseId={warehouseId} userRole={user.role} units={units} allItems={allItems}>
                 <Button>
@@ -81,8 +79,6 @@ export function DashboardHeader({ user, storeName, warehouseId }: { user: Omit<U
                     <span className="hidden sm:inline">{t('warehouse.addItem')}</span>
                 </Button>
             </ItemFormDialog>
-            <LanguageSwitcher />
-            <UserNav user={user} />
         </div>
     </header>
   );

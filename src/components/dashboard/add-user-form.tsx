@@ -67,9 +67,20 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
         }
     }, [state, toast, t, onFinished, form]);
     
+    const processForm = (data: AddUserFormValues) => {
+        const formData = new FormData();
+        (Object.keys(data) as Array<keyof AddUserFormValues>).forEach((key) => {
+            const value = data[key];
+            if (value) {
+                formData.append(key, value);
+            }
+        });
+        formAction(formData);
+    };
+
     return (
         <Form {...form}>
-            <form action={formAction} className="space-y-4">
+            <form onSubmit={form.handleSubmit(processForm)} className="space-y-4">
                 <FormField
                     control={form.control}
                     name="username"

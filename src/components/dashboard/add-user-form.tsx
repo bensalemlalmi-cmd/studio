@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useEffect } from 'react';
+import { useTransition, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
+import { Loader2 } from 'lucide-react';
 
 const addUserFormSchema = z.object({
   username: z.string().min(1, 'Username is required.'),
@@ -34,7 +35,7 @@ type AddUserFormValues = z.infer<typeof addUserFormSchema>;
 export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinished: () => void }) {
     const { t } = useLanguage();
     const { toast } = useToast();
-    const [state, formAction] = useActionState(addUserAction, undefined);
+    const [isPending, startTransition] = useTransition();
     
     const form = useForm<AddUserFormValues>({
         resolver: zodResolver(addUserFormSchema),
@@ -48,39 +49,40 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
 
     const selectedRole = form.watch('role');
 
-    useEffect(() => {
-        if (!state) return;
-
-        if (state.success) {
-            toast({ title: t('adminDashboard.success'), description: state.message });
-            form.reset();
-            onFinished();
-        } else if (state.errors) {
-            Object.entries(state.errors).forEach(([field, messages]) => {
-                form.setError(field as keyof AddUserFormValues, {
-                    type: 'server',
-                    message: (messages as string[])[0]
-                });
-            });
-        } else if (state.message) {
-            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: state.message });
-        }
-    }, [state, toast, t, onFinished, form]);
-    
-    const processForm = (data: AddUserFormValues) => {
+    const processSubmit = (data: AddUserFormValues) => {
         const formData = new FormData();
         (Object.keys(data) as Array<keyof AddUserFormValues>).forEach((key) => {
             const value = data[key];
-            if (value) {
-                formData.append(key, value);
+            if (value !== undefined && value !== null) {
+                formData.append(key, String(value));
             }
         });
-        formAction(formData);
+
+        startTransition(() => {
+            addUserAction(null, formData).then(state => {
+                if (!state) return;
+
+                if (state.success) {
+                    toast({ title: t('adminDashboard.success'), description: state.message });
+                    form.reset();
+                    onFinished();
+                } else if (state.errors) {
+                    Object.entries(state.errors).forEach(([field, messages]) => {
+                        form.setError(field as keyof AddUserFormValues, {
+                            type: 'server',
+                            message: (messages as string[])[0]
+                        });
+                    });
+                } else if (state.message) {
+                    toast({ variant: 'destructive', title: t('adminDashboard.error'), description: state.message });
+                }
+            });
+        });
     };
 
     return (
         <Form {...form}>
-            <form onSubmit={form.handleSubmit(processForm)} className="space-y-4">
+            <form onSubmit={form.handleSubmit(processSubmit)} className="space-y-4">
                 <FormField
                     control={form.control}
                     name="username"
@@ -153,7 +155,10 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
                 )}
 
                  <DialogFooter>
-                    <Button type="submit">{t('adminDashboard.addNewUser')}</Button>
+                    <Button type="submit" disabled={isPending}>
+                        {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        {t('adminDashboard.addNewUser')}
+                    </Button>
                 </DialogFooter>
             </form>
         </Form>

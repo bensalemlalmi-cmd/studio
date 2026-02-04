@@ -1,19 +1,25 @@
 'use client';
 
-import { useTransition, useEffect } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useToast } from '@/hooks/use-toast';
 import { useLanguage } from '@/context/language-provider';
 import type { Store } from '@/lib/types';
-import { addUserAction } from '@/app/actions';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
 import { Loader2 } from 'lucide-react';
+
+import { useFirestore } from '@/firebase';
+import { firebaseConfig } from '@/firebase/config';
+import { initializeApp, deleteApp } from 'firebase/app';
+import { getAuth, createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc, setDoc } from 'firebase/firestore';
+
 
 const addUserFormSchema = z.object({
   username: z.string().min(1, 'Username is required.'),
@@ -32,10 +38,13 @@ const addUserFormSchema = z.object({
 
 type AddUserFormValues = z.infer<typeof addUserFormSchema>;
 
+const AUTH_DOMAIN = '@inventory.system';
+
 export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinished: () => void }) {
     const { t } = useLanguage();
     const { toast } = useToast();
-    const [isPending, startTransition] = useTransition();
+    const firestore = useFirestore();
+    const [isPending, setIsPending] = useState(false);
     
     const form = useForm<AddUserFormValues>({
         resolver: zodResolver(addUserFormSchema),
@@ -49,35 +58,50 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
 
     const selectedRole = form.watch('role');
 
-    const processSubmit = (data: AddUserFormValues) => {
-        const formData = new FormData();
-        (Object.keys(data) as Array<keyof AddUserFormValues>).forEach((key) => {
-            const value = data[key];
-            if (value !== undefined && value !== null) {
-                formData.append(key, String(value));
+    const processSubmit = async (data: AddUserFormValues) => {
+        setIsPending(true);
+        
+        const tempAppName = `temp-user-creation-${Date.now()}`;
+        const tempApp = initializeApp(firebaseConfig, tempAppName);
+        const tempAuth = getAuth(tempApp);
+        
+        try {
+            const email = `${data.username.trim()}${AUTH_DOMAIN}`;
+            const userCredential = await createUserWithEmailAndPassword(tempAuth, email, data.password);
+            const user = userCredential.user;
+
+            const userData = {
+                email: data.username.trim(),
+                role: data.role,
+                warehouse: data.role === 'Employé' ? data.warehouse : '',
+            };
+
+            if (!firestore) {
+                throw new Error("Firestore is not available.");
             }
-        });
+            
+            await setDoc(doc(firestore, "users", user.uid), userData);
+            
+            toast({ title: t('adminDashboard.success'), description: "User created successfully." });
+            form.reset();
+            onFinished();
 
-        startTransition(() => {
-            addUserAction(null, formData).then(state => {
-                if (!state) return;
-
-                if (state.success) {
-                    toast({ title: t('adminDashboard.success'), description: state.message });
-                    form.reset();
-                    onFinished();
-                } else if (state.errors) {
-                    Object.entries(state.errors).forEach(([field, messages]) => {
-                        form.setError(field as keyof AddUserFormValues, {
-                            type: 'server',
-                            message: (messages as string[])[0]
-                        });
-                    });
-                } else if (state.message) {
-                    toast({ variant: 'destructive', title: t('adminDashboard.error'), description: state.message });
-                }
-            });
-        });
+        } catch (error: any) {
+            let errorMessage = "An unknown error occurred.";
+            if (error.code === 'auth/email-already-in-use') {
+                errorMessage = "This username is already taken.";
+            } else if (error.message) {
+                errorMessage = error.message;
+            }
+            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: errorMessage });
+        } finally {
+            setIsPending(false);
+            try {
+                await deleteApp(tempApp);
+            } catch (e) {
+                console.error("Failed to delete temporary Firebase app", e);
+            }
+        }
     };
 
     return (

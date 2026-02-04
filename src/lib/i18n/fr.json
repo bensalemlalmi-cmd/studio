@@ -131,7 +131,11 @@
     "addSuccessDesc": "L'article \"{itemName}\" a été ajouté à votre inventaire.",
     "printBarcode": "Imprimer le code-barres",
     "addAnother": "Ajouter un autre article",
-    "close": "Fermer"
+    "close": "Fermer",
+    "generateImageWithAI": "Générer l'image avec l'IA",
+    "imageGenerated": "Image générée !",
+    "imageGeneratedDesc": "L'image générée par l'IA a été ajoutée.",
+    "generateImageError": "Impossible de générer l'image."
   },
   "barcodeScanner": {
     "title": "Scanner le code-barres",

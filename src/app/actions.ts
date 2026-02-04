@@ -8,6 +8,7 @@ import { revalidatePath } from 'next/cache';
 import { adminDb, adminAuth } from '@/lib/firebase-admin';
 import admin from 'firebase-admin';
 import { getDeliveryNotes } from '@/lib/data';
+import { generateImageForItem, type GenerateImageForItemOutput, type GenerateImageForItemInput } from '@/ai/flows/generate-image-flow';
 
 const SERVER_ERROR_MESSAGE = "Server configuration error: This feature is temporarily unavailable. Please contact support.";
 
@@ -161,4 +162,23 @@ export async function checkLastConsumptionAction(itemId: string, vehicleRegistra
 export async function generateConsumptionReportAction(prevState: any, formData: FormData): Promise<{ success: boolean; message?: string; report?: Report }> {
   // This also uses admin-sdk via getDeliveryNotes.
   return { success: false, message: SERVER_ERROR_MESSAGE };
+}
+
+export async function generateImageAction(itemName: string, category: string): Promise<{ success: boolean; message?: string; data?: GenerateImageForItemOutput }> {
+    if (!process.env.GEMINI_API_KEY) {
+        return { success: false, message: "AI features are disabled. Missing GEMINI_API_KEY." };
+    }
+    
+    if (!itemName || !category) {
+        return { success: false, message: 'Item name and category are required to generate an image.' };
+    }
+
+    try {
+        const input: GenerateImageForItemInput = { itemName, category };
+        const result = await generateImageForItem(input);
+        return { success: true, data: result };
+    } catch (error: any) {
+        console.error("Error generating image:", error);
+        return { success: false, message: error.message || "An unknown error occurred while generating the image." };
+    }
 }

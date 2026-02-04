@@ -131,7 +131,11 @@
     "addSuccessDesc": "تمت إضافة المادة \"{itemName}\" إلى مخزونك.",
     "printBarcode": "طباعة الباركود",
     "addAnother": "إضافة مادة أخرى",
-    "close": "إغلاق"
+    "close": "إغلاق",
+    "generateImageWithAI": "إنشاء صورة بالذكاء الاصطناعي",
+    "imageGenerated": "تم إنشاء الصورة!",
+    "imageGeneratedDesc": "تمت إضافة الصورة التي تم إنشاؤها بواسطة الذكاء الاصطناعي.",
+    "generateImageError": "تعذر إنشاء الصورة."
   },
   "barcodeScanner": {
     "title": "مسح الباركود",

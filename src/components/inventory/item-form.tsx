@@ -33,6 +33,7 @@ import { Label } from '../ui/label';
 import { CategoryManagementDialog } from './category-management-dialog';
 import { useFirestore, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
+import { generateImageAction } from '@/app/actions';
 
 
 const createItemSchema = (oldQty: number = 0) => z.object({
@@ -48,6 +49,7 @@ const createItemSchema = (oldQty: number = 0) => z.object({
   unit: z.string().min(1, 'Unit is required'),
   notes: z.string().optional(),
   image_path: z.string().optional(),
+  image_hint: z.string().optional(),
 }).refine(data => {
     if (data.qty > oldQty && oldQty > 0 && (data.new_stock_price === undefined || data.new_stock_price <= 0)) {
         return false;
@@ -189,6 +191,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
       unit: item?.unit || 'Pièce',
       notes: item?.notes || '',
       image_path: item?.image_path || '',
+      image_hint: item?.image_hint || '',
     },
   });
   
@@ -196,6 +199,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
   const categoryValue = form.watch('category');
   const [imagePreview, setImagePreview] = useState<string | null>(item?.image_path || null);
   const [isAiLoading, setIsAiLoading] = useState(false);
+  const [isGeneratingImage, setIsGeneratingImage] = useState(false);
 
   useEffect(() => {
     if (!isStockAdditionMode && categoryValue) {
@@ -259,6 +263,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
         unit: selected.unit,
         notes: selected.notes || '',
         image_path: selected.image_path || '',
+        image_hint: selected.image_hint || '',
     });
     setImagePreview(selected.image_path || null);
     setIsSearchOpen(false);
@@ -287,6 +292,40 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
         description: 'AI description generation is temporarily disabled.'
     });
   };
+
+  const handleGenerateImage = async () => {
+    const itemName = form.getValues('item_name');
+    const category = form.getValues('category');
+
+    if (!itemName || !category) {
+        toast({
+            variant: 'destructive',
+            title: t('itemForm.missingInfo'),
+            description: t('itemForm.missingInfoDesc'),
+        });
+        return;
+    }
+    
+    setIsGeneratingImage(true);
+    const result = await generateImageAction(itemName, category);
+    setIsGeneratingImage(false);
+
+    if (result.success && result.data) {
+        form.setValue('image_path', result.data.imageDataUri, { shouldValidate: true });
+        form.setValue('image_hint', result.data.imageHint, { shouldValidate: true });
+        setImagePreview(result.data.imageDataUri);
+        toast({
+            title: t('itemForm.imageGenerated'),
+            description: t('itemForm.imageGeneratedDesc'),
+        });
+    } else {
+        toast({
+            variant: 'destructive',
+            title: t('itemForm.error'),
+            description: result.message || t('itemForm.generateImageError'),
+        });
+    }
+  }
 
   const onSubmit = (values: ItemFormValues) => {
     const dataToSend: { [key: string]: any } = { ...values, warehouse: warehouseName };
@@ -383,6 +422,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                       unit: 'Pièce',
                       notes: '',
                       image_path: '',
+                      image_hint: '',
                     });
                     setImagePreview(null);
                 }}>
@@ -413,10 +453,16 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                             className="object-cover"
                         />
                     </div>
-                    <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
-                        <Camera className="mr-2 h-4 w-4" />
-                        {t('itemForm.uploadImage')}
-                    </Button>
+                    <div className="flex flex-col gap-2">
+                        <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isGeneratingImage}>
+                            <Camera className="mr-2 h-4 w-4" />
+                            {t('itemForm.uploadImage')}
+                        </Button>
+                         <Button type="button" variant="outline" onClick={handleGenerateImage} disabled={isGeneratingImage || !form.getValues('item_name') || !form.getValues('category')}>
+                            <Sparkles className={`mr-2 h-4 w-4 ${isGeneratingImage ? 'animate-spin' : ''}`} />
+                            {isGeneratingImage ? t('itemForm.generating') : t('itemForm.generateImageWithAI')}
+                        </Button>
+                    </div>
                     <input 
                         type="file" 
                         ref={fileInputRef}
@@ -691,6 +737,17 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
             <FormField
               control={form.control}
               name="image_path"
+              render={({ field }) => (
+                <FormItem className="hidden">
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="image_hint"
               render={({ field }) => (
                 <FormItem className="hidden">
                   <FormControl>

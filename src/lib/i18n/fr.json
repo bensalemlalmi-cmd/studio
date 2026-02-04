@@ -47,7 +47,8 @@
     "noWarehousesDesc": "Commencez par ajouter votre premier entrepôt en utilisant le bouton 'Ajouter un nouvel entrepôt'.",
     "items": "{count} articles",
     "totalStockValue": "Valeur totale du stock",
-    "usernameTaken": "Ce nom d'utilisateur est déjà pris."
+    "usernameTaken": "Ce nom d'utilisateur est déjà pris.",
+    "passwordChangeDisabled": "La modification des mots de passe des utilisateurs est une fonction de serveur réservée à l'administrateur, qui est actuellement indisponible en raison de problèmes de configuration du serveur."
   },
   "warehouse": {
     "headerTitle": "Entrepôt",

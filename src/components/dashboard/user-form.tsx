@@ -12,12 +12,13 @@ import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
 import { useFirestore, updateDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from '@/components/ui/form';
 import { Label } from '../ui/label';
 
 const userFormSchema = z.object({
   role: z.string().min(1, 'Role is required'),
   warehouse: z.string().optional(),
+  password: z.string().optional(),
 }).refine(data => {
     if (data.role === 'Employé' && !data.warehouse) {
         return false;
@@ -40,6 +41,7 @@ export function UserForm({ stores, user, onFinished }: { stores: Store[], user: 
         defaultValues: {
             role: user.role || 'Employé',
             warehouse: user.warehouse || '',
+            password: '',
         },
     });
     
@@ -69,6 +71,23 @@ export function UserForm({ stores, user, onFinished }: { stores: Store[], user: 
                     <Input value={user.email} readOnly disabled />
                 </div>
                 
+                <FormField
+                    control={form.control}
+                    name="password"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>{t('login.passwordLabel')}</FormLabel>
+                            <FormControl>
+                                <Input type="password" {...field} placeholder={t('adminDashboard.passwordPlaceholder')} disabled />
+                            </FormControl>
+                            <FormDescription>
+                                {t('adminDashboard.passwordChangeDisabled')}
+                            </FormDescription>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
+
                 <FormField
                     control={form.control}
                     name="role"

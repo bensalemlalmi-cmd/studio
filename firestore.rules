@@ -121,7 +121,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
-      allow create: if request.auth.uid == userId; // Allow any authenticated user to create their own profile
+      allow create: if isAdmin() || request.auth.uid == userId; // Admin can create users, or users can create their own profile.
       allow update: if isUpdatingOwnProfileSafely(userId) || isAdmin();
       allow delete: if isAdmin();
     }

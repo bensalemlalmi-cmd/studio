@@ -22,6 +22,8 @@ import {
 } from '@/components/ui/tooltip';
 import { useLanguage } from '@/context/language-provider';
 import { cn } from '@/lib/utils';
+import { UserNav } from './user-nav';
+import { LanguageSwitcher } from '../language-switcher';
 
 export function WarehouseNav({ user, warehouseId }: { user: Omit<User, 'password'>, warehouseId: string }) {
   const { t } = useLanguage();
@@ -41,7 +43,9 @@ export function WarehouseNav({ user, warehouseId }: { user: Omit<User, 'password
   ];
 
   return (
-    <div className="flex w-full items-center justify-center p-2 bg-card border rounded-lg shadow-sm">
+    <div className="grid grid-cols-3 w-full items-center gap-4 p-2 bg-card border rounded-lg shadow-sm">
+      <div /> {/* Empty left column for spacing */}
+      
       <TooltipProvider>
         <div className="flex items-center justify-center gap-1 rounded-full bg-muted/40 p-1">
           {navLinks.map(link => (
@@ -69,6 +73,11 @@ export function WarehouseNav({ user, warehouseId }: { user: Omit<User, 'password
           ))}
         </div>
       </TooltipProvider>
+
+      <div className="flex items-center justify-end gap-2">
+        <LanguageSwitcher />
+        <UserNav user={user} />
+      </div>
     </div>
   );
 }

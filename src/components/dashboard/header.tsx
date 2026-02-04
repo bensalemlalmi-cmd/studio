@@ -18,8 +18,6 @@ import { ItemFormDialog } from '../inventory/item-form';
 import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { useLanguage } from '@/context/language-provider';
-import { UserNav } from './user-nav';
-import { LanguageSwitcher } from '../language-switcher';
 
 
 export function DashboardHeader({ user, storeName, warehouseId }: { user: Omit<User, 'password'>, storeName: string, warehouseId: string }) {
@@ -81,8 +79,6 @@ export function DashboardHeader({ user, storeName, warehouseId }: { user: Omit<U
                     <span className="hidden sm:inline">{t('warehouse.addItem')}</span>
                 </Button>
             </ItemFormDialog>
-             <LanguageSwitcher />
-            <UserNav user={user} />
         </div>
     </header>
   );

@@ -1,10 +1,9 @@
 'use client';
 
-import { useFormState } from 'react-dom';
+import { useActionState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useEffect, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useLanguage } from '@/context/language-provider';
 import type { Store } from '@/lib/types';
@@ -35,7 +34,7 @@ type AddUserFormValues = z.infer<typeof addUserFormSchema>;
 export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinished: () => void }) {
     const { t } = useLanguage();
     const { toast } = useToast();
-    const [state, formAction] = useFormState(addUserAction, undefined);
+    const [state, formAction] = useActionState(addUserAction, undefined);
     const formRef = useRef<HTMLFormElement>(null);
     
     const form = useForm<AddUserFormValues>({

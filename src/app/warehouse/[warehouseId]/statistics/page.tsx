@@ -1,8 +1,12 @@
 
-import { getStoreByName, getStockAnalysis, getUnits, getVehicles, getPendingPurchaseOrders } from "@/lib/data";
-import { notFound, redirect } from "next/navigation";
 import { StatisticsClient } from "@/components/statistics/statistics-client";
+import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
+
+function capitalize(str: string) {
+    if (!str) return '';
+    return str.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+}
 
 export default async function StatisticsPage({ params }: { params: { warehouseId: string } }) {
   const session = await getSession();
@@ -16,24 +20,13 @@ export default async function StatisticsPage({ params }: { params: { warehouseId
       redirect(warehouseUrl);
   }
 
-  const store = await getStoreByName(params.warehouseId);
-
-  if (!store) {
-    notFound();
-  }
-
-  const analysis = await getStockAnalysis(params.warehouseId);
-  const units = await getUnits();
-  const vehicles = await getVehicles();
-  const pendingPOs = await getPendingPurchaseOrders(params.warehouseId);
+  const warehouseName = capitalize(params.warehouseId);
 
   return (
     <StatisticsClient 
-        analysis={analysis} 
-        units={units}
-        vehicles={vehicles}
         warehouseId={params.warehouseId}
-        pendingPOs={pendingPOs}
+        warehouseName={warehouseName}
     />
   );
 }
+

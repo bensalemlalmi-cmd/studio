@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import type { InventoryItem, Unit, Vehicle, PurchaseOrderItem, PurchaseOrder } from '@/lib/types';
+import type { InventoryItem, PurchaseOrderItem, PurchaseOrder, DeliveryNote, DeliveryNoteItem } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -12,19 +12,22 @@ import { Badge } from '@/components/ui/badge';
 import { TrendingUp, ShoppingCart, AlertTriangle, Box, PackageX, FileClock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
+import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import { Skeleton } from '../ui/skeleton';
 
-interface StockAnalysis {
-    mostConsumed: (InventoryItem & { consumption: number })[];
-    lowStock: InventoryItem[];
-    outOfStock: InventoryItem[];
+function StatisticsSkeleton() {
+    return (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2"><Skeleton className="h-[600px] w-full" /></div>
+            <div className="lg:col-span-1 space-y-6"><Skeleton className="h-80 w-full" /><Skeleton className="h-80 w-full" /></div>
+        </div>
+    );
 }
 
 interface StatisticsClientProps {
-    analysis: StockAnalysis;
-    units: Unit[];
-    vehicles: Vehicle[];
     warehouseId: string;
-    pendingPOs: PurchaseOrder[];
+    warehouseName: string;
 }
 
 // Sub-component for individual items in the list
@@ -54,12 +57,73 @@ function AnalysisItem({ item, children }: { item: InventoryItem; children?: Reac
     )
 }
 
-export function StatisticsClient({ analysis, units, vehicles, warehouseId, pendingPOs }: StatisticsClientProps) {
+export function StatisticsClient({ warehouseId, warehouseName }: StatisticsClientProps) {
     const { t } = useLanguage();
     const router = useRouter();
     const { toast } = useToast();
+    const firestore = useFirestore();
+    const { user, isUserLoading } = useUser();
     const [selectedItems, setSelectedItems] = useState<string[]>([]);
+
+    // Data Fetching
+    const inventoryQuery = useMemoFirebase(() => {
+        if (!firestore || !user) return null;
+        return query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName));
+    }, [firestore, user, warehouseName]);
+
+    const deliveryNotesQuery = useMemoFirebase(() => {
+        if (!firestore || !user) return null;
+        return query(collection(firestore, 'deliveryNotes'), where('warehouseId', '==', warehouseId));
+    }, [firestore, user, warehouseId]);
+
+    const pendingPOsQuery = useMemoFirebase(() => {
+        if (!firestore || !user) return null;
+        return query(collection(firestore, 'purchaseOrders'), where('warehouseId', '==', warehouseId), where('status', '==', 'pending'));
+    }, [firestore, user, warehouseId]);
+
+    const { data: inventoryData, isLoading: inventoryLoading, error: inventoryError } = useCollection<InventoryItem>(inventoryQuery);
+    const { data: deliveryNotesData, isLoading: notesLoading, error: notesError } = useCollection<DeliveryNote>(deliveryNotesQuery);
+    const { data: pendingPOsData, isLoading: posLoading, error: posError } = useCollection<PurchaseOrder>(pendingPOsQuery);
+
+    const inventory = inventoryData || [];
+    const deliveryNotes = deliveryNotesData || [];
+    const pendingPOs = pendingPOsData || [];
+
+    const isLoading = isUserLoading || inventoryLoading || notesLoading || posLoading;
+
+    useEffect(() => {
+        if (inventoryError) toast({ variant: 'destructive', title: 'Error', description: `Failed to load inventory: ${inventoryError.message}` });
+        if (notesError) toast({ variant: 'destructive', title: 'Error', description: `Failed to load delivery notes: ${notesError.message}` });
+        if (posError) toast({ variant: 'destructive', title: 'Error', description: `Failed to load purchase orders: ${posError.message}` });
+    }, [inventoryError, notesError, posError, toast]);
     
+    // Data Processing
+    const analysis = useMemo(() => {
+        const lowStock = inventory.filter(item => item.qty > 0 && item.qty <= item.min_stock);
+        const outOfStock = inventory.filter(item => item.qty === 0);
+
+        const consumptionMap = new Map<string, number>();
+        deliveryNotes.forEach(note => {
+            (note.items || []).forEach((item: DeliveryNoteItem) => {
+                if (item.inventoryItem?.id) {
+                    const currentConsumption = consumptionMap.get(item.inventoryItem.id) || 0;
+                    consumptionMap.set(item.inventoryItem.id, currentConsumption + item.quantity);
+                }
+            });
+        });
+
+        const mostConsumed = Array.from(consumptionMap.entries())
+            .map(([itemId, consumption]) => {
+                const itemDetails = inventory.find(i => i.id === itemId);
+                return itemDetails ? { ...itemDetails, consumption } : null;
+            })
+            .filter((item): item is (InventoryItem & { consumption: number }) => item !== null)
+            .sort((a, b) => b.consumption - a.consumption)
+            .slice(0, 5);
+
+        return { mostConsumed, lowStock, outOfStock };
+    }, [inventory, deliveryNotes]);
+
     const itemsToOrder = [...analysis.outOfStock, ...analysis.lowStock];
 
     const handleToggleItem = (itemId: string) => {
@@ -110,6 +174,10 @@ export function StatisticsClient({ analysis, units, vehicles, warehouseId, pendi
 
         router.push(`/warehouse/${warehouseId}/purchase-order`);
     };
+
+    if (isLoading) {
+        return <StatisticsSkeleton />;
+    }
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

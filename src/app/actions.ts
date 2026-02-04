@@ -3,10 +3,11 @@
 import { redirect } from 'next/navigation';
 import { createSession, deleteSession, getSession } from '@/lib/auth';
 import { z } from 'zod';
-import type { DeliveryNoteItem, PurchaseOrderItem, Report, InventoryItem, User, DeliveryNote, PurchaseOrder, CancellationNote, InventoryCountReport, CountedItemForReport, Store } from '@/lib/types';
+import type { DeliveryNoteItem, PurchaseOrderItem, Report, InventoryItem, User, DeliveryNote, PurchaseOrder, CancellationNote, InventoryCountReport, CountedItemForReport, Store, ConsumptionReportItem } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
 import { adminDb } from '@/lib/firebase-admin';
 import admin from 'firebase-admin';
+import { getDeliveryNotes } from '@/lib/data';
 
 // Helper function to capitalize words, converting slug to name
 function capitalize(str: string) {
@@ -329,5 +330,336 @@ export async function receivePurchaseOrderAction(orderId: string, warehouseId: s
       success: false,
       message: e.message || 'An error occurred while receiving the purchase order.',
     };
+  }
+}
+
+export async function createCancellationNoteAction(
+  originalNoteId: string,
+  warehouseId: string,
+  reason: string,
+  itemsToReturnJSON: string
+): Promise<{ success: boolean; message: string; cancellationNote?: CancellationNote }> {
+  try {
+    const itemsToReturn: { inventoryItemId: string, quantity: number }[] = JSON.parse(itemsToReturnJSON);
+
+    const dnRef = adminDb.collection('deliveryNotes').doc(originalNoteId);
+    const dnSnap = await dnRef.get();
+
+    if (!dnSnap.exists) {
+      return { success: false, message: 'Delivery Note not found.' };
+    }
+    const deliveryNote = { id: dnSnap.id, ...dnSnap.data() } as DeliveryNote;
+
+    if (deliveryNote.status === 'cancelled') {
+        return { success: false, message: 'This delivery note has already been fully cancelled.' };
+    }
+
+    const batch = adminDb.batch();
+    const itemsRef = adminDb.collection('inventoryItems');
+    const returnedItemsForNote: DeliveryNoteItem[] = [];
+
+    let allItemsFullyReturned = true;
+
+    for (const originalItem of (deliveryNote.items || [])) {
+        const returned = itemsToReturn.find(i => i.inventoryItemId === originalItem.inventoryItem.id);
+        const returnQty = returned?.quantity || 0;
+
+        if(returnQty > 0) {
+            const itemRef = itemsRef.doc(originalItem.inventoryItem.id);
+            batch.update(itemRef, { qty: admin.firestore.FieldValue.increment(returnQty) });
+            returnedItemsForNote.push({ ...originalItem, quantity: returnQty });
+        }
+
+        if ((returned?.quantity || 0) < originalItem.quantity) {
+            allItemsFullyReturned = false;
+        }
+    }
+    
+    const newStatus: DeliveryNote['status'] = allItemsFullyReturned ? 'cancelled' : 'partially-cancelled';
+
+    batch.update(dnRef, { status: newStatus });
+
+    const cancellationNoteRef = adminDb.collection('cancellationNotes').doc();
+    const cancellationNoteData: Omit<CancellationNote, 'id'> = {
+        date: new Date(),
+        originalNoteId: originalNoteId,
+        warehouseId: warehouseId,
+        reason: reason,
+        itemsReturned: returnedItemsForNote,
+        beneficiary: deliveryNote.beneficiary
+    };
+    batch.set(cancellationNoteRef, cancellationNoteData);
+
+    await batch.commit();
+
+    revalidatePath(`/warehouse/${warehouseId}/search-delivery-notes`);
+    revalidatePath(`/warehouse/${warehouseId}/history`);
+    revalidatePath(`/warehouse/${warehouseId}`);
+    
+    const finalCancellationNote: CancellationNote = {
+        id: cancellationNoteRef.id,
+        ...cancellationNoteData,
+    };
+
+    return {
+      success: true,
+      message: 'Delivery note cancelled and stock updated successfully.',
+      cancellationNote: JSON.parse(JSON.stringify(finalCancellationNote))
+    };
+
+  } catch (e: any) {
+    console.error('Failed to create cancellation note:', e);
+    return {
+      success: false,
+      message: e.message || 'An error occurred while creating the cancellation note.',
+    };
+  }
+}
+
+export async function addBeneficiaryAction(prevState: any, formData: FormData): Promise<{ success?: boolean; message?: string; errors?: any }> {
+    const schema = z.object({
+        name: z.string().min(1, { message: 'Beneficiary name cannot be empty.' }),
+        warehouseId: z.string()
+    });
+
+    const validatedFields = schema.safeParse({
+        name: formData.get('name'),
+        warehouseId: formData.get('warehouseId')
+    });
+
+    if (!validatedFields.success) {
+        return { errors: validatedFields.error.flatten().fieldErrors, message: 'Invalid form data.' };
+    }
+
+    const { name, warehouseId } = validatedFields.data;
+
+    try {
+        const existing = await adminDb.collection('beneficiaries').where('name', '==', name).limit(1).get();
+        if (!existing.empty) {
+            return { message: 'Beneficiary with this name already exists.' };
+        }
+
+        await adminDb.collection('beneficiaries').add({ name });
+        revalidatePath(`/warehouse/${warehouseId}/delivery-note`);
+        return { success: true, message: `Beneficiary "${name}" added.` };
+    } catch (e) {
+        console.error(e);
+        return { message: 'Database error: Failed to add beneficiary.' };
+    }
+}
+
+export async function deleteBeneficiaryAction(id: string, warehouseId: string): Promise<{ success: boolean; message: string }> {
+    try {
+        await adminDb.collection('beneficiaries').doc(id).delete();
+        revalidatePath(`/warehouse/${warehouseId}/delivery-note`);
+        return { success: true, message: 'Beneficiary deleted.' };
+    } catch (e: any) {
+        return { success: false, message: e.message || 'Failed to delete beneficiary.' };
+    }
+}
+
+export async function saveDeliveryNoteAction(
+  payload: { date: Date; beneficiary: string; items: DeliveryNoteItem[]; warehouseId: string; }
+): Promise<{ success: boolean; message?: string; note?: DeliveryNote; }> {
+  try {
+    const { date, beneficiary, items, warehouseId } = payload;
+    
+    const batch = adminDb.batch();
+
+    const itemsRef = adminDb.collection('inventoryItems');
+    for (const item of items) {
+        const itemRef = itemsRef.doc(item.inventoryItem.id);
+        batch.update(itemRef, {
+            qty: admin.firestore.FieldValue.increment(-item.quantity)
+        });
+    }
+
+    const deliveryNoteRef = adminDb.collection('deliveryNotes').doc();
+    const newNoteData: Omit<DeliveryNote, 'id'> = {
+      date,
+      beneficiary,
+      items,
+      warehouseId,
+      status: 'valid'
+    };
+    batch.set(deliveryNoteRef, newNoteData);
+
+    await batch.commit();
+
+    const finalNote: DeliveryNote = {
+      id: deliveryNoteRef.id,
+      ...newNoteData
+    };
+    
+    revalidatePath(`/warehouse/${warehouseId}`);
+    revalidatePath(`/warehouse/${warehouseId}/history`);
+    revalidatePath(`/warehouse/${warehouseId}/search-delivery-notes`);
+    revalidatePath(`/warehouse/${warehouseId}/statistics`);
+
+    return {
+      success: true,
+      message: 'Delivery Note created successfully.',
+      note: JSON.parse(JSON.stringify(finalNote)),
+    };
+  } catch (e: any) {
+    console.error('Failed to save delivery note:', e);
+    return {
+      success: false,
+      message: e.message || 'An error occurred while saving the delivery note.',
+    };
+  }
+}
+
+export async function editDeliveryNoteAction(
+  payload: { noteId: string; date: Date; beneficiary: string; items: DeliveryNoteItem[]; warehouseId: string; }
+): Promise<{ success: boolean; message?: string; note?: DeliveryNote; }> {
+  try {
+    const { noteId, date, beneficiary, items, warehouseId } = payload;
+
+    const dnRef = adminDb.collection('deliveryNotes').doc(noteId);
+    const dnSnap = await dnRef.get();
+    if (!dnSnap.exists) {
+        return { success: false, message: 'Delivery Note not found.' };
+    }
+    const oldNote = dnSnap.data() as DeliveryNote;
+
+    const batch = adminDb.batch();
+    const itemsRef = adminDb.collection('inventoryItems');
+
+    // Revert old quantities
+    for (const oldItem of oldNote.items) {
+        const itemRef = itemsRef.doc(oldItem.inventoryItem.id);
+        batch.update(itemRef, { qty: admin.firestore.FieldValue.increment(oldItem.quantity) });
+    }
+
+    // Apply new quantities
+    for (const newItem of items) {
+        const itemRef = itemsRef.doc(newItem.inventoryItem.id);
+        batch.update(itemRef, { qty: admin.firestore.FieldValue.increment(-newItem.quantity) });
+    }
+
+    const updatedNoteData = { date, beneficiary, items };
+    batch.update(dnRef, updatedNoteData);
+
+    await batch.commit();
+
+    const updatedNote: DeliveryNote = {
+      id: noteId,
+      ...oldNote,
+      ...updatedNoteData
+    };
+    
+    revalidatePath(`/warehouse/${warehouseId}`);
+    revalidatePath(`/warehouse/${warehouseId}/history`);
+    revalidatePath(`/warehouse/${warehouseId}/search-delivery-notes`);
+
+    return {
+      success: true,
+      message: 'Delivery Note updated successfully.',
+      note: JSON.parse(JSON.stringify(updatedNote)),
+    };
+  } catch (e: any) {
+    console.error('Failed to edit delivery note:', e);
+    return {
+      success: false,
+      message: e.message || 'An error occurred while editing the delivery note.',
+    };
+  }
+}
+
+
+export async function checkLastConsumptionAction(itemId: string, vehicleRegistration: string): Promise<{ success: boolean; lastDate?: string }> {
+    try {
+        const allNotes = await getDeliveryNotes();
+        for (const note of allNotes) {
+            const foundItem = (note.items || []).find(item => 
+                item.inventoryItem.id === itemId && 
+                item.vehicleRegistration === vehicleRegistration
+            );
+
+            if (foundItem) {
+                return { success: true, lastDate: new Date(note.date).toISOString() };
+            }
+        }
+        return { success: true };
+    } catch (e) {
+        console.error('Failed to check last consumption:', e);
+        return { success: false };
+    }
+}
+
+export async function generateConsumptionReportAction(prevState: any, formData: FormData): Promise<{ success: boolean; message?: string; report?: Report }> {
+  try {
+    const startDate = new Date(formData.get('startDate') as string);
+    const endDate = new Date(formData.get('endDate') as string);
+    const warehouseId = formData.get('warehouseId') as string;
+    const filterType = formData.get('filterType') as 'warehouse' | 'vehicle' | 'item' | 'beneficiary';
+    const filterValue = formData.get('filterValue') as string;
+    
+    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+        return { success: false, message: 'Invalid date range.' };
+    }
+
+    const allDeliveryNotes = await getDeliveryNotes();
+    
+    const warehouseName = warehouseId.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+
+    const consumptionItems: ConsumptionReportItem[] = [];
+
+    allDeliveryNotes.forEach(note => {
+        const noteDate = new Date(note.date);
+        if (noteDate >= startDate && noteDate <= endDate && note.warehouseId === warehouseId) {
+            
+            (note.items || []).forEach(item => {
+                let match = false;
+                switch(filterType) {
+                    case 'warehouse':
+                        match = true;
+                        break;
+                    case 'vehicle':
+                        match = item.vehicleRegistration === filterValue;
+                        break;
+                    case 'item':
+                        match = item.inventoryItem.id === filterValue;
+                        break;
+                    case 'beneficiary':
+                        match = note.beneficiary === filterValue;
+                        break;
+                }
+
+                if (match) {
+                    consumptionItems.push({
+                        itemName: item.inventoryItem.item_name,
+                        category: item.inventoryItem.category,
+                        quantity: item.quantity,
+                        price: item.inventoryItem.pmp,
+                        totalPrice: item.quantity * item.inventoryItem.pmp,
+                        unit: item.inventoryItem.unit,
+                        deliveryNoteId: note.id,
+                        deliveryNoteDate: note.date,
+                        vehicleRegistration: item.vehicleRegistration,
+                        beneficiary: note.beneficiary,
+                    });
+                }
+            });
+        }
+    });
+
+    const totalConsumptionValue = consumptionItems.reduce((acc, item) => acc + item.totalPrice, 0);
+
+    const report: Report = {
+        startDate,
+        endDate,
+        warehouseName,
+        filter: { type: filterType, value: filterValue },
+        items: consumptionItems,
+        totalConsumptionValue,
+    };
+
+    return { success: true, report: JSON.parse(JSON.stringify(report)) };
+
+  } catch (e: any) {
+    console.error(e);
+    return { success: false, message: e.message || 'Failed to generate report.' };
   }
 }

@@ -37,7 +37,7 @@ function ManageBeneficiariesDialog({ beneficiaries, warehouseId }: { beneficiari
     }
   }, [addState, toast, t]);
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     const result = await deleteBeneficiaryAction(id, warehouseId);
     if (result.success) {
         toast({ title: t('adminDashboard.success'), description: result.message });

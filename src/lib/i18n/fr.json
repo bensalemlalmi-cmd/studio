@@ -14,7 +14,11 @@
     "domainSettings": "Configuration du domaine de l'entreprise",
     "domainUpdated": "Domaine mis à jour avec succès :",
     "companyDomain": "Domaine de l'entreprise",
-    "domainSetupWarning": "Attention : Ce paramètre ne peut être modifié qu'une seule fois, avant la création du premier administrateur."
+    "domainSetupWarning": "Attention : Ce paramètre ne peut être modifié qu'une seule fois, avant la création du premier administrateur.",
+    "emailNotVerified": "Veuillez vérifier votre adresse e-mail. Consultez votre boîte de réception pour le lien de vérification.",
+    "emailNotVerifiedResent": "Veuillez vérifier votre adresse e-mail. Un nouveau lien de vérification a été envoyé.",
+    "accountCreated": "Compte créé avec succès",
+    "verificationEmailSent": "Un e-mail de vérification a été envoyé. Veuillez vérifier votre compte avant de vous connecter."
   },
   "adminDashboard": {
     "title": "Tableau de bord administrateur",
@@ -52,7 +56,8 @@
     "items": "{count} articles",
     "totalStockValue": "Valeur totale du stock",
     "usernameTaken": "Ce nom d'utilisateur est déjà pris.",
-    "passwordChangeDisabled": "La modification des mots de passe des utilisateurs est une fonction de serveur réservée à l'administrateur, qui est actuellement indisponible en raison de problèmes de configuration du serveur."
+    "passwordChangeDisabled": "La modification des mots de passe des utilisateurs est une fonction de serveur réservée à l'administrateur, qui est actuellement indisponible en raison de problèmes de configuration du serveur.",
+    "userCreatedVerify": "Utilisateur créé. Il devra vérifier son e-mail avant de pouvoir se connecter."
   },
   "warehouse": {
     "headerTitle": "Entrepôt",

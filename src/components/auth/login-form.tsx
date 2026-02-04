@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore } from '@/firebase';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
 import { doc, setDoc, getDoc, collection, writeBatch, type Firestore } from 'firebase/firestore';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -103,22 +103,29 @@ export function LoginForm({ authDomain }: { authDomain: string }) {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       const firebaseUser = userCredential.user;
       
-      // --- Seeding logic for existing user ---
+      // 1a. Check if email is verified
+      if (!firebaseUser.emailVerified) {
+        await sendEmailVerification(firebaseUser);
+        setError(t('login.emailNotVerifiedResent'));
+        setLoading(false);
+        return;
+      }
+
+      // 1b. --- Seeding logic for first VERIFIED admin login ---
       const metadataDocRef = doc(firestore, 'metadata', 'user_setup');
       const metadataDoc = await getDoc(metadataDocRef);
 
-      if (!metadataDoc.exists() || !metadataDoc.data().seedDataImported) {
-          if (firebaseUser) {
-              const userDocSnapForRole = await getDoc(doc(firestore, 'users', firebaseUser.uid));
-              if (userDocSnapForRole.exists() && userDocSnapForRole.data().role === 'Admin') {
-                await seedInitialData(firestore);
-                await setDoc(metadataDocRef, { adminExists: true, seedDataImported: true }, { merge: true });
-                toast({ title: "Données initiales créées", description: "Des exemples de données ont été ajoutés à votre application." });
-              }
+      if (metadataDoc.exists() && metadataDoc.data().adminExists && !metadataDoc.data().seedDataImported) {
+          const userDocSnapForRole = await getDoc(doc(firestore, 'users', firebaseUser.uid));
+          if (userDocSnapForRole.exists() && userDocSnapForRole.data().role === 'Admin') {
+            await seedInitialData(firestore);
+            await setDoc(metadataDocRef, { seedDataImported: true }, { merge: true });
+            toast({ title: "Données initiales créées", description: "Des exemples de données ont été ajoutés à votre application." });
           }
       }
       // --- End seeding logic ---
 
+      // 1c. Get user data and create session
       const userDocSnap = await getDoc(doc(firestore, 'users', firebaseUser.uid));
 
       if (userDocSnap.exists()) {
@@ -126,58 +133,48 @@ export function LoginForm({ authDomain }: { authDomain: string }) {
         await createSessionAction(sessionUser);
         router.push('/');
       } else {
-         // Recovery for existing Auth user but missing Firestore doc.
-         const newUserDocData: Omit<User, 'id'> = { email: username.trim(), role: 'Admin', warehouse: '' };
-         await setDoc(doc(firestore, 'users', firebaseUser.uid), newUserDocData);
-         const sessionUser: User = { id: firebaseUser.uid, ...newUserDocData };
-         await createSessionAction(sessionUser);
-         router.push('/');
+         setError("User profile not found. Please contact an administrator.");
       }
     } catch (signInError: any) {
-      // Sign in failed. Let's try to sign up instead.
+      // 2. Sign-in failed, check if it's because the user doesn't exist.
       if (signInError.code === 'auth/user-not-found' || signInError.code === 'auth/invalid-credential') {
         const metadataDocRef = doc(firestore, 'metadata', 'user_setup');
         try {
-          // Check if any user exists to prevent creating multiple admins
           const metadataDoc = await getDoc(metadataDocRef);
           if (metadataDoc.exists() && metadataDoc.data().adminExists) {
-              setError(t('login.invalidCredentials')); // If admin exists, don't create a new one, just fail.
+              // Admin already exists, so it's just wrong credentials.
+              setError(t('login.invalidCredentials'));
               setLoading(false);
               return;
           }
 
+          // 2a. Create the first Admin user in Auth
           const userCredential = await createUserWithEmailAndPassword(auth, email, password);
           const user = userCredential.user;
+          
+          // 2b. Send verification email
+          await sendEmailVerification(user);
+          
+          // 2c. Create user document in Firestore and mark admin as existing
           const newAdminData: Omit<User, 'id'> = { email: username.trim(), role: 'Admin', warehouse: '' };
-          
           await setDoc(doc(firestore, 'users', user.uid), newAdminData);
+          await setDoc(metadataDocRef, { adminExists: true, seedDataImported: false }, { merge: true });
 
-          // --- SEED INITIAL DATA ---
-          await seedInitialData(firestore);
-          await setDoc(metadataDocRef, { adminExists: true, seedDataImported: true }, { merge: true });
-          // --- END SEEDING ---
-
-          toast({ title: 'Compte Admin Créé', description: 'Votre compte administrateur a été créé avec succès et des données initiales ont été chargées.' });
-          
-          const sessionUser: User = { id: user.uid, ...newAdminData };
-          await createSessionAction(sessionUser);
-          router.push('/');
+          // 2d. Inform user to verify email - DO NOT LOG IN
+          toast({ title: t('login.accountCreated'), description: t('login.verificationEmailSent') });
+          setError(t('login.verificationEmailSent'));
 
         } catch (signUpError: any) {
           if (signUpError.code === 'auth/email-already-in-use') {
-            // This is the true "invalid password" case.
-            // Sign in failed, and sign up failed because email exists.
             setError(t('login.invalidCredentials'));
           } else if (signUpError.code === 'auth/weak-password') {
              setError(t('login.weakPassword'));
           } else {
-            // Another sign up error like weak password
             setError(signUpError.message);
           }
         }
       } else {
-        // Other sign in errors
-        setError(signInError.message);
+        setError(signInError.message || t('login.invalidCredentials'));
       }
     } finally {
       setLoading(false);

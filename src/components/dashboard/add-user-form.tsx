@@ -18,7 +18,7 @@ import { AUTH_DOMAIN } from '@/lib/config';
 
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, deleteApp } from 'firebase/app';
-import { getAuth, createUserWithEmailAndPassword } from 'firebase/auth';
+import { getAuth, createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
 import { useFirestore } from '@/firebase';
 import { doc, setDoc } from 'firebase/firestore';
 
@@ -88,7 +88,10 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
             const userCredential = await createUserWithEmailAndPassword(tempAuth, email, values.password);
             const newUser = userCredential.user;
 
-            // 2. Create user document in Firestore using the main instance
+            // 2. Send verification email
+            await sendEmailVerification(newUser);
+
+            // 3. Create user document in Firestore using the main instance
             const newUserDoc: Omit<User, 'id'> = {
                 email: values.username.trim(),
                 role: values.role as 'Admin' | 'Employé',
@@ -96,13 +99,16 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
             };
             await setDoc(doc(firestore, 'users', newUser.uid), newUserDoc);
 
-            toast({ title: t('adminDashboard.success'), description: "User created successfully." });
+            toast({ title: t('adminDashboard.success'), description: t('adminDashboard.userCreatedVerify') });
             onFinished();
 
         } catch (error: any) {
             if (error.code === 'auth/email-already-in-use') {
                 setFormError(t('adminDashboard.usernameTaken'));
-            } else {
+            } else if (error.code === 'auth/weak-password') {
+                setFormError(t('login.weakPassword'));
+            }
+             else {
                 setFormError(error.message);
             }
         } finally {

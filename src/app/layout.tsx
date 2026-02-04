@@ -5,7 +5,6 @@ import { Toaster } from '@/components/ui/toaster';
 import { Providers } from '@/components/providers';
 import { getSession } from '@/lib/auth';
 import { DashboardHeader } from '@/components/dashboard/header';
-import { BottomNavBar } from '@/components/dashboard/bottom-nav';
 
 export const metadata: Metadata = {
   title: 'DTP Inventory Manager',
@@ -30,8 +29,7 @@ async function DashboardLayout({ children }: { children: React.ReactNode }) {
     return (
         <div className="flex flex-col h-screen w-full">
             <DashboardHeader user={sessionUser} storeName={warehouseName} warehouseId={warehouseId} />
-            <main className="flex-1 overflow-y-auto bg-muted/40 p-4 md:p-6 pb-20">{children}</main>
-            <BottomNavBar user={sessionUser} warehouseId={warehouseId} />
+            <main className="flex-1 overflow-y-auto bg-muted/40 p-4 md:p-6">{children}</main>
         </div>
     );
 }

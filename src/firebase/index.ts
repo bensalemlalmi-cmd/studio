@@ -2,7 +2,7 @@
 
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
-import { initializeAuth, browserSessionPersistence } from 'firebase/auth';
+import { initializeAuth, browserLocalPersistence } from 'firebase/auth';
 import { getFirestore, enableIndexedDbPersistence } from 'firebase/firestore';
 
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
@@ -13,7 +13,7 @@ export function initializeFirebase() {
     const app = getApp();
     return {
       firebaseApp: app,
-      auth: initializeAuth(app, { persistence: browserSessionPersistence }),
+      auth: initializeAuth(app, { persistence: browserLocalPersistence }),
       firestore: getFirestore(app),
     };
   }
@@ -45,7 +45,7 @@ export function initializeFirebase() {
   // Return all initialized services.
   return {
     firebaseApp,
-    auth: initializeAuth(firebaseApp, { persistence: browserSessionPersistence }),
+    auth: initializeAuth(firebaseApp, { persistence: browserLocalPersistence }),
     firestore: firestore,
   };
 }

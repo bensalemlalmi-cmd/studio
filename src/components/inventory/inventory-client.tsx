@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
+import Link from 'next/link';
 import type { InventoryItem, Vehicle, Unit } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { InventoryList } from '@/components/inventory/inventory-list';
@@ -16,6 +17,7 @@ import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebas
 import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
+import { Card, CardContent } from '@/components/ui/card';
 
 interface InventoryClientProps {
   warehouseName: string;
@@ -52,6 +54,7 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
   const router = useRouter();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
+  const pathname = usePathname();
 
   const inventoryItemsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;

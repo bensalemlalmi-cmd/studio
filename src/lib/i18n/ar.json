@@ -47,7 +47,9 @@
     "noWarehousesDesc": "ابدأ بإضافة المستودع الأول باستخدام زر 'إضافة مستودع جديد'.",
     "items": "{count} مواد",
     "totalStockValue": "القيمة الإجمالية للمخزون",
-    "usernameTaken": "اسم المستخدم هذا مُستخدم بالفعل."
+    "usernameTaken": "اسم المستخدم هذا مُستخدم بالفعل.",
+    "deleteUserDisabledTitle": "تم تعطيل الحذف",
+    "deleteUserDisabledDesc": "تم تعطيل حذف المستخدمين لمنع عدم تناسق البيانات. قد يكون المستخدم 'admin' موجودًا بالفعل في نظام المصادقة."
   },
   "warehouse": {
     "headerTitle": "مستودع",

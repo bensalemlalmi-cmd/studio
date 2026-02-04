@@ -154,27 +154,6 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
             description: `Deletion for warehouse "${store.storeName}" initiated.`,
         });
     };
-
-    const handleDeleteUser = async (userId: string) => {
-        if (!firestore) return;
-        
-        if (sessionUser.id === userId) {
-            toast({
-                variant: 'destructive',
-                title: t('adminDashboard.error'),
-                description: "You cannot delete your own account.",
-            });
-            return;
-        }
-
-        const userRef = doc(firestore, 'users', userId);
-        deleteDocumentNonBlocking(userRef);
-
-        toast({
-            title: t('adminDashboard.success'),
-            description: "User deletion initiated.",
-        });
-    };
     
     const handleEditUserFinished = useCallback(() => {
         setEditUserDialogOpen(false);
@@ -344,19 +323,20 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                                                     </DropdownMenuTrigger>
                                                     <DropdownMenuContent align="end">
                                                         <DropdownMenuItem onSelect={(e) => e.preventDefault()} onClick={() => {setSelectedUser(user); setEditUserDialogOpen(true);}}>{t('adminDashboard.editUser')}</DropdownMenuItem>
-                                                        <AlertDialog>
-                                                            <AlertDialogTrigger asChild><DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>{t('adminDashboard.deleteUser')}</DropdownMenuItem></AlertDialogTrigger>
-                                                            <AlertDialogContent>
-                                                                <AlertDialogHeader>
-                                                                    <AlertDialogTitle>{t('adminDashboard.deleteUserTitle')}</AlertDialogTitle>
-                                                                    <AlertDialogDescription>{t('adminDashboard.deleteUserDesc')} <strong>{user.email}</strong>?</AlertDialogDescription>
-                                                                </AlertDialogHeader>
-                                                                <AlertDialogFooter>
-                                                                    <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
-                                                                    <AlertDialogAction onClick={() => handleDeleteUser(user.id)} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
-                                                                </AlertDialogFooter>
-                                                            </AlertDialogContent>
-                                                        </AlertDialog>
+                                                        <DropdownMenuItem
+                                                            className="text-destructive focus:bg-destructive/30 focus:text-destructive-foreground"
+                                                            onSelect={(e) => {
+                                                                e.preventDefault();
+                                                                toast({
+                                                                    variant: 'destructive',
+                                                                    title: t('adminDashboard.deleteUserDisabledTitle'),
+                                                                    description: t('adminDashboard.deleteUserDisabledDesc'),
+                                                                    duration: 8000
+                                                                });
+                                                            }}
+                                                        >
+                                                            {t('adminDashboard.deleteUser')}
+                                                        </DropdownMenuItem>
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>
                                             </TableCell>

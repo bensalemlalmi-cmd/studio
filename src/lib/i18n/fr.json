@@ -47,7 +47,9 @@
     "noWarehousesDesc": "Commencez par ajouter votre premier entrepôt en utilisant le bouton 'Ajouter un nouvel entrepôt'.",
     "items": "{count} articles",
     "totalStockValue": "Valeur totale du stock",
-    "usernameTaken": "Ce nom d'utilisateur est déjà pris."
+    "usernameTaken": "Ce nom d'utilisateur est déjà pris.",
+    "deleteUserDisabledTitle": "Suppression désactivée",
+    "deleteUserDisabledDesc": "La suppression des utilisateurs est désactivée pour éviter les incohérences de données. L'utilisateur 'admin' existe peut-être déjà dans le système d'authentification."
   },
   "warehouse": {
     "headerTitle": "Entrepôt",

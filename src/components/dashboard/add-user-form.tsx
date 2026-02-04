@@ -89,7 +89,7 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
         } catch (error: any) {
             let errorMessage = "An unknown error occurred.";
             if (error.code === 'auth/email-already-in-use') {
-                errorMessage = "This username is already taken.";
+                errorMessage = t('adminDashboard.usernameTaken');
             } else if (error.message) {
                 errorMessage = error.message;
             }

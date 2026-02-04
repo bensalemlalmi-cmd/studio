@@ -46,7 +46,8 @@
     "noWarehouses": "لم يتم إنشاء أي مستودعات",
     "noWarehousesDesc": "ابدأ بإضافة المستودع الأول باستخدام زر 'إضافة مستودع جديد'.",
     "items": "{count} مواد",
-    "totalStockValue": "القيمة الإجمالية للمخزون"
+    "totalStockValue": "القيمة الإجمالية للمخزون",
+    "usernameTaken": "اسم المستخدم هذا مُستخدم بالفعل."
   },
   "warehouse": {
     "headerTitle": "مستودع",

@@ -14,9 +14,23 @@ import type { User } from '@/lib/types';
 import { logoutAction } from '@/app/actions';
 import { LogOut } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
+import { useState, useEffect } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export function UserNav({ user }: { user: User }) {
   const { t } = useLanguage();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  if (!isClient) {
+    // Render a placeholder on the server and during the initial client render
+    // to prevent hydration mismatch.
+    return <Skeleton className="h-10 w-10 rounded-full" />;
+  }
+
   const username = user?.email || '';
   const initials = username.substring(0, 2).toUpperCase();
 

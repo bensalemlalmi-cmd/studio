@@ -96,12 +96,6 @@ export function LoginForm({ authDomain }: { authDomain: string }) {
         return;
     }
 
-    if (password.length < 6) {
-        setError(t('login.weakPassword'));
-        setLoading(false);
-        return;
-    }
-
     const email = `${username.trim()}${authDomain}`;
 
     try {
@@ -174,6 +168,8 @@ export function LoginForm({ authDomain }: { authDomain: string }) {
             // This is the true "invalid password" case.
             // Sign in failed, and sign up failed because email exists.
             setError(t('login.invalidCredentials'));
+          } else if (signUpError.code === 'auth/weak-password') {
+             setError(t('login.weakPassword'));
           } else {
             // Another sign up error like weak password
             setError(signUpError.message);

@@ -10,7 +10,7 @@
     "signingInButton": "Connexion...",
     "loginFailedTitle": "Échec de la connexion",
     "invalidCredentials": "Nom d'utilisateur ou mot de passe invalide",
-    "weakPassword": "Le mot de passe doit contenir au moins 6 caractères.",
+    "weakPassword": "Le mot de passe est trop faible. Utilisez au moins 6 caractères et un mélange de lettres, chiffres et symboles.",
     "domainSettings": "Configuration du domaine de l'entreprise",
     "domainUpdated": "Domaine mis à jour avec succès :",
     "companyDomain": "Domaine de l'entreprise",

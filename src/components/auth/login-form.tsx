@@ -17,7 +17,7 @@ import type { User } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 // This is the fixed domain that will be appended to usernames.
-const AUTH_DOMAIN = '@inventory.system';
+const AUTH_DOMAIN = process.env.NEXT_PUBLIC_AUTH_DOMAIN || '@inventory.system';
 
 async function seedInitialData(firestore: Firestore) {
   const batch = writeBatch(firestore);

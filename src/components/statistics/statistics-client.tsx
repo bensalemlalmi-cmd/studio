@@ -33,7 +33,7 @@ interface StatisticsClientProps {
 // Sub-component for individual items in the list
 function AnalysisItem({ item, children }: { item: InventoryItem; children?: React.ReactNode }) {
     const { t } = useLanguage();
-    const isLow = item.qty > 0 && item.qty <= item.min_stock;
+    const isLow = item.qty > 0 && item.qty <= item.minStock;
     const isOut = item.qty === 0;
 
     return (
@@ -41,7 +41,7 @@ function AnalysisItem({ item, children }: { item: InventoryItem; children?: Reac
             <div className="flex items-center gap-3">
                 {children}
                 <div>
-                    <p className="font-semibold">{item.item_name}</p>
+                    <p className="font-semibold">{item.itemName}</p>
                     <p className="text-xs text-muted-foreground">{item.category}</p>
                 </div>
             </div>
@@ -99,7 +99,7 @@ export function StatisticsClient({ warehouseId, warehouseName }: StatisticsClien
     
     // Data Processing
     const analysis = useMemo(() => {
-        const lowStock = inventory.filter(item => item.qty > 0 && item.qty <= item.min_stock);
+        const lowStock = inventory.filter(item => item.qty > 0 && item.qty <= item.minStock);
         const outOfStock = inventory.filter(item => item.qty === 0);
 
         const consumptionMap = new Map<string, number>();
@@ -154,9 +154,9 @@ export function StatisticsClient({ warehouseId, warehouseName }: StatisticsClien
             const item = itemsToOrder.find(i => i.id === id);
             if (!item) return null;
 
-            const quantityToOrder = Math.max(1, (item.min_stock || 10) * 1.5 - (item.qty || 0));
+            const quantityToOrder = Math.max(1, (item.minStock || 10) * 1.5 - (item.qty || 0));
             return {
-                itemName: item.item_name,
+                itemName: item.itemName,
                 category: item.category,
                 reference: item.ref || '',
                 quantity: Math.ceil(quantityToOrder),
@@ -282,7 +282,7 @@ export function StatisticsClient({ warehouseId, warehouseName }: StatisticsClien
                                     {analysis.mostConsumed.map(item => (
                                         <div key={item.id} className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50">
                                             <div>
-                                                <p className="font-semibold text-sm">{item.item_name}</p>
+                                                <p className="font-semibold text-sm">{item.itemName}</p>
                                                 <p className="text-xs text-muted-foreground">{item.category}</p>
                                             </div>
                                             <div className="text-right">

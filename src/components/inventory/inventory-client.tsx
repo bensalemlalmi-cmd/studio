@@ -96,7 +96,7 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
   ), [items, searchTerm]);
   
   const filteredItems = showLowStockOnly 
-    ? baseFilteredItems.filter(item => item.qty <= item.min_stock)
+    ? baseFilteredItems.filter(item => item.qty <= item.minStock)
     : baseFilteredItems;
 
   if (isLoading) {

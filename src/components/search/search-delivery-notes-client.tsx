@@ -126,7 +126,7 @@ function CancellationDialog({ note, warehouseId, onOpenChange, onCancelSuccess }
                             <TableBody>
                                 {items.map(item => (
                                     <TableRow key={item.inventoryItem.id}>
-                                        <TableCell>{item.inventoryItem.item_name}</TableCell>
+                                        <TableCell>{item.inventoryItem.itemName}</TableCell>
                                         <TableCell className="text-center">{item.quantity}</TableCell>
                                         <TableCell className="text-center">
                                             <Input
@@ -204,7 +204,7 @@ export function SearchDeliveryNotesClient({ warehouseId }: SearchDeliveryNotesCl
           return (
             note.id.toLowerCase().includes(lowerSearchTerm) ||
             note.beneficiary.toLowerCase().includes(lowerSearchTerm) ||
-            (note.items || []).some(item => item.inventoryItem.item_name.toLowerCase().includes(lowerSearchTerm))
+            (note.items || []).some(item => item.inventoryItem.itemName.toLowerCase().includes(lowerSearchTerm))
           );
         }
         return true;

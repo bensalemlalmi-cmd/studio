@@ -211,7 +211,7 @@ export function ReportClient({ warehouseName, warehouseId }: ReportClientProps) 
                                         <SelectTrigger><SelectValue placeholder={t('reports.selectItem')} /></SelectTrigger>
                                         <SelectContent>
                                             {inventoryItems.map(item => (
-                                                <SelectItem key={item.id} value={String(item.id)}>{item.item_name}</SelectItem>
+                                                <SelectItem key={item.id} value={String(item.id)}>{item.itemName}</SelectItem>
                                             ))}
                                         </SelectContent>
                                     </Select>

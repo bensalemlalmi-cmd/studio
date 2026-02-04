@@ -314,7 +314,7 @@ export function DeliveryNoteForm({ warehouseName, warehouseId, noteId }: Deliver
               <TableBody>
                 {items.map((item, index) => (
                   <TableRow key={index}>
-                    <TableCell className="font-medium">{item.inventoryItem.item_name} - <span className="text-muted-foreground">{item.inventoryItem.category}</span></TableCell>
+                    <TableCell className="font-medium">{item.inventoryItem.itemName} - <span className="text-muted-foreground">{item.inventoryItem.category}</span></TableCell>
                     <TableCell className="text-center">{item.quantity} {t(`units.${item.inventoryItem.unit.toLowerCase()}`, item.inventoryItem.unit)}</TableCell>
                     <TableCell>{item.vehicleRegistration}</TableCell>
                     <TableCell className="text-right">

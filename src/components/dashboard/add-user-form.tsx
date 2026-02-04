@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useEffect, useRef } from 'react';
+import { useActionState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -35,7 +35,6 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
     const { t } = useLanguage();
     const { toast } = useToast();
     const [state, formAction] = useActionState(addUserAction, undefined);
-    const formRef = useRef<HTMLFormElement>(null);
     
     const form = useForm<AddUserFormValues>({
         resolver: zodResolver(addUserFormSchema),
@@ -61,9 +60,8 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
     return (
         <Form {...form}>
             <form
-                ref={formRef}
                 action={formAction}
-                onSubmit={form.handleSubmit(() => formRef.current?.requestSubmit())}
+                onSubmit={form.handleSubmit(() => {})}
                 className="space-y-4"
             >
                 <FormField

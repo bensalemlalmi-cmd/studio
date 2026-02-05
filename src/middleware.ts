@@ -1,3 +1,4 @@
+
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getSession } from '@/lib/auth';
@@ -6,27 +7,27 @@ export async function middleware(request: NextRequest) {
   const session = await getSession();
   const { pathname } = request.nextUrl;
 
-  const publicPaths = ['/login', '/setup', '/auth/dev-login', '/capture-image'];
-
   // If the user has a session, handle their authenticated routes.
   if (session) {
     const { user } = session;
     
-    // If a logged-in user tries to access the setup/login pages, redirect them away.
-    if (pathname === '/setup' || pathname === '/login') {
-        let redirectUrl = '/'; // Default redirect for Admin users
-        if (user.role === 'Employé' && user.warehouse) {
-          const warehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-');
-          redirectUrl = `/warehouse/${warehouseSlug}`;
-        }
-        return NextResponse.redirect(new URL(redirectUrl, request.url));
+    // If a logged-in admin user tries to access a page that is not the admin dashboard,
+    // redirect them to the admin dashboard.
+    if (user.role === 'Admin' && pathname.startsWith('/warehouse/')) {
+        return NextResponse.redirect(new URL('/', request.url));
+    }
+    
+    // If an employee tries to access the root admin page, redirect them to their warehouse.
+    if (user.role === 'Employé' && user.warehouse && pathname === '/') {
+       const warehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-');
+       return NextResponse.redirect(new URL(`/warehouse/${warehouseSlug}`, request.url));
     }
 
     // Enforce role-based routing for employees
     if (user.role === 'Employé') {
       if (!user.warehouse) {
         // An employee without an assigned warehouse is an invalid state; log them out.
-        const response = NextResponse.redirect(new URL('/login', request.url));
+        const response = NextResponse.redirect(new URL('/auth/dev-login', request.url));
         response.cookies.delete('session');
         return response;
       }
@@ -40,20 +41,23 @@ export async function middleware(request: NextRequest) {
       }
     }
     
-    // If all checks pass, allow the request to proceed.
+    // If all checks pass for an authenticated user, allow the request to proceed.
     return NextResponse.next();
   }
 
-  // --- Handle unauthenticated users ---
+  // --- Handle all unauthenticated users ---
 
-  // Allow access to explicitly public paths without redirection.
-  if (publicPaths.includes(pathname)) {
+  // For any unauthenticated request, the only allowed paths are the ones that
+  // create the session or are genuinely public (like the image capture page).
+  // Everything else will trigger the auto-login flow.
+  const isAllowedUnauthenticatedPath = pathname.startsWith('/auth/dev-login') || pathname.startsWith('/capture-image');
+
+  if (isAllowedUnauthenticatedPath) {
     return NextResponse.next();
   }
 
-  // For any other path, redirect to the developer auto-login handler.
-  // This makes the auto-login the default for any unauthenticated access,
-  // bypassing the manual login page entirely.
+  // For any other path an unauthenticated user tries to access (including `/login` or `/`),
+  // redirect them to the developer auto-login handler to create a session.
   return NextResponse.redirect(new URL('/auth/dev-login', request.url));
 }
 

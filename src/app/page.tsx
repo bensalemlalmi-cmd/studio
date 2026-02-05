@@ -1,32 +1,17 @@
-import { getSession, createSessionAction } from '@/lib/auth';
+import { getSession } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { AdminDashboardClient } from '@/components/dashboard/admin-dashboard-client';
-import type { User } from '@/lib/types';
 
 // This is the main entry point for the application.
-// Due to persistent issues with the Firebase Authentication service configuration on the server,
-// we are implementing a temporary developer bypass.
-// This will automatically log in the first visitor as a default Admin user.
+// It checks for a session. If one doesn't exist, it redirects to a special
+// route handler to create a developer session. This avoids issues with
+// trying to set cookies during a Server Component's render phase.
 export default async function Home() {
   const session = await getSession();
 
-  // If there is no active session, create one for the default admin.
+  // If there is no active session, redirect to the dev-login route handler.
   if (!session) {
-    // Define a default, mock Admin user.
-    const defaultAdminUser: User = {
-      id: 'dev_admin_01', // A static ID for the developer user
-      username: 'admin',
-      email: 'admin@example.com',
-      role: 'Admin',
-      warehouse: '', // Admins are not tied to a specific warehouse
-    };
-
-    // Create a session for this user. This sets the session cookie.
-    await createSessionAction(defaultAdminUser);
-    
-    // Redirect to the same page. The middleware will now see the session
-    // and allow access to the admin dashboard.
-    redirect('/');
+    redirect('/auth/dev-login');
   }
 
   // If we have a session, render the main dashboard.

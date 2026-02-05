@@ -13,7 +13,7 @@ export async function middleware(request: NextRequest) {
 
   // Handle unauthenticated users
   if (!session) {
-    const publicPaths = ['/login', '/setup'];
+    const publicPaths = ['/login', '/setup', '/auth/dev-login'];
     // The root page `/` handles its own session creation for development,
     // so it must be accessible without a session initially.
     if (publicPaths.includes(pathname) || pathname === '/') {

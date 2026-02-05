@@ -3,14 +3,14 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore } from '@/firebase';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
 import { doc, setDoc, getDoc, collection, writeBatch, type Firestore, query, where, getDocs } from 'firebase/firestore';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
-import { LogIn, UserPlus } from 'lucide-react';
+import { LogIn, UserPlus, CheckCircle } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
 import { createSessionAction } from '@/app/actions';
 import type { User } from '@/lib/types';
@@ -82,6 +82,8 @@ export function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [adminExists, setAdminExists] = useState<boolean | null>(null);
+  const [showVerificationMessage, setShowVerificationMessage] = useState(false);
+  const [verificationEmail, setVerificationEmail] = useState('');
 
   useEffect(() => {
     async function checkAdminStatus() {
@@ -156,6 +158,16 @@ export function LoginForm() {
         if (userDocSnap.exists()) {
             const userProfile = userDocSnap.data() as Omit<User, 'id'>;
 
+            // Enforce email verification for Admins
+            if (userProfile.role === 'Admin' && !firebaseUser.emailVerified) {
+                setError(t('login.adminNotVerified'));
+                await sendEmailVerification(firebaseUser); // Resend verification email
+                toast({ title: t('login.verificationResent') });
+                setLoading(false);
+                return; // STOP LOGIN
+            }
+
+
             // --- Migration Logic for legacy user ---
             if (userProfile.username && firebaseUser.email) {
                 const usernameRef = doc(firestore, 'usernames', userProfile.username.toLowerCase());
@@ -224,6 +236,9 @@ export function LoginForm() {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
         
+        // Send verification email
+        await sendEmailVerification(user);
+        
         const newAdminData: Omit<User, 'id'> = { email: email.trim(), username: username.trim().toLowerCase(), role: 'Admin', warehouse: '' };
         const usernameLookupData = { email: email.trim(), uid: user.uid };
         const metadataDocRef = doc(firestore, 'metadata', 'user_setup');
@@ -234,8 +249,8 @@ export function LoginForm() {
         batch.set(metadataDocRef, { adminExists: true, seedDataImported: false });
         await batch.commit();
 
-        toast({ title: t('login.accountCreated') });
-        setAdminExists(true);
+        setVerificationEmail(email.trim());
+        setShowVerificationMessage(true);
 
     } catch (signUpError: any) {
         if (signUpError.code === 'auth/email-already-in-use') {
@@ -260,6 +275,21 @@ export function LoginForm() {
     );
   }
   
+  if (showVerificationMessage) {
+    return (
+        <div className="space-y-4 text-center">
+            <CheckCircle className="mx-auto h-12 w-12 text-green-500" />
+            <h2 className="text-xl font-bold">{t('login.accountCreated')}</h2>
+            <p className="text-sm text-muted-foreground">
+                {t('login.verificationSent', { email: verificationEmail })}
+            </p>
+            <Button onClick={() => window.location.reload()} className="w-full">
+                {t('login.continueToLogin')}
+            </Button>
+        </div>
+    )
+  }
+
   if (adminExists === false) {
     return (
         <div className="space-y-4">

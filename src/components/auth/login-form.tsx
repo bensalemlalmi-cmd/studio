@@ -17,6 +17,9 @@ import type { User } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { ForgotPasswordForm } from './forgot-password-form';
+import { firebaseConfig } from '@/firebase/config';
+import { initializeApp, deleteApp } from 'firebase/app';
+import { getAuth } from 'firebase/auth';
 
 
 async function seedInitialData(firestore: Firestore) {
@@ -76,16 +79,11 @@ export function LoginForm() {
   const firestore = useFirestore();
   const router = useRouter();
 
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [adminExists, setAdminExists] = useState<boolean | null>(null);
-
-  // This is for the first admin setup only
-  const [adminEmail, setAdminEmail] = useState('');
-  const [adminUsername, setAdminUsername] = useState('');
-  const [adminPassword, setAdminPassword] = useState('');
 
   useEffect(() => {
     async function checkAdminStatus() {
@@ -109,10 +107,7 @@ export function LoginForm() {
     setLoading(true);
     setError(null);
     
-    const loginUsername = username.trim().toLowerCase();
-    const pass = password.trim();
-
-    if (!loginUsername || !pass) {
+    if (!email || !password) {
         setError(t('login.invalidCredentials'));
         setLoading(false);
         return;
@@ -124,17 +119,7 @@ export function LoginForm() {
     }
 
     try {
-        const usernameRef = doc(firestore, "usernames", loginUsername);
-        const usernameSnap = await getDoc(usernameRef);
-        
-        if (!usernameSnap.exists()) {
-            setError(t('login.invalidCredentials'));
-            setLoading(false);
-            return;
-        }
-
-        const { email } = usernameSnap.data();
-        const userCredential = await signInWithEmailAndPassword(auth, email, pass);
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
         const firebaseUser = userCredential.user;
         const userDocSnap = await getDoc(doc(firestore, 'users', firebaseUser.uid));
 
@@ -162,48 +147,33 @@ export function LoginForm() {
     setLoading(true);
     setError(null);
 
-    if (!auth || !firestore) {
-      setError("Firebase not initialized.");
-      setLoading(false);
-      return;
-    }
-
-    const email = adminEmail.trim();
-    const uname = adminUsername.trim().toLowerCase();
-    const pass = adminPassword.trim();
-    
-    if (!email || !uname || !pass) {
+    if (!email || !password) {
         setError(t('login.allFieldsRequired'));
         setLoading(false);
         return;
     }
-    
-    const usernameRef = doc(firestore, "usernames", uname);
-    const usernameSnap = await getDoc(usernameRef);
-    if (usernameSnap.exists()) {
-        setError(t('adminDashboard.usernameTaken'));
-        setLoading(false);
-        return;
-    }
+
+    const tempAppName = `temp-admin-creation-${Date.now()}`;
+    const tempApp = initializeApp(firebaseConfig, tempAppName);
+    const tempAuth = getAuth(tempApp);
 
     try {
-        const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
+        const userCredential = await createUserWithEmailAndPassword(tempAuth, email, password);
         const user = userCredential.user;
         
-        const newAdminData: Omit<User, 'id'> = { email, username: uname, role: 'Admin', warehouse: '' };
-        const usernameLookupData = { email, uid: user.uid };
+        const username = email.split('@')[0];
+        const newAdminData: Omit<User, 'id'> = { email, username, role: 'Admin', warehouse: '' };
+        
         const metadataDocRef = doc(firestore, 'metadata', 'user_setup');
 
         const batch = writeBatch(firestore);
         batch.set(doc(firestore, 'users', user.uid), newAdminData);
-        batch.set(usernameRef, usernameLookupData);
         batch.set(metadataDocRef, { adminExists: true, seedDataImported: false });
         
         await batch.commit();
         await seedInitialData(firestore);
         await setDoc(metadataDocRef, { seedDataImported: true }, { merge: true });
 
-        // Automatically log the new admin in
         const sessionUser: User = { id: user.uid, ...newAdminData };
         await createSessionAction(sessionUser);
         router.push('/');
@@ -216,8 +186,9 @@ export function LoginForm() {
         } else {
             setError(signUpError.message);
         }
+         setLoading(false);
     } finally {
-        setLoading(false);
+        await deleteApp(tempApp);
     }
   };
 
@@ -241,15 +212,11 @@ export function LoginForm() {
             <form onSubmit={handleFirstAdminSubmit} className="space-y-4">
             <div className="space-y-2">
                 <Label htmlFor="email">{t('login.emailLabel')}</Label>
-                <Input id="email" name="email" type="email" autoComplete="email" placeholder={t('login.emailPlaceholder')} required value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} />
-            </div>
-            <div className="space-y-2">
-                <Label htmlFor="username">{t('login.usernameSetupLabel')}</Label>
-                <Input id="username" name="username" type="text" autoComplete="username" placeholder={t('login.usernamePlaceholder')} required value={adminUsername} onChange={(e) => setAdminUsername(e.target.value)} />
+                <Input id="email" name="email" type="email" autoComplete="email" placeholder={t('login.emailPlaceholder')} required value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
             <div className="space-y-2">
                 <Label htmlFor="password">{t('login.passwordLabel')}</Label>
-                <Input id="password" name="password" type="password" autoComplete="new-password" placeholder="••••••••" required value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} />
+                <Input id="password" name="password" type="password" autoComplete="new-password" placeholder="••••••••" required value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
             {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
             <Button type="submit" className="w-full" disabled={loading}>
@@ -265,16 +232,16 @@ export function LoginForm() {
     <div className="space-y-4">
         <form onSubmit={handleLogin} className="space-y-4">
         <div className="space-y-2">
-            <Label htmlFor="username">{t('login.usernameSetupLabel')}</Label>
+            <Label htmlFor="email">{t('login.emailLabel')}</Label>
             <Input 
-            id="username" 
-            name="username" 
-            type="text"
-            autoComplete="username"
-            placeholder={t('login.usernamePlaceholder')}
+            id="email" 
+            name="email" 
+            type="email"
+            autoComplete="email"
+            placeholder={t('login.emailPlaceholder')}
             required 
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             />
         </div>
         <div className="space-y-2">

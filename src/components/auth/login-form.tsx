@@ -17,9 +17,6 @@ import type { User } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { ForgotPasswordForm } from './forgot-password-form';
-import { firebaseConfig } from '@/firebase/config';
-import { initializeApp, deleteApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
 
 
 async function seedInitialData(firestore: Firestore) {
@@ -152,13 +149,15 @@ export function LoginForm() {
         setLoading(false);
         return;
     }
-
-    const tempAppName = `temp-admin-creation-${Date.now()}`;
-    const tempApp = initializeApp(firebaseConfig, tempAppName);
-    const tempAuth = getAuth(tempApp);
+    
+    if (!auth || !firestore) {
+        setError("Firebase not initialized.");
+        setLoading(false);
+        return;
+    }
 
     try {
-        const userCredential = await createUserWithEmailAndPassword(tempAuth, email, password);
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
         
         const username = email.split('@')[0];
@@ -168,6 +167,7 @@ export function LoginForm() {
 
         const batch = writeBatch(firestore);
         batch.set(doc(firestore, 'users', user.uid), newAdminData);
+        batch.set(doc(firestore, 'usernames', username), { email: email, uid: user.uid });
         batch.set(metadataDocRef, { adminExists: true, seedDataImported: false });
         
         await batch.commit();
@@ -187,8 +187,6 @@ export function LoginForm() {
             setError(signUpError.message);
         }
          setLoading(false);
-    } finally {
-        await deleteApp(tempApp);
     }
   };
 

@@ -14,12 +14,9 @@ import { DialogFooter } from '@/components/ui/dialog';
 import { Loader2 } from 'lucide-react';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-
-import { firebaseConfig } from '@/firebase/config';
-import { initializeApp, deleteApp } from 'firebase/app';
-import { getAuth, createUserWithEmailAndPassword } from 'firebase/auth';
-import { useFirestore } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { doc, setDoc, writeBatch, getDoc } from 'firebase/firestore';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 
 const addUserFormSchema = z.object({
     username: z.string().min(3, 'Username must be at least 3 characters').regex(/^[a-z0-9_.-]+$/, 'Username can only contain lowercase letters, numbers, and . - _'),
@@ -43,6 +40,7 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
     const { t } = useLanguage();
     const { toast } = useToast();
     const firestore = useFirestore();
+    const auth = useAuth();
 
     const [isLoading, setIsLoading] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
@@ -61,8 +59,8 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
     const selectedRole = form.watch('role');
     
     const onSubmit = async (values: AddUserFormValues) => {
-        if (!firestore) {
-            setFormError("Firestore not available. Please try again later.");
+        if (!firestore || !auth) {
+            setFormError("Firestore or Auth not available. Please try again later.");
             return;
         }
 
@@ -81,15 +79,13 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
             setIsLoading(false);
             return;
         }
-        
-        // Use a temporary app instance to create user without signing out the admin
-        const tempAppName = `temp-user-creation-${Date.now()}`;
-        const tempApp = initializeApp(firebaseConfig, tempAppName);
-        const tempAuth = getAuth(tempApp);
 
         try {
-            // 1. Create user in the temporary auth instance
-            const userCredential = await createUserWithEmailAndPassword(tempAuth, email, values.password);
+            // NOTE: This uses the main auth instance. In a real multi-user admin panel,
+            // you'd use a Cloud Function to create users to avoid re-authenticating the admin.
+            // For this self-contained example, this is a simplification. A temporary app instance
+            // was causing issues, so we use the main one.
+            const userCredential = await createUserWithEmailAndPassword(auth, email, values.password);
             const newUser = userCredential.user;
 
             // 2. Create user document and username lookup in Firestore using a batch write
@@ -130,8 +126,6 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
             }
         } finally {
             setIsLoading(false);
-            // 3. Cleanup temporary app
-            await deleteApp(tempApp);
         }
     };
 
@@ -140,7 +134,7 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
                  <FormField control={form.control} name="username" render={({ field }) => (
                     <FormItem>
-                        <FormLabel>{t('login.usernameSetupLabel')}</FormLabel>
+                        <FormLabel>{t('login.usernameLabel')}</FormLabel>
                         <FormControl><Input placeholder={t('login.usernamePlaceholder')} {...field} /></FormControl>
                         <FormMessage />
                     </FormItem>

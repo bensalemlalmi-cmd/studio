@@ -1,9 +1,25 @@
-import { AdminDashboardClient } from '@/components/dashboard/admin-dashboard-client';
 import { getSession } from '@/lib/auth';
 import { redirect } from 'next/navigation';
-import type { User } from '@/lib/types';
+import { doc, getDoc } from 'firebase/firestore';
+import { adminDb } from '@/lib/firebase-admin';
+import { AdminDashboardClient } from '@/components/dashboard/admin-dashboard-client';
+
+async function adminUserExists() {
+  try {
+    const metadataSnap = await getDoc(doc(adminDb, 'metadata', 'user_setup'));
+    return metadataSnap.exists() && metadataSnap.data()?.adminExists === true;
+  } catch (e) {
+    console.warn("Could not check for admin user existence, assuming false.", e);
+    return false;
+  }
+}
 
 export default async function Home() {
+  const hasAdmin = await adminUserExists();
+  if (!hasAdmin) {
+    redirect('/setup');
+  }
+
   const session = await getSession();
 
   if (!session) {

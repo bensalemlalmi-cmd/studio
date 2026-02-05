@@ -12,7 +12,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { LogIn, UserPlus, CheckCircle } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
-import { createSessionAction } from '@/app/actions';
+import { createSessionAction, findUserByUsernameAction } from '@/app/actions';
 import type { User } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -121,36 +121,36 @@ export function LoginForm() {
     }
 
     try {
-        let userCredential;
+        let emailToAuth: string;
+        const isEmailFormat = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginInput);
 
-        // Optimistic Step 1: Assume input is an email and try to sign in
-        try {
-            userCredential = await signInWithEmailAndPassword(auth, loginInput, pass);
-        } catch (error: any) {
-            if (error.code === 'auth/invalid-email') {
-                // It's not a valid email, so treat it as a username.
-                const usernameRef = doc(firestore, 'usernames', loginInput.toLowerCase());
-                const usernameSnap = await getDoc(usernameRef);
-
-                if (usernameSnap.exists()) {
-                    const foundEmail = usernameSnap.data().email;
-                    // Now try signing in with the email found via username
-                    userCredential = await signInWithEmailAndPassword(auth, foundEmail, pass);
-                } else {
-                    // Username not found in the public lookup.
-                    // This could be an old account. Guide the user.
-                    setError(t('login.usernameNotFound'));
-                    setLoading(false);
-                    return; // EXIT
-                }
+        if (isEmailFormat) {
+            emailToAuth = loginInput;
+        } else {
+            // It's a username. First, try the fast public lookup table.
+            const usernameRef = doc(firestore, 'usernames', loginInput.toLowerCase());
+            const usernameSnap = await getDoc(usernameRef);
+            
+            if (usernameSnap.exists()) {
+                emailToAuth = usernameSnap.data().email;
             } else {
-                // It was a valid email format, but another error occurred (like wrong password).
-                // Re-throw to be caught by the outer catch.
-                throw error;
+                // If not in the public table, it's a legacy account or invalid.
+                // Call a server action to query the main users collection.
+                const result = await findUserByUsernameAction(loginInput);
+                if (result.email) {
+                    emailToAuth = result.email;
+                } else {
+                    // Username not found anywhere. Treat as invalid credentials.
+                    setError(t('login.invalidCredentials'));
+                    setLoading(false);
+                    return;
+                }
             }
         }
 
-        // If we reach here, login was successful.
+        // At this point, emailToAuth should hold a valid email address.
+        const userCredential = await signInWithEmailAndPassword(auth, emailToAuth, pass);
+        
         const firebaseUser = userCredential.user;
         
         const userDocSnap = await getDoc(doc(firestore, 'users', firebaseUser.uid));
@@ -166,7 +166,6 @@ export function LoginForm() {
                 setLoading(false);
                 return; // STOP LOGIN
             }
-
 
             // --- Migration Logic for legacy user ---
             if (userProfile.username && firebaseUser.email) {
@@ -196,7 +195,7 @@ export function LoginForm() {
 
     } catch (error: any) {
         // Catch all login failures here (wrong password, user not found, etc.)
-        if (error.code === 'auth/invalid-credential' || error.message === 'auth/user-not-found') {
+        if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/invalid-email') {
             setError(t('login.invalidCredentials'));
         } else {
              setError(error.message || t('login.invalidCredentials'));
@@ -204,7 +203,7 @@ export function LoginForm() {
     } finally {
         setLoading(false);
     }
-};
+  };
 
   const handleFirstAdminSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

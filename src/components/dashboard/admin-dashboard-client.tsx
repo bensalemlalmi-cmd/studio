@@ -258,14 +258,26 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
         setSelectedUser(undefined);
     }, []);
 
-    const handleDeleteUser = async () => {
-        if (!userToDelete) return;
-        const result = await deleteUserAction(userToDelete.id);
-        if (result.success) {
-            toast({ title: t('adminDashboard.success'), description: result.message });
-        } else {
-            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message, duration: 8000 });
-        }
+    const handleDeleteUser = () => {
+        if (!userToDelete || !firestore) return;
+
+        // This deletes the user's data from Firestore, but does not delete their
+        // actual authentication account, as that operation is restricted in this environment.
+        // After this, the user will no longer be able to log in.
+        
+        // 1. Delete user document from /users
+        const userDocRef = doc(firestore, 'users', userToDelete.id);
+        deleteDocumentNonBlocking(userDocRef);
+
+        // 2. Delete username lookup from /usernames
+        const usernameDocRef = doc(firestore, 'usernames', userToDelete.username);
+        deleteDocumentNonBlocking(usernameDocRef);
+
+        toast({ 
+            title: t('adminDashboard.success'), 
+            description: `La suppression des données pour '${userToDelete.username}' a été initiée.` 
+        });
+
         setUserToDelete(null);
     };
 

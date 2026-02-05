@@ -34,7 +34,8 @@
     "verificationSent": "Un e-mail de vérification a été envoyé à {email}. Veuillez consulter votre boîte de réception et cliquer sur le lien pour activer votre compte avant de vous connecter.",
     "adminNotVerified": "Compte administrateur non vérifié. Veuillez consulter votre e-mail pour le lien de vérification.",
     "verificationResent": "Un nouvel e-mail de vérification a été envoyé.",
-    "continueToLogin": "Continuer vers la connexion"
+    "continueToLogin": "Continuer vers la connexion",
+    "googleSignIn": "Se connecter avec Google"
   },
   "adminDashboard": {
     "title": "Tableau de bord administrateur",

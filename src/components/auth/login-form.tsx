@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore } from '@/firebase';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
-import { doc, setDoc, getDoc, writeBatch, type Firestore, collection } from 'firebase/firestore';
+import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, getAdditionalUserInfo } from 'firebase/auth';
+import { doc, setDoc, getDoc, writeBatch, type Firestore } from 'firebase/firestore';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -14,10 +14,9 @@ import { LogIn, UserPlus } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
 import { createSessionAction } from '@/app/actions';
 import type { User } from '@/lib/types';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { ForgotPasswordForm } from './forgot-password-form';
-
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 async function seedInitialData(firestore: Firestore) {
   const batch = writeBatch(firestore);
@@ -69,6 +68,7 @@ async function seedInitialData(firestore: Firestore) {
   await batch.commit();
 }
 
+
 export function LoginForm() {
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -79,25 +79,7 @@ export function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [adminExists, setAdminExists] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    async function checkAdminStatus() {
-      if (!firestore) return;
-      try {
-        const metadataDocRef = doc(firestore, 'metadata', 'user_setup');
-        const metadataDoc = await getDoc(metadataDocRef);
-        setAdminExists(metadataDoc.exists() && metadataDoc.data().adminExists);
-      } catch (e) {
-        setError("Could not connect to the database.");
-      } finally {
-        setLoading(false);
-      }
-    }
-    checkAdminStatus();
-  }, [firestore]);
-
+  const [loading, setLoading] = useState(false);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -139,132 +121,142 @@ export function LoginForm() {
     }
   };
 
-  const handleFirstAdminSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleGoogleSignIn = async () => {
+    if (!auth || !firestore) {
+        setError("Firebase not initialized.");
+        return;
+    }
     setLoading(true);
     setError(null);
 
-    if (!email || !password) {
-        setError(t('login.allFieldsRequired'));
-        setLoading(false);
-        return;
-    }
-    
-    if (!auth || !firestore) {
-        setError("Firebase not initialized.");
-        setLoading(false);
-        return;
-    }
-
+    const provider = new GoogleAuthProvider();
     try {
-        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        const user = userCredential.user;
-        
-        const username = email.split('@')[0];
-        const newAdminData: Omit<User, 'id'> = { email, username, role: 'Admin', warehouse: '' };
-        
-        const metadataDocRef = doc(firestore, 'metadata', 'user_setup');
+        const result = await signInWithPopup(auth, provider);
+        const firebaseUser = result.user;
+        const additionalInfo = getAdditionalUserInfo(result);
 
-        const batch = writeBatch(firestore);
-        batch.set(doc(firestore, 'users', user.uid), newAdminData);
-        batch.set(doc(firestore, 'usernames', username), { email: email, uid: user.uid });
-        batch.set(metadataDocRef, { adminExists: true, seedDataImported: false });
-        
-        await batch.commit();
-        await seedInitialData(firestore);
-        await setDoc(metadataDocRef, { seedDataImported: true }, { merge: true });
+        const userDocRef = doc(firestore, 'users', firebaseUser.uid);
+        let userDocSnap = await getDoc(userDocRef);
 
-        const sessionUser: User = { id: user.uid, ...newAdminData };
+        let sessionUser: User;
+
+        if (!userDocSnap.exists()) {
+             // This is a new user, create their profile
+            const username = firebaseUser.email ? firebaseUser.email.split('@')[0] : `user_${Date.now()}`;
+            
+            // Check if this is the very first user to determine role
+            const metadataDocRef = doc(firestore, 'metadata', 'user_setup');
+            const metadataDoc = await getDoc(metadataDocRef);
+            
+            const isFirstUser = !metadataDoc.exists() || !metadataDoc.data()?.adminExists;
+            const role = isFirstUser ? 'Admin' : 'Employé';
+
+            const newUserProfile: Omit<User, 'id'> = {
+                email: firebaseUser.email!,
+                username: username,
+                role: role,
+                warehouse: '',
+            };
+            
+            const batch = writeBatch(firestore);
+            batch.set(userDocRef, newUserProfile);
+            batch.set(doc(firestore, 'usernames', username), { email: firebaseUser.email!, uid: firebaseUser.uid });
+
+            if (isFirstUser) {
+                batch.set(metadataDocRef, { adminExists: true });
+                await seedInitialData(firestore);
+            }
+            
+            await batch.commit();
+
+            sessionUser = { id: firebaseUser.uid, ...newUserProfile };
+            toast({ title: t('login.accountCreated'), description: t('adminDashboard.userCreatedSuccess') });
+
+        } else {
+            // Existing user, just log them in
+            const userProfile = userDocSnap.data() as Omit<User, 'id'>;
+            sessionUser = { id: firebaseUser.uid, ...userProfile };
+        }
+
         await createSessionAction(sessionUser);
         router.push('/');
 
-    } catch (signUpError: any) {
-        if (signUpError.code === 'auth/email-already-in-use') {
-            setError(t('login.emailInUse'));
-        } else if (signUpError.code === 'auth/weak-password') {
-            setError(t('login.weakPassword'));
-        } else {
-            setError(signUpError.message);
+    } catch (error: any) {
+        if (error.code === 'auth/account-exists-with-different-credential') {
+            setError('An account already exists with the same email address but different sign-in credentials.');
+        } else if (error.code === 'auth/popup-closed-by-user') {
+            // This is not really an error, user just closed the popup
+            setError(null);
+        } else if (error.code === 'auth/operation-not-allowed') {
+            setError('Google Sign-In is not enabled for this project. Please contact the administrator.');
         }
-         setLoading(false);
+        else {
+            setError(error.message || 'An unknown error occurred during Google sign-in.');
+        }
+    } finally {
+        setLoading(false);
     }
   };
 
-  if (loading) {
-    return (
-        <div className="space-y-4 animate-pulse">
-            <div className="space-y-2"><div className="h-4 bg-muted rounded w-1/4"></div><div className="h-10 bg-muted rounded"></div></div>
-            <div className="space-y-2"><div className="h-4 bg-muted rounded w-1/4"></div><div className="h-10 bg-muted rounded"></div></div>
-            <div className="h-10 bg-muted rounded"></div>
-        </div>
-    );
-  }
-
-  if (adminExists === false) {
-    return (
-        <div className="space-y-4">
-             <div className="text-center mb-4">
-                <h2 className="text-xl font-bold">{t('login.setupTitle')}</h2>
-                <p className="text-sm text-muted-foreground">{t('login.setupDescription')}</p>
-             </div>
-            <form onSubmit={handleFirstAdminSubmit} className="space-y-4">
-            <div className="space-y-2">
-                <Label htmlFor="email">{t('login.emailLabel')}</Label>
-                <Input id="email" name="email" type="email" autoComplete="email" placeholder={t('login.emailPlaceholder')} required value={email} onChange={(e) => setEmail(e.target.value)} />
-            </div>
-            <div className="space-y-2">
-                <Label htmlFor="password">{t('login.passwordLabel')}</Label>
-                <Input id="password" name="password" type="password" autoComplete="new-password" placeholder="••••••••" required value={password} onChange={(e) => setPassword(e.target.value)} />
-            </div>
-            {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-            <Button type="submit" className="w-full" disabled={loading}>
-                <UserPlus className="mr-2 h-4 w-4" />
-                {loading ? t('login.creatingAccount') : t('login.createAdminAccount')}
-            </Button>
-            </form>
-        </div>
-    );
-  }
 
   return (
     <div className="space-y-4">
         <form onSubmit={handleLogin} className="space-y-4">
-        <div className="space-y-2">
-            <Label htmlFor="email">{t('login.emailLabel')}</Label>
-            <Input 
-            id="email" 
-            name="email" 
-            type="email"
-            autoComplete="email"
-            placeholder={t('login.emailPlaceholder')}
-            required 
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            />
-        </div>
-        <div className="space-y-2">
-            <Label htmlFor="password">{t('login.passwordLabel')}</Label>
-            <Input 
-            id="password" 
-            name="password" 
-            type="password"
-            autoComplete="current-password"
-            placeholder="••••••••" 
-            required 
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            />
-        </div>
-        {error && (
-            <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-            </Alert>
-        )}
-        <Button type="submit" className="w-full" disabled={loading}>
-            <LogIn className="mr-2 h-4 w-4" />
-            {loading ? t('login.signingInButton') : t('login.signInButton')}
-        </Button>
+            <div className="space-y-2">
+                <Label htmlFor="email">{t('login.emailLabel')}</Label>
+                <Input 
+                id="email" 
+                name="email" 
+                type="email"
+                autoComplete="email"
+                placeholder={t('login.emailPlaceholder')}
+                required 
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                />
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="password">{t('login.passwordLabel')}</Label>
+                <Input 
+                id="password" 
+                name="password" 
+                type="password"
+                autoComplete="current-password"
+                placeholder="••••••••" 
+                required 
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                />
+            </div>
+            {error && (
+                <Alert variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+                </Alert>
+            )}
+            <Button type="submit" className="w-full" disabled={loading}>
+                <LogIn className="mr-2 h-4 w-4" />
+                {loading ? t('login.signingInButton') : t('login.signInButton')}
+            </Button>
         </form>
+
+        <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground">
+                Or continue with
+                </span>
+            </div>
+        </div>
+
+        <Button variant="outline" className="w-full" onClick={handleGoogleSignIn} disabled={loading}>
+            {/* SVG for Google Icon */}
+            <svg className="mr-2 h-4 w-4" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="google" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 512">
+                <path fill="currentColor" d="M488 261.8C488 403.3 381.5 512 244 512 110.3 512 0 401.8 0 265.8 0 129.8 110.3 20 244 20c66.3 0 122.2 25.8 165.2 65.8L351.6 149c-32.2-29-73-48-117.6-48-91.8 0-166 76.5-166 169.5s74.2 169.5 166 169.5c98.1 0 151.7-65.2 156.4-123.5H244v-91.2h244z"></path>
+            </svg>
+            {t('login.googleSignIn')}
+        </Button>
         
          <div className="mt-4 text-center text-sm">
             <Dialog>

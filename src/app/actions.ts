@@ -4,7 +4,6 @@ import { redirect } from 'next/navigation';
 import { createSession, deleteSession } from '@/lib/auth';
 import type { User } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
-import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import { generateImageForItem, type GenerateImageForItemOutput, type GenerateImageForItemInput } from '@/ai/flows/generate-image-flow';
 
 const SERVER_ERROR_MESSAGE = "Server configuration error: This feature is temporarily unavailable. Please contact support.";
@@ -30,31 +29,8 @@ export async function deleteUserAction(userId: string): Promise<{ success: boole
     if (!userId) {
         return { success: false, message: 'User ID is missing.' };
     }
-
-    try {
-        // This will likely fail due to environment/permission issues.
-        await adminAuth.deleteUser(userId);
-        
-        // This part will only run if auth deletion succeeds.
-        const userDocRef = adminDb.collection('users').doc(userId);
-        await userDocRef.delete();
-        
-        revalidatePath('/'); // Revalidates the page where users are listed.
-        return { success: true, message: 'User deleted successfully.' };
-
-    } catch (error: any) {
-        // Provide a specific, actionable error for the most likely failure case.
-        if (error.code === 'app/invalid-credential' || (error.message && error.message.includes('Credential'))) {
-             return { success: false, message: "Server configuration error prevents user deletion (missing Firebase Admin permissions)." };
-        }
-        
-        // Handle other potential errors.
-        if (error.code === 'auth/user-not-found') {
-            return { success: false, message: 'User not found in Firebase Authentication.'};
-        }
-
-        return { success: false, message: error.message || 'An unknown error occurred during user deletion.' };
-    }
+    // This server-side functionality is disabled due to environment constraints.
+    return { success: false, message: SERVER_ERROR_MESSAGE };
 }
 
 // The following actions are disabled as they rely on the Admin SDK.

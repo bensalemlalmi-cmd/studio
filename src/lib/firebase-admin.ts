@@ -1,15 +1,6 @@
-import admin from 'firebase-admin';
+// The firebase-admin SDK is not supported in the Edge runtime.
+// The functionality that depended on it has been disabled or moved to the client-side.
+// This file is kept to prevent breaking imports, but the exports are null.
 
-if (!admin.apps.length) {
-  try {
-    // This will use the service account from the environment variables
-    // on Firebase App Hosting. For local development, you would need
-    // to set up a service account file.
-    admin.initializeApp();
-  } catch (error) {
-    console.error('Firebase admin initialization error', error);
-  }
-}
-
-export const adminDb = admin.firestore();
-export const adminAuth = admin.auth();
+export const adminDb: any = null;
+export const adminAuth: any = null;

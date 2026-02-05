@@ -135,8 +135,11 @@ export function LoginForm() {
                     // Now try signing in with the email found via username
                     userCredential = await signInWithEmailAndPassword(auth, foundEmail, pass);
                 } else {
-                    // Username not found, so the user doesn't exist either way.
-                    throw new Error('auth/user-not-found'); // Re-throw to be caught by outer catch
+                    // Username not found in the public lookup.
+                    // This could be an old account. Guide the user.
+                    setError(t('login.usernameNotFound'));
+                    setLoading(false);
+                    return; // EXIT
                 }
             } else {
                 // It was a valid email format, but another error occurred (like wrong password).
@@ -184,7 +187,7 @@ export function LoginForm() {
         if (error.code === 'auth/invalid-credential' || error.message === 'auth/user-not-found') {
             setError(t('login.invalidCredentials'));
         } else {
-            setError(error.message);
+             setError(error.message || t('login.invalidCredentials'));
         }
     } finally {
         setLoading(false);
@@ -347,3 +350,5 @@ export function LoginForm() {
     </div>
   );
 }
+
+    

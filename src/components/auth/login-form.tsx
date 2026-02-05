@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore } from '@/firebase';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc, getDoc, collection, writeBatch, type Firestore, query, where, getDocs } from 'firebase/firestore';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -15,6 +15,9 @@ import { useLanguage } from '@/context/language-provider';
 import { createSessionAction } from '@/app/actions';
 import type { User } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { ForgotPasswordForm } from './forgot-password-form';
+
 
 async function seedInitialData(firestore: Firestore) {
   const batch = writeBatch(firestore);
@@ -128,7 +131,7 @@ export function LoginForm() {
         const userCredential = await signInWithEmailAndPassword(auth, foundEmail, password);
         const firebaseUser = userCredential.user;
         
-        // 3. --- Seeding logic for first VERIFIED admin login ---
+        // 3. --- Seeding logic for first admin login ---
         const metadataDocRef = doc(firestore, 'metadata', 'user_setup');
         const metadataDoc = await getDoc(metadataDocRef);
         if (metadataDoc.exists() && !metadataDoc.data().seedDataImported) {
@@ -190,8 +193,6 @@ export function LoginForm() {
     try {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
-
-        await sendEmailVerification(user);
         
         const newAdminData: Omit<User, 'id'> = { email: email.trim(), username: username.trim().toLowerCase(), role: 'Admin', warehouse: '' };
         const usernameLookupData = { email: email.trim(), uid: user.uid };
@@ -203,10 +204,7 @@ export function LoginForm() {
         batch.set(metadataDocRef, { adminExists: true, seedDataImported: false });
         await batch.commit();
 
-        toast({ title: t('login.accountCreated'), description: t('login.verificationEmailSent') });
-        setError(t('login.verificationEmailSent'));
-        // Don't log in, force verification
-        // After this, the component will re-render in the standard login form
+        toast({ title: t('login.accountCreated') });
         setAdminExists(true);
 
     } catch (signUpError: any) {
@@ -301,6 +299,24 @@ export function LoginForm() {
             {loading ? t('login.signingInButton') : t('login.signInButton')}
         </Button>
         </form>
+         <div className="mt-4 text-center text-sm">
+            <Dialog>
+                <DialogTrigger asChild>
+                <Button variant="link" className="p-0 h-auto">
+                    {t('login.forgotPassword')}
+                </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>{t('login.resetPasswordTitle')}</DialogTitle>
+                    <DialogDescription>
+                    {t('login.resetPasswordDescription')}
+                    </DialogDescription>
+                </DialogHeader>
+                <ForgotPasswordForm />
+                </DialogContent>
+            </Dialog>
+        </div>
     </div>
   );
 }

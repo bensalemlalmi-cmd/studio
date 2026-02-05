@@ -23,7 +23,14 @@
     "allFieldsRequired": "Tous les champs sont requis.",
     "createAdminAccount": "Créer le compte admin",
     "creatingAccount": "Création du compte...",
-    "emailInUse": "Cette adresse e-mail est déjà utilisée."
+    "emailInUse": "Cette adresse e-mail est déjà utilisée.",
+    "forgotPassword": "Mot de passe oublié ?",
+    "resetPasswordTitle": "Réinitialiser votre mot de passe",
+    "resetPasswordDescription": "Entrez votre adresse e-mail et nous vous enverrons un lien pour réinitialiser votre mot de passe.",
+    "sendResetLink": "Envoyer le lien de réinitialisation",
+    "resetLinkSentTitle": "Lien de réinitialisation envoyé",
+    "resetLinkSentDesc": "Veuillez consulter votre boîte de réception (et votre dossier spam) pour le lien de réinitialisation du mot de passe.",
+    "emailNotFound": "Aucun utilisateur trouvé avec cette adresse e-mail."
   },
   "adminDashboard": {
     "title": "Tableau de bord administrateur",

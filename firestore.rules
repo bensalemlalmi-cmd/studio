@@ -125,7 +125,9 @@ service cloud.firestore {
       // A user can always read their own document. An admin can read any other user's document.
       // This structure avoids recursive calls to isAdmin().
       allow get: if request.auth.uid == userId || (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin');
-      allow list: if isAdmin();
+      // WARNING: `list` is allowed for any signed-in user. This is for development purposes.
+      // In a production environment, this should be restricted to Admins.
+      allow list: if isSignedIn();
       allow create: if isAdmin() || request.auth.uid == userId; // Admin can create users, or users can create their own profile.
       allow update: if isUpdatingOwnProfileSafely(userId) || isAdmin();
       allow delete: if isAdmin();

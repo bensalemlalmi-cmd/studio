@@ -3,13 +3,13 @@
   "login": {
     "title": "Gestionnaire d'inventaire DTP",
     "description": "Entrez vos identifiants pour accéder à votre compte",
-    "usernameLabel": "Nom d'utilisateur ou E-mail",
-    "usernamePlaceholder": "ex., jdoe ou jdoe@exemple.com",
+    "usernameLabel": "Adresse e-mail",
+    "usernamePlaceholder": "vous@exemple.com",
     "passwordLabel": "Mot de passe",
     "signInButton": "Se connecter",
     "signingInButton": "Connexion...",
     "loginFailedTitle": "Échec de la connexion",
-    "invalidCredentials": "Nom d'utilisateur ou mot de passe invalide.",
+    "invalidCredentials": "Adresse e-mail ou mot de passe invalide.",
     "weakPassword": "Le mot de passe est trop faible. Utilisez au moins 6 caractères et un mélange de lettres, chiffres et symboles.",
     "emailNotVerified": "Veuillez vérifier votre adresse e-mail. Consultez votre boîte de réception pour le lien de vérification.",
     "emailNotVerifiedResent": "Veuillez vérifier votre adresse e-mail. Un nouveau lien de vérification a été envoyé.",
@@ -31,7 +31,6 @@
     "resetLinkSentTitle": "Lien de réinitialisation envoyé",
     "resetLinkSentDesc": "Veuillez consulter votre boîte de réception (et votre dossier spam) pour le lien de réinitialisation du mot de passe.",
     "emailNotFound": "Aucun utilisateur trouvé avec cette adresse e-mail.",
-    "usernameNotFound": "Nom d'utilisateur introuvable. Si c'est un ancien compte, essayez de vous connecter une fois avec votre adresse e-mail complète. Sinon, utilisez le lien 'Mot de passe oublié' avec votre e-mail.",
     "verificationSent": "Un e-mail de vérification a été envoyé à {email}. Veuillez consulter votre boîte de réception et cliquer sur le lien pour activer votre compte avant de vous connecter.",
     "adminNotVerified": "Compte administrateur non vérifié. Veuillez consulter votre e-mail pour le lien de vérification.",
     "verificationResent": "Un nouvel e-mail de vérification a été envoyé.",
@@ -471,5 +470,3 @@
     "loginRequiredDesc": "Veuillez vous connecter à votre compte sur votre téléphone pour continuer. Ouvrez l'application normalement, connectez-vous, puis réessayez de scanner le code QR."
   }
 }
-
-    

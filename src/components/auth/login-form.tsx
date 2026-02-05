@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore } from '@/firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
-import { doc, setDoc, getDoc, writeBatch, type Firestore } from 'firebase/firestore';
+import { doc, setDoc, getDoc, writeBatch, type Firestore, collection } from 'firebase/firestore';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -106,10 +106,10 @@ export function LoginForm() {
     setLoading(true);
     setError(null);
     
-    const loginInput = username.trim();
+    const emailToAuth = email.trim();
     const pass = password.trim();
 
-    if (!loginInput || !pass) {
+    if (!emailToAuth || !pass) {
         setError(t('login.invalidCredentials'));
         setLoading(false);
         return;
@@ -121,35 +121,6 @@ export function LoginForm() {
     }
 
     try {
-        let emailToAuth: string | null = null;
-        const isEmailFormat = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginInput);
-
-        if (isEmailFormat) {
-            emailToAuth = loginInput;
-        } else {
-            // It's a username. Try the fast public lookup table.
-            const usernameRef = doc(firestore, 'usernames', loginInput.toLowerCase());
-            const usernameSnap = await getDoc(usernameRef);
-            
-            if (usernameSnap.exists()) {
-                emailToAuth = usernameSnap.data().email;
-            } else {
-                 // The username doesn't exist in the public lookup.
-                 // This could be a legacy user who hasn't migrated, or an invalid username.
-                 // We will ask them to log in with their email to perform the migration.
-                 setError(t('login.usernameNotFound'));
-                 setLoading(false);
-                 return;
-            }
-        }
-        
-        if (!emailToAuth) {
-             setError(t('login.invalidCredentials'));
-             setLoading(false);
-             return;
-        }
-
-        // At this point, emailToAuth should hold a valid email address.
         const userCredential = await signInWithEmailAndPassword(auth, emailToAuth, pass);
         const firebaseUser = userCredential.user;
         const userDocSnap = await getDoc(doc(firestore, 'users', firebaseUser.uid));
@@ -330,16 +301,16 @@ export function LoginForm() {
     <div className="space-y-4">
         <form onSubmit={handleLogin} className="space-y-4">
         <div className="space-y-2">
-            <Label htmlFor="username">{t('login.usernameLabel')}</Label>
+            <Label htmlFor="email">{t('login.emailLabel')}</Label>
             <Input 
-            id="username" 
-            name="username" 
-            type="text"
-            autoComplete="username"
-            placeholder={t('login.usernamePlaceholder')}
+            id="email" 
+            name="email" 
+            type="email"
+            autoComplete="email"
+            placeholder={t('login.emailPlaceholder')}
             required 
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             />
         </div>
         <div className="space-y-2">
@@ -386,5 +357,3 @@ export function LoginForm() {
     </div>
   );
 }
-
-    

@@ -17,6 +17,11 @@ function docSnapshotToObject<T>(doc: FirebaseFirestore.DocumentSnapshot): (T & {
     return { id: doc.id, ...doc.data() } as T & { id: string };
 }
 
+// These functions use the Admin SDK and are intended for server-side use.
+// Due to environment configuration issues, they may not work and have been
+// replaced by client-side data fetching in most components.
+// They are kept here for potential future use in a properly configured server environment.
+
 export async function getStores(): Promise<Store[]> {
     const snapshot = await adminDb.collection('stores').get();
     return snapshotToArray<Store>(snapshot);
@@ -95,7 +100,7 @@ export async function getPendingPurchaseOrders(warehouseSlug: string): Promise<P
 
 export async function getStockAnalysis(warehouseSlug: string): Promise<{ mostConsumed: any[], lowStock: InventoryItem[], outOfStock: InventoryItem[] }> {
     const inventory = await getInventoryByWarehouse(warehouseSlug);
-    const lowStock = inventory.filter(item => item.qty > 0 && item.qty <= item.min_stock);
+    const lowStock = inventory.filter(item => item.qty > 0 && item.qty <= item.minStock);
     const outOfStock = inventory.filter(item => item.qty === 0);
 
     // This is a complex calculation. For now, I'll return a placeholder for mostConsumed.

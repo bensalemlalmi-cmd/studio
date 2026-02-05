@@ -1,21 +1,13 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { createSession, deleteSession, getSession } from '@/lib/auth';
-import { z } from 'zod';
-import type { DeliveryNoteItem, PurchaseOrderItem, Report, InventoryItem, User, DeliveryNote, PurchaseOrder, CancellationNote, InventoryCountReport, CountedItemForReport, Store, ConsumptionReportItem } from '@/lib/types';
+import { createSession, deleteSession } from '@/lib/auth';
+import type { User } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
-import { adminDb, adminAuth } from '@/lib/firebase-admin';
-import admin from 'firebase-admin';
-import { getDeliveryNotes } from '@/lib/data';
+import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import { generateImageForItem, type GenerateImageForItemOutput, type GenerateImageForItemInput } from '@/ai/flows/generate-image-flow';
 
 const SERVER_ERROR_MESSAGE = "Server configuration error: This feature is temporarily unavailable. Please contact support.";
-
-// Helper function to capitalize words, converting slug to name
-function capitalize(str: string) {
-    return str.replace(/\b\w/g, l => l.toUpperCase());
-}
 
 export async function logoutAction() {
   await deleteSession();
@@ -26,78 +18,61 @@ export async function createSessionAction(user: User) {
     await createSession(user);
 }
 
-export async function generateDescriptionAction(itemName: string, category: string) {
-    return { error: 'AI features are temporarily disabled.' };
-}
-
+// This action is now effectively disabled because the admin SDK is not configured.
+// User creation is handled on the client-side in AddUserForm.
 export async function addUserAction(prevState: any, formData: FormData): Promise<{ success?: boolean; message?: string; errors?: any }> {
     return { success: false, message: SERVER_ERROR_MESSAGE };
 }
 
+// This action requires the Admin SDK, which is not properly configured in this environment.
+// It's modified to fail gracefully with a clear error message.
 export async function deleteUserAction(userId: string): Promise<{ success: boolean; message: string }> {
     if (!userId) {
         return { success: false, message: 'User ID is missing.' };
     }
 
     try {
-        // This is the part that will likely fail due to environment issues.
+        // This will likely fail due to environment/permission issues.
         await adminAuth.deleteUser(userId);
-
-        // If Auth deletion is successful, proceed to delete from Firestore.
+        
+        // This part will only run if auth deletion succeeds.
         const userDocRef = adminDb.collection('users').doc(userId);
-        if ((await userDocRef.get()).exists) {
-            await userDocRef.delete();
-        }
-        revalidatePath('/');
+        await userDocRef.delete();
+        
+        revalidatePath('/'); // Revalidates the page where users are listed.
         return { success: true, message: 'User deleted successfully.' };
 
     } catch (error: any) {
-        // This block catches the expected permission error and provides a clear, actionable message.
-        if (error.code === 'auth/insufficient-permission' || error.code === 'app/invalid-credential' || (error.message && (error.message.includes('Credential implementation') || error.message.includes('permission')) )) {
-             return { success: false, message: "Server configuration error prevents user management (missing Firebase Admin permissions). Please use a new, unused username for now." };
+        // Provide a specific, actionable error for the most likely failure case.
+        if (error.code === 'app/invalid-credential' || (error.message && error.message.includes('Credential'))) {
+             return { success: false, message: "Server configuration error prevents user deletion (missing Firebase Admin permissions)." };
         }
         
-        // Handle case where user is already deleted from Auth but might exist in Firestore
+        // Handle other potential errors.
         if (error.code === 'auth/user-not-found') {
-            try {
-                const userDocRef = adminDb.collection('users').doc(userId);
-                if ((await userDocRef.get()).exists) {
-                    await userDocRef.delete();
-                    revalidatePath('/');
-                    return { success: true, message: 'Orphaned user record deleted from database.' };
-                }
-                return { success: false, message: 'User not found in Auth or database.'};
-            } catch (dbError: any) {
-                 return { success: false, message: dbError.message || 'An error occurred while cleaning up the database.' };
-            }
+            return { success: false, message: 'User not found in Firebase Authentication.'};
         }
 
-        return { success: false, message: error.message || 'An unknown error occurred.' };
+        return { success: false, message: error.message || 'An unknown error occurred during user deletion.' };
     }
 }
 
+// The following actions are disabled as they rely on the Admin SDK.
+// Their functionality should be implemented on the client side.
 
 export async function editCategoryAction(prevState: any, formData: FormData): Promise<{ success?: boolean; message?: string; errors?: any }> {
     return { success: false, message: SERVER_ERROR_MESSAGE };
 }
 
-export async function importItemsAction(
-  items: Omit<InventoryItem, 'id' | 'entryDate' | 'warehouse'>[],
-  warehouseName: string
-): Promise<{ success: boolean; message: string }> {
+export async function importItemsAction(items: any, warehouseName: string): Promise<{ success: boolean; message: string }> {
   return { success: false, message: SERVER_ERROR_MESSAGE };
 }
 
-export async function saveInventoryCountAction(
-  countedItems: CountedItemForReport[],
-  warehouseName: string
-): Promise<{ success: boolean; message: string; report?: InventoryCountReport }> {
+export async function saveInventoryCountAction(items: any, warehouseName: string): Promise<{ success: boolean; message: string; report?: any }> {
   return { success: false, message: SERVER_ERROR_MESSAGE };
 }
 
-export async function savePurchaseOrderAction(
-  payload: { id?: string; date: Date; items: PurchaseOrderItem[]; warehouseId: string; }
-): Promise<{ success: boolean; message?: string; note?: PurchaseOrder; }> {
+export async function savePurchaseOrderAction(payload: any): Promise<{ success: boolean; message?: string; note?: any; }> {
     return { success: false, message: SERVER_ERROR_MESSAGE };
 }
 
@@ -105,12 +80,7 @@ export async function receivePurchaseOrderAction(orderId: string, warehouseId: s
   return { success: false, message: SERVER_ERROR_MESSAGE };
 }
 
-export async function createCancellationNoteAction(
-  originalNoteId: string,
-  warehouseId: string,
-  reason: string,
-  itemsToReturnJSON: string
-): Promise<{ success: boolean; message: string; cancellationNote?: CancellationNote }> {
+export async function createCancellationNoteAction(originalNoteId: string, warehouseId: string, reason: string, itemsToReturnJSON: string): Promise<{ success: boolean; message: string; cancellationNote?: any }> {
   return { success: false, message: SERVER_ERROR_MESSAGE };
 }
 
@@ -122,45 +92,22 @@ export async function deleteBeneficiaryAction(id: string, warehouseId: string): 
     return { success: false, message: SERVER_ERROR_MESSAGE };
 }
 
-export async function saveDeliveryNoteAction(
-  payload: { date: Date; beneficiary: string; items: DeliveryNoteItem[]; warehouseId: string; }
-): Promise<{ success: boolean; message?: string; note?: DeliveryNote; }> {
+export async function saveDeliveryNoteAction(payload: any): Promise<{ success: boolean; message?: string; note?: any; }> {
   return { success: false, message: SERVER_ERROR_MESSAGE };
 }
 
-export async function editDeliveryNoteAction(
-  payload: { noteId: string; date: Date; beneficiary: string; items: DeliveryNoteItem[]; warehouseId: string; }
-): Promise<{ success: boolean; message?: string; note?: DeliveryNote; }> {
+export async function editDeliveryNoteAction(payload: any): Promise<{ success: boolean; message?: string; note?: any; }> {
   return { success: false, message: SERVER_ERROR_MESSAGE };
 }
 
 
 export async function checkLastConsumptionAction(itemId: string, vehicleRegistration: string): Promise<{ success: boolean; lastDate?: string }> {
-    // This action uses getDeliveryNotes which uses adminDb, so it will also fail.
-    // However, it's a read operation. For now, let's have it return a neutral response.
-    // In a real scenario, this too should move to the client.
-    try {
-        const allNotes = await getDeliveryNotes();
-        for (const note of allNotes) {
-            const foundItem = (note.items || []).find(item => 
-                item.inventoryItem.id === itemId && 
-                item.vehicleRegistration === vehicleRegistration
-            );
-
-            if (foundItem) {
-                return { success: true, lastDate: new Date(note.date).toISOString() };
-            }
-        }
-        return { success: true };
-    } catch (e) {
-        console.error('Failed to check last consumption:', e);
-        // Silently fail but don't block the UI with the server error message for this read op.
-        return { success: false };
-    }
+    // This action would also fail due to admin SDK issues.
+    // It's better to implement this logic on the client-side.
+    return { success: false };
 }
 
-export async function generateConsumptionReportAction(prevState: any, formData: FormData): Promise<{ success: boolean; message?: string; report?: Report }> {
-  // This also uses admin-sdk via getDeliveryNotes.
+export async function generateConsumptionReportAction(prevState: any, formData: FormData): Promise<{ success: boolean; message?: string; report?: any }> {
   return { success: false, message: SERVER_ERROR_MESSAGE };
 }
 

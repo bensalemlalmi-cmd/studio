@@ -103,66 +103,93 @@ export function LoginForm() {
     e.preventDefault();
     setLoading(true);
     setError(null);
-
-    if (!auth || !firestore) {
-      setError("Firebase not initialized.");
-      setLoading(false);
-      return;
-    }
     
-    if (!username.trim() || !password.trim()) {
+    const loginInput = username.trim();
+    const pass = password.trim();
+
+    if (!loginInput || !pass) {
         setError(t('login.invalidCredentials'));
         setLoading(false);
         return;
     }
-    
-    try {
-        // 1. Look up email from username
-        const usernameRef = doc(firestore, 'usernames', username.toLowerCase());
-        const usernameSnap = await getDoc(usernameRef);
+    if (!auth || !firestore) {
+        setError("Firebase not initialized.");
+        setLoading(false);
+        return;
+    }
 
-        if (!usernameSnap.exists()) {
-            throw new Error('auth/user-not-found');
+    try {
+        let userCredential;
+
+        // Optimistic Step 1: Assume input is an email and try to sign in
+        try {
+            userCredential = await signInWithEmailAndPassword(auth, loginInput, pass);
+        } catch (error: any) {
+            if (error.code === 'auth/invalid-email') {
+                // It's not a valid email, so treat it as a username.
+                const usernameRef = doc(firestore, 'usernames', loginInput.toLowerCase());
+                const usernameSnap = await getDoc(usernameRef);
+
+                if (usernameSnap.exists()) {
+                    const foundEmail = usernameSnap.data().email;
+                    // Now try signing in with the email found via username
+                    userCredential = await signInWithEmailAndPassword(auth, foundEmail, pass);
+                } else {
+                    // Username not found, so the user doesn't exist either way.
+                    throw new Error('auth/user-not-found'); // Re-throw to be caught by outer catch
+                }
+            } else {
+                // It was a valid email format, but another error occurred (like wrong password).
+                // Re-throw to be caught by the outer catch.
+                throw error;
+            }
         }
 
-        const foundEmail = usernameSnap.data().email;
-
-        // 2. Try to sign in with the found email
-        const userCredential = await signInWithEmailAndPassword(auth, foundEmail, password);
+        // If we reach here, login was successful.
         const firebaseUser = userCredential.user;
         
-        // 3. --- Seeding logic for first admin login ---
-        const metadataDocRef = doc(firestore, 'metadata', 'user_setup');
-        const metadataDoc = await getDoc(metadataDocRef);
-        if (metadataDoc.exists() && !metadataDoc.data().seedDataImported) {
-            const userDocSnapForRole = await getDoc(doc(firestore, 'users', firebaseUser.uid));
-            if (userDocSnapForRole.exists() && userDocSnapForRole.data().role === 'Admin') {
+        const userDocSnap = await getDoc(doc(firestore, 'users', firebaseUser.uid));
+
+        if (userDocSnap.exists()) {
+            const userProfile = userDocSnap.data() as Omit<User, 'id'>;
+
+            // --- Migration Logic for legacy user ---
+            if (userProfile.username && firebaseUser.email) {
+                const usernameRef = doc(firestore, 'usernames', userProfile.username.toLowerCase());
+                const usernameSnap = await getDoc(usernameRef);
+                if (!usernameSnap.exists()) {
+                    await setDoc(usernameRef, { email: firebaseUser.email, uid: firebaseUser.uid });
+                }
+            }
+
+            // --- Seeding logic for first admin login ---
+            const metadataDocRef = doc(firestore, 'metadata', 'user_setup');
+            const metadataDoc = await getDoc(metadataDocRef);
+            if (metadataDoc.exists() && !metadataDoc.data().seedDataImported && userProfile.role === 'Admin') {
                 await seedInitialData(firestore);
                 await setDoc(metadataDocRef, { seedDataImported: true }, { merge: true });
                 toast({ title: "Données initiales créées", description: "Des exemples de données ont été ajoutés à votre application." });
             }
-        }
 
-        // 4. Get user data and create session
-        const userDocSnap = await getDoc(doc(firestore, 'users', firebaseUser.uid));
-
-        if (userDocSnap.exists()) {
-            const sessionUser: User = { id: firebaseUser.uid, ...userDocSnap.data() } as User;
+            // --- Session Creation ---
+            const sessionUser: User = { id: firebaseUser.uid, ...userProfile };
             await createSessionAction(sessionUser);
             router.push('/');
         } else {
             setError("User profile not found. Please contact an administrator.");
         }
+
     } catch (error: any) {
-        if (error.code === 'auth/user-not-found' || error.message === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
-             setError(t('login.invalidCredentials'));
+        // Catch all login failures here (wrong password, user not found, etc.)
+        if (error.code === 'auth/invalid-credential' || error.message === 'auth/user-not-found') {
+            setError(t('login.invalidCredentials'));
         } else {
-             setError(error.message);
+            setError(error.message);
         }
     } finally {
         setLoading(false);
     }
-  };
+};
 
   const handleFirstAdminSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

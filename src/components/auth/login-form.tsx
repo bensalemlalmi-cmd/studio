@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore } from '@/firebase';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
 import { doc, setDoc, getDoc, writeBatch, type Firestore, collection } from 'firebase/firestore';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -76,7 +76,6 @@ export function LoginForm() {
   const firestore = useFirestore();
   const router = useRouter();
 
-  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -84,6 +83,9 @@ export function LoginForm() {
   const [adminExists, setAdminExists] = useState<boolean | null>(null);
   const [showVerificationMessage, setShowVerificationMessage] = useState(false);
   const [verificationEmail, setVerificationEmail] = useState('');
+
+  // This is for the first admin setup only
+  const [username, setUsername] = useState('');
 
   useEffect(() => {
     async function checkAdminStatus() {
@@ -100,6 +102,85 @@ export function LoginForm() {
     }
     checkAdminStatus();
   }, [firestore]);
+  
+  const handleGoogleSignIn = async () => {
+    setLoading(true);
+    setError(null);
+    if (!auth || !firestore) {
+        setError("Firebase not initialized.");
+        setLoading(false);
+        return;
+    }
+
+    const provider = new GoogleAuthProvider();
+    try {
+        const userCredential = await signInWithPopup(auth, provider);
+        const firebaseUser = userCredential.user;
+
+        const userDocRef = doc(firestore, 'users', firebaseUser.uid);
+        const userDocSnap = await getDoc(userDocRef);
+
+        let userProfile: Omit<User, 'id'>;
+
+        if (!userDocSnap.exists()) {
+            // This is a new user signing up with Google
+            const metadataDocRef = doc(firestore, 'metadata', 'user_setup');
+            const metadataDoc = await getDoc(metadataDocRef);
+            const isFirstAdmin = !(metadataDoc.exists() && metadataDoc.data().adminExists);
+
+            if (isFirstAdmin) {
+                // First user ever -> make them Admin
+                const username = firebaseUser.email?.split('@')[0].toLowerCase() || firebaseUser.uid;
+                userProfile = {
+                    email: firebaseUser.email!,
+                    username: username,
+                    role: 'Admin',
+                    warehouse: ''
+                };
+                
+                const usernameLookupRef = doc(firestore, 'usernames', username);
+                
+                const batch = writeBatch(firestore);
+                batch.set(userDocRef, userProfile);
+                batch.set(usernameLookupRef, { email: userProfile.email, uid: firebaseUser.uid });
+                batch.set(metadataDocRef, { adminExists: true, seedDataImported: false });
+                await batch.commit();
+
+                // Seed initial data for the first admin
+                await seedInitialData(firestore);
+                await setDoc(metadataDocRef, { seedDataImported: true }, { merge: true });
+                toast({ title: "Bienvenue, Administrateur !", description: "Des exemples de données ont été ajoutés à votre application." });
+
+            } else {
+                // An admin already exists, this is an unauthorized sign-up
+                setError(t('login.unauthorizedGoogleSignIn'));
+                setLoading(false);
+                await auth.signOut(); // Sign them out
+                return;
+            }
+        } else {
+            // Returning user
+            userProfile = userDocSnap.data() as Omit<User, 'id'>;
+        }
+
+        // --- Session Creation for both new admin and returning user ---
+        const sessionUser: User = { id: firebaseUser.uid, ...userProfile };
+        await createSessionAction(sessionUser);
+        router.push('/');
+
+    } catch (error: any) {
+        if (error.code === 'auth/popup-closed-by-user') {
+            setError(t('login.popupClosed'));
+        } else if (error.code === 'auth/account-exists-with-different-credential') {
+             setError(t('login.emailInUseDifferentCredential'));
+        } else {
+            setError(error.message || 'An unknown error occurred during Google Sign-In.');
+        }
+    } finally {
+        setLoading(false);
+    }
+  };
+
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,49 +208,21 @@ export function LoginForm() {
 
         if (userDocSnap.exists()) {
             const userProfile = userDocSnap.data() as Omit<User, 'id'>;
-
-            // --- Enforce email verification for Admins ---
+            
             if (userProfile.role === 'Admin' && !firebaseUser.emailVerified) {
                 setError(t('login.adminNotVerified'));
                 await sendEmailVerification(firebaseUser); // Resend verification email
                 toast({ title: t('login.verificationResent') });
                 setLoading(false);
-                return; // STOP LOGIN
+                return; 
             }
 
-            // --- Migration & Data Consistency Logic ---
-            let finalUsername = userProfile.username;
-            if (!finalUsername && userProfile.email) {
-                // If user profile has no username, create one and migrate.
-                finalUsername = userProfile.email.split('@')[0].toLowerCase();
-                const userDocRef = doc(firestore, 'users', firebaseUser.uid);
-                const usernameLookupRef = doc(firestore, 'usernames', finalUsername);
-                
-                const batch = writeBatch(firestore);
-                batch.update(userDocRef, { username: finalUsername });
-                batch.set(usernameLookupRef, { email: userProfile.email, uid: firebaseUser.uid });
-                
-                await batch.commit();
-
-                toast({ title: "Mise à jour du compte", description: "Votre compte a été migré avec succès. Vous pouvez maintenant vous connecter avec votre nom d'utilisateur." });
-            }
-
-            // --- Seeding logic for first admin login ---
-            const metadataDocRef = doc(firestore, 'metadata', 'user_setup');
-            const metadataDoc = await getDoc(metadataDocRef);
-            if (metadataDoc.exists() && !metadataDoc.data().seedDataImported && userProfile.role === 'Admin') {
-                await seedInitialData(firestore);
-                await setDoc(metadataDocRef, { seedDataImported: true }, { merge: true });
-                toast({ title: "Données initiales créées", description: "Des exemples de données ont été ajoutés à votre application." });
-            }
-
-            // --- Session Creation ---
-            const sessionUser: User = { id: firebaseUser.uid, ...userProfile, username: finalUsername };
+            const sessionUser: User = { id: firebaseUser.uid, ...userProfile };
             await createSessionAction(sessionUser);
             router.push('/');
 
         } else {
-            setError("User profile not found. Please contact an administrator.");
+            setError(t('login.invalidCredentials'));
         }
 
     } catch (error: any) {
@@ -200,7 +253,6 @@ export function LoginForm() {
         return;
     }
     
-    // Check if username is already taken
     const usernameRef = doc(firestore, "usernames", username.toLowerCase());
     const usernameSnap = await getDoc(usernameRef);
     if (usernameSnap.exists()) {
@@ -213,7 +265,6 @@ export function LoginForm() {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
         
-        // Send verification email
         await sendEmailVerification(user);
         
         const newAdminData: Omit<User, 'id'> = { email: email.trim(), username: username.trim().toLowerCase(), role: 'Admin', warehouse: '' };
@@ -225,6 +276,9 @@ export function LoginForm() {
         batch.set(doc(firestore, 'usernames', username.trim().toLowerCase()), usernameLookupData);
         batch.set(metadataDocRef, { adminExists: true, seedDataImported: false });
         await batch.commit();
+        
+        await seedInitialData(firestore);
+        await setDoc(metadataDocRef, { seedDataImported: true }, { merge: true });
 
         setVerificationEmail(email.trim());
         setShowVerificationMessage(true);
@@ -336,6 +390,23 @@ export function LoginForm() {
             {loading ? t('login.signingInButton') : t('login.signInButton')}
         </Button>
         </form>
+
+        <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground">
+                    {t('login.orContinueWith')}
+                </span>
+            </div>
+        </div>
+
+        <Button variant="outline" className="w-full" onClick={handleGoogleSignIn} disabled={loading}>
+            <svg className="mr-2 h-4 w-4" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="google" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 512"><path fill="currentColor" d="M488 261.8C488 403.3 381.5 512 244 512 111.8 512 0 400.2 0 261.8 0 123.8 111.8 14 244 14c77.3 0 143.3 31.4 191.1 82.1l-73.2 71.7c-25.5-24.3-60.6-39.3-117.9-39.3-104.1 0-188.3 84.8-188.3 189.3s84.2 189.3 188.3 189.3c110.4 0 166.8-76.2 172.9-116.9H244v-90.2h244z"></path></svg>
+            {t('login.signInWithGoogle')}
+        </Button>
+
          <div className="mt-4 text-center text-sm">
             <Dialog>
                 <DialogTrigger asChild>

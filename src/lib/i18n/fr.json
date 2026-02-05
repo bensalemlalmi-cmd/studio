@@ -34,7 +34,12 @@
     "verificationSent": "Un e-mail de vérification a été envoyé à {email}. Veuillez consulter votre boîte de réception et cliquer sur le lien pour activer votre compte avant de vous connecter.",
     "adminNotVerified": "Compte administrateur non vérifié. Veuillez consulter votre e-mail pour le lien de vérification.",
     "verificationResent": "Un nouvel e-mail de vérification a été envoyé.",
-    "continueToLogin": "Continuer vers la connexion"
+    "continueToLogin": "Continuer vers la connexion",
+    "orContinueWith": "Ou continuer avec",
+    "signInWithGoogle": "Se connecter avec Google",
+    "unauthorizedGoogleSignIn": "Compte non enregistré. Veuillez contacter un administrateur.",
+    "popupClosed": "La fenêtre de connexion a été fermée. Veuillez réessayer.",
+    "emailInUseDifferentCredential": "Un compte existe déjà avec cet e-mail mais avec une méthode de connexion différente. Essayez de vous connecter avec cette méthode."
   },
   "adminDashboard": {
     "title": "Tableau de bord administrateur",

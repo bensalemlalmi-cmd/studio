@@ -1,16 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore } from '@/firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
-import { doc, setDoc, getDoc, collection, writeBatch, type Firestore } from 'firebase/firestore';
+import { doc, setDoc, getDoc, collection, writeBatch, type Firestore, query, where, getDocs } from 'firebase/firestore';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
-import { LogIn } from 'lucide-react';
+import { LogIn, UserPlus } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
 import { createSessionAction } from '@/app/actions';
 import type { User } from '@/lib/types';
@@ -66,7 +66,6 @@ async function seedInitialData(firestore: Firestore) {
   await batch.commit();
 }
 
-
 export function LoginForm() {
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -74,126 +73,209 @@ export function LoginForm() {
   const firestore = useFirestore();
   const router = useRouter();
 
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [adminExists, setAdminExists] = useState<boolean | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  useEffect(() => {
+    async function checkAdminStatus() {
+      if (!firestore) return;
+      try {
+        const metadataDocRef = doc(firestore, 'metadata', 'user_setup');
+        const metadataDoc = await getDoc(metadataDocRef);
+        setAdminExists(metadataDoc.exists() && metadataDoc.data().adminExists);
+      } catch (e) {
+        setError("Could not connect to the database.");
+      } finally {
+        setLoading(false);
+      }
+    }
+    checkAdminStatus();
+  }, [firestore]);
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
 
     if (!auth || !firestore) {
-      setError("Firebase not initialized. Please try again later.");
+      setError("Firebase not initialized.");
       setLoading(false);
       return;
     }
     
-    if (!email.trim() || !password.trim()) {
+    if (!username.trim() || !password.trim()) {
         setError(t('login.invalidCredentials'));
+        setLoading(false);
+        return;
+    }
+    
+    try {
+        // 1. Look up email from username
+        const usernameRef = doc(firestore, 'usernames', username.toLowerCase());
+        const usernameSnap = await getDoc(usernameRef);
+
+        if (!usernameSnap.exists()) {
+            throw new Error('auth/user-not-found');
+        }
+
+        const foundEmail = usernameSnap.data().email;
+
+        // 2. Try to sign in with the found email
+        const userCredential = await signInWithEmailAndPassword(auth, foundEmail, password);
+        const firebaseUser = userCredential.user;
+        
+        // 3. --- Seeding logic for first VERIFIED admin login ---
+        const metadataDocRef = doc(firestore, 'metadata', 'user_setup');
+        const metadataDoc = await getDoc(metadataDocRef);
+        if (metadataDoc.exists() && !metadataDoc.data().seedDataImported) {
+            const userDocSnapForRole = await getDoc(doc(firestore, 'users', firebaseUser.uid));
+            if (userDocSnapForRole.exists() && userDocSnapForRole.data().role === 'Admin') {
+                await seedInitialData(firestore);
+                await setDoc(metadataDocRef, { seedDataImported: true }, { merge: true });
+                toast({ title: "Données initiales créées", description: "Des exemples de données ont été ajoutés à votre application." });
+            }
+        }
+
+        // 4. Get user data and create session
+        const userDocSnap = await getDoc(doc(firestore, 'users', firebaseUser.uid));
+
+        if (userDocSnap.exists()) {
+            const sessionUser: User = { id: firebaseUser.uid, ...userDocSnap.data() } as User;
+            await createSessionAction(sessionUser);
+            router.push('/');
+        } else {
+            setError("User profile not found. Please contact an administrator.");
+        }
+    } catch (error: any) {
+        if (error.code === 'auth/user-not-found' || error.message === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
+             setError(t('login.invalidCredentials'));
+        } else {
+             setError(error.message);
+        }
+    } finally {
+        setLoading(false);
+    }
+  };
+
+  const handleFirstAdminSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+
+    if (!auth || !firestore) {
+      setError("Firebase not initialized.");
+      setLoading(false);
+      return;
+    }
+
+    if (!email.trim() || !username.trim() || !password.trim()) {
+        setError(t('login.allFieldsRequired'));
+        setLoading(false);
+        return;
+    }
+    
+    // Check if username is already taken
+    const usernameRef = doc(firestore, "usernames", username.toLowerCase());
+    const usernameSnap = await getDoc(usernameRef);
+    if (usernameSnap.exists()) {
+        setError(t('adminDashboard.usernameTaken'));
         setLoading(false);
         return;
     }
 
     try {
-      // 1. Try to sign in
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      const firebaseUser = userCredential.user;
-      
-      const metadataDocRef = doc(firestore, 'metadata', 'user_setup');
-      const metadataDoc = await getDoc(metadataDocRef);
-      const adminAlreadyExists = metadataDoc.exists() && metadataDoc.data().adminExists;
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
 
-      // 1a. Check if email is verified (ONLY for first admin)
-      if (!firebaseUser.emailVerified && !adminAlreadyExists) {
-        await sendEmailVerification(firebaseUser);
-        setError(t('login.emailNotVerifiedResent'));
-        setLoading(false);
-        return;
-      }
-
-      // 1b. --- Seeding logic for first VERIFIED admin login ---
-      if (adminAlreadyExists && !metadataDoc.data().seedDataImported) {
-          const userDocSnapForRole = await getDoc(doc(firestore, 'users', firebaseUser.uid));
-          if (userDocSnapForRole.exists() && userDocSnapForRole.data().role === 'Admin') {
-            await seedInitialData(firestore);
-            await setDoc(metadataDocRef, { seedDataImported: true }, { merge: true });
-            toast({ title: "Données initiales créées", description: "Des exemples de données ont été ajoutés à votre application." });
-          }
-      }
-      // --- End seeding logic ---
-
-      // 1c. Get user data and create session
-      const userDocSnap = await getDoc(doc(firestore, 'users', firebaseUser.uid));
-
-      if (userDocSnap.exists()) {
-        const sessionUser: User = { id: firebaseUser.uid, ...userDocSnap.data() } as User;
-        await createSessionAction(sessionUser);
-        router.push('/');
-      } else {
-         setError("User profile not found. Please contact an administrator.");
-      }
-    } catch (signInError: any) {
-      // 2. Sign-in failed, check if it's because the user doesn't exist.
-      if (signInError.code === 'auth/user-not-found' || signInError.code === 'auth/invalid-credential') {
+        await sendEmailVerification(user);
+        
+        const newAdminData: Omit<User, 'id'> = { email: email.trim(), username: username.trim().toLowerCase(), role: 'Admin', warehouse: '' };
+        const usernameLookupData = { email: email.trim(), uid: user.uid };
         const metadataDocRef = doc(firestore, 'metadata', 'user_setup');
-        try {
-          const metadataDoc = await getDoc(metadataDocRef);
-          if (metadataDoc.exists() && metadataDoc.data().adminExists) {
-              // Admin already exists, so it's just wrong credentials.
-              setError(t('login.invalidCredentials'));
-              setLoading(false);
-              return;
-          }
 
-          // 2a. Create the first Admin user in Auth
-          const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-          const user = userCredential.user;
-          
-          // 2b. Send verification email
-          await sendEmailVerification(user);
-          
-          // 2c. Create user document in Firestore and mark admin as existing
-          const newAdminData: Omit<User, 'id'> = { email: email.trim(), role: 'Admin', warehouse: '' };
-          await setDoc(doc(firestore, 'users', user.uid), newAdminData);
-          await setDoc(metadataDocRef, { adminExists: true, seedDataImported: false }, { merge: true });
+        const batch = writeBatch(firestore);
+        batch.set(doc(firestore, 'users', user.uid), newAdminData);
+        batch.set(doc(firestore, 'usernames', username.trim().toLowerCase()), usernameLookupData);
+        batch.set(metadataDocRef, { adminExists: true, seedDataImported: false });
+        await batch.commit();
 
-          // 2d. Inform user to verify email - DO NOT LOG IN
-          toast({ title: t('login.accountCreated'), description: t('login.verificationEmailSent') });
-          setError(t('login.verificationEmailSent'));
+        toast({ title: t('login.accountCreated'), description: t('login.verificationEmailSent') });
+        setError(t('login.verificationEmailSent'));
+        // Don't log in, force verification
+        // After this, the component will re-render in the standard login form
+        setAdminExists(true);
 
-        } catch (signUpError: any) {
-          if (signUpError.code === 'auth/email-already-in-use') {
-            setError(t('login.invalidCredentials'));
-          } else if (signUpError.code === 'auth/weak-password') {
-             setError(t('login.weakPassword'));
-          } else {
+    } catch (signUpError: any) {
+        if (signUpError.code === 'auth/email-already-in-use') {
+            setError(t('login.emailInUse'));
+        } else if (signUpError.code === 'auth/weak-password') {
+            setError(t('login.weakPassword'));
+        } else {
             setError(signUpError.message);
-          }
         }
-      } else {
-        setError(signInError.message || t('login.invalidCredentials'));
-      }
     } finally {
-      setLoading(false);
+        setLoading(false);
     }
   };
 
+  if (loading) {
+    return (
+        <div className="space-y-4 animate-pulse">
+            <div className="space-y-2"><div className="h-4 bg-muted rounded w-1/4"></div><div className="h-10 bg-muted rounded"></div></div>
+            <div className="space-y-2"><div className="h-4 bg-muted rounded w-1/4"></div><div className="h-10 bg-muted rounded"></div></div>
+            <div className="h-10 bg-muted rounded"></div>
+        </div>
+    );
+  }
+  
+  if (adminExists === false) {
+    return (
+        <div className="space-y-4">
+             <div className="text-center mb-4">
+                <h2 className="text-xl font-bold">{t('login.setupTitle')}</h2>
+                <p className="text-sm text-muted-foreground">{t('login.setupDescription')}</p>
+             </div>
+            <form onSubmit={handleFirstAdminSubmit} className="space-y-4">
+            <div className="space-y-2">
+                <Label htmlFor="email">{t('login.emailLabel')}</Label>
+                <Input id="email" name="email" type="email" autoComplete="email" placeholder={t('login.emailPlaceholder')} required value={email} onChange={(e) => setEmail(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="username">{t('login.usernameSetupLabel')}</Label>
+                <Input id="username" name="username" type="text" autoComplete="username" placeholder={t('login.usernamePlaceholder')} required value={username} onChange={(e) => setUsername(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="password">{t('login.passwordLabel')}</Label>
+                <Input id="password" name="password" type="password" autoComplete="new-password" placeholder="••••••••" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            </div>
+            {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+            <Button type="submit" className="w-full" disabled={loading}>
+                <UserPlus className="mr-2 h-4 w-4" />
+                {loading ? t('login.creatingAccount') : t('login.createAdminAccount')}
+            </Button>
+            </form>
+        </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleLogin} className="space-y-4">
         <div className="space-y-2">
-            <Label htmlFor="email">{t('login.usernameLabel')}</Label>
+            <Label htmlFor="username">{t('login.usernameLabel')}</Label>
             <Input 
-            id="email" 
-            name="email" 
-            type="email"
-            autoComplete="email"
+            id="username" 
+            name="username" 
+            type="text"
+            autoComplete="username"
             placeholder={t('login.usernamePlaceholder')}
             required 
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
             />
         </div>
         <div className="space-y-2">

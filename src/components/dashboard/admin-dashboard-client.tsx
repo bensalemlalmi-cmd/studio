@@ -334,7 +334,8 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                             <Table>
                                 <TableHeader>
                                     <TableRow>
-                                        <TableHead>{t('adminDashboard.username')}</TableHead>
+                                        <TableHead>{t('login.usernameSetupLabel')}</TableHead>
+                                        <TableHead>{t('login.emailLabel')}</TableHead>
                                         <TableHead>{t('adminDashboard.role')}</TableHead>
                                         <TableHead>Warehouse</TableHead>
                                         <TableHead><span className="sr-only">Actions</span></TableHead>
@@ -343,7 +344,8 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                                 <TableBody>
                                     {users.map(user => (
                                         <TableRow key={user.id}>
-                                            <TableCell className="font-medium">{user.email}</TableCell>
+                                            <TableCell className="font-medium">{user.username}</TableCell>
+                                            <TableCell>{user.email}</TableCell>
                                             <TableCell>{user.role}</TableCell>
                                             <TableCell>{user.warehouse || 'N/A'}</TableCell>
                                             <TableCell className="text-right">
@@ -369,7 +371,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                                     ))}
                                     {users.length === 0 && !isLoading && (
                                         <TableRow>
-                                            <TableCell colSpan={4} className="h-24 text-center">{t('deliveryNote.noResults')}</TableCell>
+                                            <TableCell colSpan={5} className="h-24 text-center">{t('deliveryNote.noResults')}</TableCell>
                                         </TableRow>
                                     )}
                                 </TableBody>
@@ -400,7 +402,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t('adminDashboard.deleteUserTitle')}</AlertDialogTitle>
                         <AlertDialogDescription>
-                           {t('adminDashboard.deleteUserDesc')} <strong>{userToDelete?.email}</strong>?
+                           {t('adminDashboard.deleteUserDesc')} <strong>{userToDelete?.username}</strong>?
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

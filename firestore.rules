@@ -91,7 +91,8 @@ service cloud.firestore {
 
       return isExistingOwner
         && incomingData.role == existingData.role
-        && incomingData.warehouse == existingData.warehouse;
+        && incomingData.warehouse == existingData.warehouse
+        && incomingData.username == existingData.username;
     }
 
     // ----------------------------------------------------------------------
@@ -262,6 +263,17 @@ service cloud.firestore {
     match /image-capture-sessions/{sessionId} {
       allow create: if request.auth.uid == request.resource.data.userId;
       allow read, update, delete: if request.auth.uid == resource.data.userId;
+    }
+
+    /**
+     * @description Public mapping of usernames to emails for login purposes.
+     * Anyone can read this to find an email from a username.
+     * Creation is restricted to admins or the user themselves.
+     */
+    match /usernames/{username} {
+      allow get: if true;
+      allow create: if isAdmin() || (request.auth.uid == request.resource.data.uid);
+      allow update, delete: if isAdmin();
     }
 
   }

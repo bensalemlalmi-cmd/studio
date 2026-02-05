@@ -19,9 +19,10 @@ import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, deleteApp } from 'firebase/app';
 import { getAuth, createUserWithEmailAndPassword } from 'firebase/auth';
 import { useFirestore } from '@/firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, writeBatch, getDoc } from 'firebase/firestore';
 
 const addUserFormSchema = z.object({
+    username: z.string().min(3, 'Username must be at least 3 characters').regex(/^[a-z0-9_.-]+$/, 'Username can only contain lowercase letters, numbers, and . - _'),
     email: z.string().email('Invalid email address'),
     password: z.string().min(6, 'Password must be at least 6 characters'),
     role: z.string().min(1, 'Role is required'),
@@ -49,6 +50,7 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
     const form = useForm<AddUserFormValues>({
         resolver: zodResolver(addUserFormSchema),
         defaultValues: {
+            username: '',
             email: '',
             password: '',
             role: 'Employé',
@@ -68,6 +70,17 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
         setFormError(null);
 
         const email = values.email.trim();
+        const username = values.username.trim().toLowerCase();
+        
+        // Check if username is already taken
+        const usernameRef = doc(firestore, "usernames", username);
+        const usernameSnap = await getDoc(usernameRef);
+        if (usernameSnap.exists()) {
+            form.setError("username", { type: "manual", message: t('adminDashboard.usernameTaken') });
+            setFormError(t('adminDashboard.usernameTaken'));
+            setIsLoading(false);
+            return;
+        }
         
         // Use a temporary app instance to create user without signing out the admin
         const tempAppName = `temp-user-creation-${Date.now()}`;
@@ -79,23 +92,38 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
             const userCredential = await createUserWithEmailAndPassword(tempAuth, email, values.password);
             const newUser = userCredential.user;
 
-            // 2. Create user document in Firestore using the main instance
-            const newUserDoc: Omit<User, 'id'> = {
+            // 2. Create user document and username lookup in Firestore using a batch write
+            const newUserDocData: Omit<User, 'id'> = {
+                username: username,
                 email: email,
                 role: values.role as 'Admin' | 'Employé',
                 warehouse: values.role === 'Employé' ? values.warehouse : '',
             };
-            await setDoc(doc(firestore, 'users', newUser.uid), newUserDoc);
+            
+            const usernameLookupData = {
+                email: email,
+                uid: newUser.uid
+            };
+            
+            const batch = writeBatch(firestore);
+            const userDocRef = doc(firestore, 'users', newUser.uid);
+            const usernameDocRef = doc(firestore, 'usernames', username);
 
-            // No verification email sent for users created by admin
+            batch.set(userDocRef, newUserDocData);
+            batch.set(usernameDocRef, usernameLookupData);
+
+            await batch.commit();
+
             toast({ title: t('adminDashboard.success'), description: t('adminDashboard.userCreatedSuccess') });
             onFinished();
 
         } catch (error: any) {
             if (error.code === 'auth/email-already-in-use') {
-                setFormError(t('adminDashboard.usernameTaken'));
+                setFormError(t('login.emailInUse'));
+                 form.setError("email", { type: "manual", message: t('login.emailInUse')});
             } else if (error.code === 'auth/weak-password') {
                 setFormError(t('login.weakPassword'));
+                form.setError("password", { type: "manual", message: t('login.weakPassword')});
             }
              else {
                 setFormError(error.message);
@@ -110,10 +138,17 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+                 <FormField control={form.control} name="username" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>{t('login.usernameSetupLabel')}</FormLabel>
+                        <FormControl><Input placeholder={t('login.usernamePlaceholder')} {...field} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )} />
                 <FormField control={form.control} name="email" render={({ field }) => (
                     <FormItem>
-                        <FormLabel>{t('adminDashboard.username')}</FormLabel>
-                        <FormControl><Input type="email" placeholder={t('login.usernamePlaceholder')} {...field} /></FormControl>
+                        <FormLabel>{t('login.emailLabel')}</FormLabel>
+                        <FormControl><Input type="email" placeholder={t('login.emailPlaceholder')} {...field} /></FormControl>
                         <FormMessage />
                     </FormItem>
                 )} />

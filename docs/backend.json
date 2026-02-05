@@ -6,6 +6,10 @@
       "type": "object",
       "description": "Represents a user of the application.",
       "properties": {
+        "username": {
+          "type": "string",
+          "description": "The user's unique public username."
+        },
         "email": {
           "type": "string",
           "description": "The user's unique email address.",
@@ -21,8 +25,29 @@
         }
       },
       "required": [
+        "username",
         "email",
         "role"
+      ]
+    },
+    "UsernameLookup": {
+      "title": "Username Lookup",
+      "type": "object",
+      "description": "Publicly readable mapping of a username to an email and UID.",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "uid": {
+          "type": "string",
+          "description": "The user's unique ID."
+        }
+      },
+      "required": [
+        "email",
+        "uid"
       ]
     },
     "Store": {
@@ -337,6 +362,10 @@
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/User" },
       "description": "Stores user profiles."
+    },
+    "/usernames/{username}": {
+      "schema": { "$ref": "#/entities/UsernameLookup" },
+      "description": "Stores username-to-email mappings for login."
     },
     "/stores/{storeId}": {
       "schema": { "$ref": "#/entities/Store" },

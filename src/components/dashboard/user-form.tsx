@@ -18,7 +18,6 @@ import { Label } from '../ui/label';
 const userFormSchema = z.object({
   role: z.string().min(1, 'Role is required'),
   warehouse: z.string().optional(),
-  password: z.string().optional(),
 }).refine(data => {
     if (data.role === 'Employé' && !data.warehouse) {
         return false;
@@ -41,7 +40,6 @@ export function UserForm({ stores, user, onFinished }: { stores: Store[], user: 
         defaultValues: {
             role: user.role || 'Employé',
             warehouse: user.warehouse || '',
-            password: '',
         },
     });
     
@@ -51,7 +49,7 @@ export function UserForm({ stores, user, onFinished }: { stores: Store[], user: 
         if (!firestore) return;
         const userRef = doc(firestore, 'users', user.id);
         
-        // Only role and warehouse can be updated. Email is read-only.
+        // Only role and warehouse can be updated. Email and username are read-only.
         const dataToUpdate = {
             role: data.role,
             warehouse: data.role === 'Employé' ? data.warehouse : '',
@@ -66,27 +64,26 @@ export function UserForm({ stores, user, onFinished }: { stores: Store[], user: 
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <div className="space-y-2">
-                    <Label>{t('adminDashboard.username')}</Label>
-                    <Input value={user.email} readOnly disabled />
+                <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label>{t('login.usernameSetupLabel')}</Label>
+                        <Input value={user.username} readOnly disabled />
+                    </div>
+                     <div className="space-y-2">
+                        <Label>{t('login.emailLabel')}</Label>
+                        <Input value={user.email} readOnly disabled />
+                    </div>
                 </div>
                 
-                <FormField
-                    control={form.control}
-                    name="password"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>{t('login.passwordLabel')}</FormLabel>
-                            <FormControl>
-                                <Input type="password" {...field} placeholder={t('adminDashboard.passwordPlaceholder')} disabled />
-                            </FormControl>
-                            <FormDescription>
-                                {t('adminDashboard.passwordChangeDisabled')}
-                            </FormDescription>
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
+                 <FormItem>
+                    <FormLabel>{t('login.passwordLabel')}</FormLabel>
+                    <FormControl>
+                        <Input type="password" placeholder={t('adminDashboard.passwordPlaceholder')} disabled />
+                    </FormControl>
+                    <FormDescription>
+                        {t('adminDashboard.passwordChangeDisabled')}
+                    </FormDescription>
+                </FormItem>
 
                 <FormField
                     control={form.control}

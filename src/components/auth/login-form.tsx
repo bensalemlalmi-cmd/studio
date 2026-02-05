@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore } from '@/firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
-import { doc, setDoc, getDoc, collection, writeBatch, type Firestore, query, where, getDocs } from 'firebase/firestore';
+import { doc, setDoc, getDoc, collection, writeBatch, type Firestore, query, where, getDocs, updateDoc } from 'firebase/firestore';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { LogIn, UserPlus, CheckCircle } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
-import { createSessionAction, findUserByUsernameAction } from '@/app/actions';
+import { createSessionAction } from '@/app/actions';
 import type { User } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -121,44 +121,43 @@ export function LoginForm() {
     }
 
     try {
-        let emailToAuth: string;
+        let emailToAuth: string | null = null;
         const isEmailFormat = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginInput);
 
         if (isEmailFormat) {
             emailToAuth = loginInput;
         } else {
-            // It's a username. First, try the fast public lookup table.
+            // It's a username. Try the fast public lookup table.
             const usernameRef = doc(firestore, 'usernames', loginInput.toLowerCase());
             const usernameSnap = await getDoc(usernameRef);
             
             if (usernameSnap.exists()) {
                 emailToAuth = usernameSnap.data().email;
             } else {
-                // If not in the public table, it's a legacy account or invalid.
-                // Call a server action to query the main users collection.
-                const result = await findUserByUsernameAction(loginInput);
-                if (result.email) {
-                    emailToAuth = result.email;
-                } else {
-                    // Username not found anywhere. Treat as invalid credentials.
-                    setError(t('login.invalidCredentials'));
-                    setLoading(false);
-                    return;
-                }
+                 // The username doesn't exist in the public lookup.
+                 // This could be a legacy user who hasn't migrated, or an invalid username.
+                 // We will ask them to log in with their email to perform the migration.
+                 setError(t('login.usernameNotFound'));
+                 setLoading(false);
+                 return;
             }
+        }
+        
+        if (!emailToAuth) {
+             setError(t('login.invalidCredentials'));
+             setLoading(false);
+             return;
         }
 
         // At this point, emailToAuth should hold a valid email address.
         const userCredential = await signInWithEmailAndPassword(auth, emailToAuth, pass);
-        
         const firebaseUser = userCredential.user;
-        
         const userDocSnap = await getDoc(doc(firestore, 'users', firebaseUser.uid));
 
         if (userDocSnap.exists()) {
             const userProfile = userDocSnap.data() as Omit<User, 'id'>;
 
-            // Enforce email verification for Admins
+            // --- Enforce email verification for Admins ---
             if (userProfile.role === 'Admin' && !firebaseUser.emailVerified) {
                 setError(t('login.adminNotVerified'));
                 await sendEmailVerification(firebaseUser); // Resend verification email
@@ -167,13 +166,21 @@ export function LoginForm() {
                 return; // STOP LOGIN
             }
 
-            // --- Migration Logic for legacy user ---
-            if (userProfile.username && firebaseUser.email) {
-                const usernameRef = doc(firestore, 'usernames', userProfile.username.toLowerCase());
-                const usernameSnap = await getDoc(usernameRef);
-                if (!usernameSnap.exists()) {
-                    await setDoc(usernameRef, { email: firebaseUser.email, uid: firebaseUser.uid });
-                }
+            // --- Migration & Data Consistency Logic ---
+            let finalUsername = userProfile.username;
+            if (!finalUsername && userProfile.email) {
+                // If user profile has no username, create one and migrate.
+                finalUsername = userProfile.email.split('@')[0].toLowerCase();
+                const userDocRef = doc(firestore, 'users', firebaseUser.uid);
+                const usernameLookupRef = doc(firestore, 'usernames', finalUsername);
+                
+                const batch = writeBatch(firestore);
+                batch.update(userDocRef, { username: finalUsername });
+                batch.set(usernameLookupRef, { email: userProfile.email, uid: firebaseUser.uid });
+                
+                await batch.commit();
+
+                toast({ title: "Mise à jour du compte", description: "Votre compte a été migré avec succès. Vous pouvez maintenant vous connecter avec votre nom d'utilisateur." });
             }
 
             // --- Seeding logic for first admin login ---
@@ -186,15 +193,15 @@ export function LoginForm() {
             }
 
             // --- Session Creation ---
-            const sessionUser: User = { id: firebaseUser.uid, ...userProfile };
+            const sessionUser: User = { id: firebaseUser.uid, ...userProfile, username: finalUsername };
             await createSessionAction(sessionUser);
             router.push('/');
+
         } else {
             setError("User profile not found. Please contact an administrator.");
         }
 
     } catch (error: any) {
-        // Catch all login failures here (wrong password, user not found, etc.)
         if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/invalid-email') {
             setError(t('login.invalidCredentials'));
         } else {

@@ -164,28 +164,6 @@ export async function generateConsumptionReportAction(prevState: any, formData: 
   return { success: false, message: SERVER_ERROR_MESSAGE };
 }
 
-export async function findUserByUsernameAction(username: string): Promise<{ email: string | null }> {
-    try {
-        const usersRef = adminDb.collection('users');
-        // Firestore usernames are stored in lowercase
-        const snapshot = await usersRef.where('username', '==', username.toLowerCase()).limit(1).get();
-
-        if (snapshot.empty) {
-            return { email: null };
-        }
-
-        const userDoc = snapshot.docs[0];
-        return { email: userDoc.data().email || null };
-
-    } catch (error: any) {
-        // Gracefully fail if Admin SDK is not configured, returning null.
-        // This prevents blocking login if server environment is not set up.
-        // The client will then treat it as simply "not found".
-        console.error("Error in findUserByUsernameAction:", error.message);
-        return { email: null };
-    }
-}
-
 export async function generateImageAction(itemName: string, category: string): Promise<{ success: boolean; message?: string; data?: GenerateImageForItemOutput }> {
     if (!process.env.GEMINI_API_KEY) {
         return { success: false, message: "AI features are disabled. Missing GEMINI_API_KEY." };

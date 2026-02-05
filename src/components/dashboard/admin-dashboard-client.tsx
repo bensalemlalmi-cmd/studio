@@ -17,7 +17,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Building, MoreHorizontal, PlusCircle, Trash2, ArrowRight, Package, DollarSign } from 'lucide-react';
 import { UserForm } from './user-form';
 import { useFirestore, useUser, addDocumentNonBlocking, deleteDocumentNonBlocking, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, writeBatch, getDoc } from 'firebase/firestore';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AddUserForm } from './add-user-form';
 import { deleteUserAction } from '@/app/actions';
@@ -26,6 +27,57 @@ import { deleteUserAction } from '@/app/actions';
 interface AdminDashboardClientProps {
     sessionUser: Omit<User, 'password'>;
 }
+
+async function seedInitialData(firestore: any) {
+  const batch = writeBatch(firestore);
+
+  const storesData = [{ storeName: "Magasin Principal" }, { storeName: "Magasin Secondaire" }];
+  storesData.forEach(store => {
+      const storeRef = doc(collection(firestore, "stores"));
+      batch.set(storeRef, store);
+  });
+
+  const unitsData = [{ name: "Pièce" }, { name: "Kg" }, { name: "Litre" }, { name: "Mètre" }, { name: "Jeu" }];
+  unitsData.forEach(unit => {
+      const unitRef = doc(collection(firestore, "units"));
+      batch.set(unitRef, unit);
+  });
+
+  const vehiclesData = [
+      { registrationNumber: "12345-116-01", type: "Camion" },
+      { registrationNumber: "54321-116-02", type: "Voiture" }
+  ];
+  vehiclesData.forEach(vehicle => {
+      const vehicleRef = doc(collection(firestore, "vehicles"));
+      batch.set(vehicleRef, vehicle);
+  });
+
+  const beneficiariesData = [{ name: "Service A" }, { name: "Service B" }];
+  beneficiariesData.forEach(beneficiary => {
+      const beneficiaryRef = doc(collection(firestore, "beneficiaries"));
+      batch.set(beneficiaryRef, beneficiary);
+  });
+  
+  const itemsData = [
+      { itemName: "Filtre à air", category: "Filtres", qty: 50, pmp: 850.50, unit: "Pièce", minStock: 10, imagePath: PlaceHolderImages[0].imageUrl, imageHint: PlaceHolderImages[0].imageHint, supplier: 'Fournisseur A' },
+      { itemName: "Huile Moteur 10W40", category: "Lubrifiants", qty: 100, pmp: 3200.00, unit: "Litre", minStock: 20, imagePath: PlaceHolderImages[1].imageUrl, imageHint: PlaceHolderImages[1].imageHint, supplier: 'Fournisseur B' },
+      { itemName: "Pneu 205/55 R16", category: "Pneumatiques", qty: 24, pmp: 12500.00, unit: "Pièce", minStock: 8, imagePath: PlaceHolderImages[2].imageUrl, imageHint: PlaceHolderImages[2].imageHint, supplier: 'Fournisseur A' },
+  ];
+
+  itemsData.forEach((item, index) => {
+      const itemRef = doc(collection(firestore, "inventoryItems"));
+      batch.set(itemRef, {
+          ...item,
+          warehouse: "Magasin Principal",
+          entryDate: new Date().toISOString(),
+          barcode: `BC${Date.now().toString().slice(-6)}${Math.floor(Math.random()*100)}`,
+          ref: `${item.category.substring(0,3).toUpperCase()}-00${index+1}`
+      });
+  });
+
+  await batch.commit();
+}
+
 
 function DashboardSkeleton() {
     return (
@@ -69,6 +121,8 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     const firestore = useFirestore();
     const { user, isUserLoading } = useUser(); // Get user object
 
+    const [isSeeding, setIsSeeding] = useState(false);
+
     const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
     const [addUserDialogOpen, setAddUserDialogOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | undefined>(undefined);
@@ -102,6 +156,48 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
 
     const isLoading = isUserLoading || storesLoading || usersLoading || inventoryLoading;
 
+    useEffect(() => {
+        if (!firestore || isUserLoading || isSeeding) return;
+
+        const checkAndSeedData = async () => {
+            setIsSeeding(true);
+            const metadataRef = doc(firestore, 'metadata', 'user_setup');
+            try {
+                const metadataSnap = await getDoc(metadataRef);
+                if (!metadataSnap.exists() || !metadataSnap.data()?.seedDataImported) {
+                    toast({
+                        title: "Initialisation de l'application...",
+                        description: "Chargement des données de démonstration. Cela peut prendre un moment.",
+                    });
+                    await seedInitialData(firestore);
+                    
+                    const batch = writeBatch(firestore);
+                    const userDocRef = doc(firestore, 'users', sessionUser.id);
+                    batch.set(userDocRef, sessionUser, { merge: true });
+                    batch.set(metadataRef, { adminExists: true, seedDataImported: true }, { merge: true });
+                    await batch.commit();
+
+                    toast({
+                        title: "Données initiales chargées",
+                        description: "L'application a été initialisée avec des données de démonstration.",
+                    });
+                    // The useCollection hooks will refresh data automatically.
+                }
+            } catch (error: any) {
+                console.error("Error seeding data:", error);
+                toast({
+                    variant: 'destructive',
+                    title: "Erreur lors de l'initialisation",
+                    description: error.message || "Impossible de charger les données de démonstration.",
+                });
+            } finally {
+                setIsSeeding(false);
+            }
+        };
+
+        checkAndSeedData();
+    }, [firestore, isUserLoading, isSeeding, toast, sessionUser]);
+    
     useEffect(() => {
         if (storesError) toast({ variant: 'destructive', title: 'Error', description: `Failed to load warehouse data: ${storesError.message}` });
         if (usersError) toast({ variant: 'destructive', title: 'Error', description: `Failed to load user data: ${usersError.message}` });
@@ -173,7 +269,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
         setUserToDelete(null);
     };
 
-    if (isLoading) {
+    if (isLoading && stores.length === 0) {
       return (
         <div className="flex min-h-screen w-full flex-col bg-muted/40">
             <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">

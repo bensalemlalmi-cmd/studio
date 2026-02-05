@@ -1,12 +1,50 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 import { SetupForm } from '@/components/auth/setup-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Building } from 'lucide-react';
+import { Building, Loader2 } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
+
+function LoadingScreen() {
+    return (
+        <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
+             <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+    )
+}
 
 export default function SetupPage() {
   const { t } = useLanguage();
+  const router = useRouter();
+  const firestore = useFirestore();
+  const [isCheckingSetup, setIsCheckingSetup] = useState(true);
+
+  const metadataRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return doc(firestore, 'metadata', 'user_setup');
+  }, [firestore]);
+
+  const { data: setupDoc, isLoading: isMetadataLoading } = useDoc(metadataRef);
+  
+   useEffect(() => {
+    if (!isMetadataLoading) {
+      if (setupDoc !== null) {
+        // Setup is already complete, redirect to login.
+        router.push('/login');
+      } else {
+        // Setup is not complete, show the form.
+        setIsCheckingSetup(false);
+      }
+    }
+  }, [isMetadataLoading, setupDoc, router]);
+
+  if (isCheckingSetup || isMetadataLoading) {
+      return <LoadingScreen />;
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">

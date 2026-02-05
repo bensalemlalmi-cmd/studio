@@ -7,52 +7,44 @@ export async function middleware(request: NextRequest) {
   const session = await getSession();
   const { pathname } = request.nextUrl;
 
-  // If the user has a session, handle their authenticated routes.
+  const publicPaths = ['/login', '/setup', '/capture-image'];
+
   if (session) {
     const { user } = session;
-    
-    // If an employee tries to access the root admin page, redirect them to their warehouse.
-    if (user.role === 'Employé' && user.warehouse && pathname === '/') {
-       const warehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-');
-       return NextResponse.redirect(new URL(`/warehouse/${warehouseSlug}`, request.url));
+
+    // If logged in, redirect away from login/setup pages
+    if (pathname === '/login' || pathname === '/setup') {
+        return NextResponse.redirect(new URL('/', request.url));
     }
 
-    // Enforce role-based routing for employees
+    // Role-based redirects for employees
     if (user.role === 'Employé') {
-      if (!user.warehouse) {
-        // An employee without an assigned warehouse is an invalid state; log them out.
-        const response = NextResponse.redirect(new URL('/auth/dev-login', request.url));
-        response.cookies.delete('session');
-        return response;
-      }
-      
-      const assignedWarehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-');
-      const assignedWarehousePath = `/warehouse/${assignedWarehouseSlug}`;
-      
-      // If an employee is on a path that doesn't belong to their warehouse, redirect them.
-      if (!pathname.startsWith(assignedWarehousePath) && pathname !== '/capture-image') {
-        return NextResponse.redirect(new URL(assignedWarehousePath, request.url));
-      }
+        if (user.warehouse) {
+            const assignedWarehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-');
+            const assignedWarehousePath = `/warehouse/${assignedWarehouseSlug}`;
+            if (pathname === '/') {
+                return NextResponse.redirect(new URL(assignedWarehousePath, request.url));
+            }
+            if (!pathname.startsWith(assignedWarehousePath) && pathname !== '/capture-image') {
+                return NextResponse.redirect(new URL(assignedWarehousePath, request.url));
+            }
+        } else {
+            // Employee without warehouse, log them out.
+            const response = NextResponse.redirect(new URL('/login', request.url));
+            response.cookies.delete('session');
+            return response;
+        }
     }
-    
-    // If all checks pass for an authenticated user, allow the request to proceed.
+
     return NextResponse.next();
   }
 
-  // --- Handle all unauthenticated users ---
-
-  // For any unauthenticated request, the only allowed paths are the ones that
-  // create the session or are genuinely public (like the image capture page).
-  // Everything else will trigger the auto-login flow.
-  const isAllowedUnauthenticatedPath = pathname.startsWith('/auth/dev-login') || pathname.startsWith('/capture-image');
-
-  if (isAllowedUnauthenticatedPath) {
-    return NextResponse.next();
+  // Unauthenticated users
+  if (!publicPaths.includes(pathname)) {
+    return NextResponse.redirect(new URL('/login', request.url));
   }
 
-  // For any other path an unauthenticated user tries to access (including `/login` or `/`),
-  // redirect them to the developer auto-login handler to create a session.
-  return NextResponse.redirect(new URL('/auth/dev-login', request.url));
+  return NextResponse.next();
 }
 
 export const config = {

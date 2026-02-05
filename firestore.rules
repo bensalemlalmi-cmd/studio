@@ -106,7 +106,7 @@ service cloud.firestore {
     match /metadata/{docId} {
       allow get: if true;
       allow list, update, delete: if isAdmin();
-      // Allow initial create of the 'user_setup' doc, or any create if user is an admin.
+      // Allow initial create of the 'user_setup' doc if it doesn't exist, or any create if user is an admin.
       allow create: if (docId == 'user_setup' && !exists(/databases/$(database)/documents/metadata/user_setup)) || isAdmin();
     }
 
@@ -122,13 +122,9 @@ service cloud.firestore {
      *   over critical authorization fields like 'role' and 'warehouse'.
      */
     match /users/{userId} {
-      // A user can always read their own document. An admin can read any other user's document.
-      // This structure avoids recursive calls to isAdmin().
-      allow get: if request.auth.uid == userId || (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin');
-      // WARNING: `list` is allowed for any signed-in user. This is for development purposes.
-      // In a production environment, this should be restricted to Admins.
-      allow list: if isSignedIn();
-      allow create: if isAdmin() || request.auth.uid == userId; // Admin can create users, or users can create their own profile.
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() || (request.auth.uid == userId && !exists(/databases/$(database)/documents/metadata/user_setup));
       allow update: if isUpdatingOwnProfileSafely(userId) || isAdmin();
       allow delete: if isAdmin();
     }

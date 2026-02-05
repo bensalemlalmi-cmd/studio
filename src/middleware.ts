@@ -11,12 +11,6 @@ export async function middleware(request: NextRequest) {
   if (session) {
     const { user } = session;
     
-    // If a logged-in admin user tries to access a page that is not the admin dashboard,
-    // redirect them to the admin dashboard.
-    if (user.role === 'Admin' && pathname.startsWith('/warehouse/')) {
-        return NextResponse.redirect(new URL('/', request.url));
-    }
-    
     // If an employee tries to access the root admin page, redirect them to their warehouse.
     if (user.role === 'Employé' && user.warehouse && pathname === '/') {
        const warehouseSlug = user.warehouse.toLowerCase().replace(/ /g, '-');

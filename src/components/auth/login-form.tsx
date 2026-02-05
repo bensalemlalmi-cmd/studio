@@ -138,11 +138,8 @@ export function LoginForm() {
                     warehouse: ''
                 };
                 
-                const usernameLookupRef = doc(firestore, 'usernames', username);
-                
                 const batch = writeBatch(firestore);
                 batch.set(userDocRef, userProfile);
-                batch.set(usernameLookupRef, { email: userProfile.email, uid: firebaseUser.uid });
                 batch.set(metadataDocRef, { adminExists: true, seedDataImported: false });
                 await batch.commit();
 
@@ -268,12 +265,10 @@ export function LoginForm() {
         await sendEmailVerification(user);
         
         const newAdminData: Omit<User, 'id'> = { email: email.trim(), username: username.trim().toLowerCase(), role: 'Admin', warehouse: '' };
-        const usernameLookupData = { email: email.trim(), uid: user.uid };
         const metadataDocRef = doc(firestore, 'metadata', 'user_setup');
 
         const batch = writeBatch(firestore);
         batch.set(doc(firestore, 'users', user.uid), newAdminData);
-        batch.set(doc(firestore, 'usernames', username.trim().toLowerCase()), usernameLookupData);
         batch.set(metadataDocRef, { adminExists: true, seedDataImported: false });
         await batch.commit();
         

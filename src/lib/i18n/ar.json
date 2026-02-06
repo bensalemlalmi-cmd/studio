@@ -40,7 +40,7 @@
   },
   "adminDashboard": {
     "title": "لوحة تحكم المسؤول",
-    "description": "حدد مستودعًا لإدارته أو قم بتنفيذ المهام الإدارية.",
+    "description": "احصل على نظرة شاملة على مخزونك وقم بإدارة مستودعاتك.",
     "manageWarehouses": "إدارة المستودعات",
     "addNewWarehouse": "إضافة مستودع جديد",
     "userManagement": "إدارة المستخدمين",
@@ -79,7 +79,14 @@
     "userCreatedSuccess": "تم إنشاء المستخدم. يمكنه الآن تسجيل الدخول.",
     "usernameInUseExplanation": "اسم المستخدم هذا مستخدم بالفعل من قبل حساب نشط أو محذوف. الرجاء استخدام اسم مستخدم وبريد إلكتروني فريدين.",
     "welcomeTitle": "أهلاً بك!",
-    "setupInProgress": "نقوم بإعداد تطبيقك ببيانات تجريبية. قد يستغرق هذا بعض الوقت."
+    "setupInProgress": "نقوم بإعداد تطبيقك ببيانات تجريبية. قد يستغرق هذا بعض الوقت.",
+    "totalInventoryValue": "القيمة الإجمالية للمخزون",
+    "totalUniqueItems": "إجمالي الأصناف الفريدة",
+    "lowStockAlerts": "تنبيهات انخفاض المخزون",
+    "warehouseValueTitle": "قيمة المخزون حسب المستودع",
+    "warehouseValueDesc": "مقارنة القيمة الإجمالية للمخزون بين المستودعات.",
+    "categoryDistributionTitle": "توزيع الأصناف حسب الفئة",
+    "categoryDistributionDesc": "عرض توزيع أصنافك عبر الفئات المختلفة."
   },
   "warehouse": {
     "headerTitle": "مستودع",
@@ -158,7 +165,7 @@
     "imageGenerated": "تم إنشاء الصورة!",
     "imageGeneratedDesc": "تمت إضافة الصورة التي تم إنشاؤه بواسطة الذكاء الاصطناعي.",
     "generateImageError": "تعذر إنشاء الصورة.",
-    "missingApiKeyError": "ميزات الذكاء الاصطناعي معطلة. يرجى إعداد مفتاح GEMINI_API_KEY في ملف .env."
+    "missingApiKeyError": "ميزات الذكاء الاصطناعي معطلة. يرجى إعداد مفتاح GEMINI_API_KEY."
   },
   "barcodeScanner": {
     "title": "مسح الباركود",

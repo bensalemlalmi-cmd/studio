@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import type { Store, User, InventoryItem } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
@@ -14,13 +14,14 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Building, MoreHorizontal, PlusCircle, Trash2, ArrowRight, Package, DollarSign, Loader2, Edit } from 'lucide-react';
+import { Building, MoreHorizontal, PlusCircle, Trash2, ArrowRight, Package, DollarSign, Loader2, Edit, AlertTriangle } from 'lucide-react';
 import { UserForm } from './user-form';
 import { useFirestore, useUser, addDocumentNonBlocking, deleteDocumentNonBlocking, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, doc, writeBatch, getDoc } from 'firebase/firestore';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AddUserForm } from './add-user-form';
+import { AdminCharts } from './admin-charts';
 
 interface AdminDashboardClientProps {
     sessionUser: Omit<User, 'password'>;
@@ -84,6 +85,18 @@ function DashboardSkeleton() {
                 <Skeleton className="h-8 w-64" />
                 <Skeleton className="h-4 w-96 mt-2" />
             </div>
+            {/* KPI Skeletons */}
+            <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
+                <Skeleton className="h-32 w-full" />
+                <Skeleton className="h-32 w-full" />
+                <Skeleton className="h-32 w-full" />
+            </div>
+            {/* Charts Skeletons */}
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7">
+                <Skeleton className="lg:col-span-4 h-80" />
+                <Skeleton className="lg:col-span-3 h-80" />
+            </div>
+
             <Card>
                 <CardHeader>
                     <div className="flex items-center justify-between">
@@ -94,18 +107,6 @@ function DashboardSkeleton() {
                 <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     <Skeleton className="h-44 w-full" />
                     <Skeleton className="h-44 w-full" />
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader>
-                    <div className="flex items-center justify-between">
-                         <Skeleton className="h-8 w-56" />
-                        <Skeleton className="h-10 w-40" />
-                    </div>
-                     <Skeleton className="h-4 w-80 mt-2" />
-                </CardHeader>
-                <CardContent>
-                    <Skeleton className="h-48 w-full" />
                 </CardContent>
             </Card>
         </div>
@@ -165,6 +166,21 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     const inventory = inventoryData || [];
 
     const isLoading = isUserLoading || storesLoading || usersLoading || inventoryLoading;
+
+    // KPI Calculations
+    const { totalInventoryValue, totalUniqueItems, lowStockItemsCount } = useMemo(() => {
+        if (!inventory || inventory.length === 0) {
+            return { totalInventoryValue: 0, totalUniqueItems: 0, lowStockItemsCount: 0 };
+        }
+        const totalValue = inventory.reduce((acc, item) => acc + item.qty * item.pmp, 0);
+        const lowStockCount = inventory.filter(item => item.qty <= item.minStock).length;
+        return {
+            totalInventoryValue: totalValue,
+            totalUniqueItems: inventory.length,
+            lowStockItemsCount: lowStockCount,
+        };
+    }, [inventory]);
+
 
     useEffect(() => {
         if (!firestore || isUserLoading) return;
@@ -327,6 +343,39 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                     <h1 className="text-2xl font-bold">{t('adminDashboard.title')}</h1>
                     <p className="text-muted-foreground">{t('adminDashboard.description')}</p>
                 </div>
+
+                <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">{t('adminDashboard.totalInventoryValue')}</CardTitle>
+                        <DollarSign className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                        <div className="text-2xl font-bold">{totalInventoryValue.toLocaleString('fr-FR')} DA</div>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">{t('adminDashboard.totalUniqueItems')}</CardTitle>
+                        <Package className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                        <div className="text-2xl font-bold">{totalUniqueItems}</div>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">{t('adminDashboard.lowStockAlerts')}</CardTitle>
+                        <AlertTriangle className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                        <div className="text-2xl font-bold text-destructive">{lowStockItemsCount}</div>
+                        </CardContent>
+                    </Card>
+                </div>
+
+                <AdminCharts inventory={inventory} stores={stores} />
+
                 <Card>
                     <CardHeader>
                         <div className="flex items-center justify-between">

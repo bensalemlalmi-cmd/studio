@@ -40,7 +40,7 @@
   },
   "adminDashboard": {
     "title": "Tableau de bord administrateur",
-    "description": "Sélectionnez un entrepôt à gérer ou effectuez des tâches administratives.",
+    "description": "Obtenez un aperçu global de votre inventaire et gérez vos entrepôts.",
     "manageWarehouses": "Gérer les entrepôts",
     "addNewWarehouse": "Ajouter un nouvel entrepôt",
     "userManagement": "Gestion des utilisateurs",
@@ -79,7 +79,14 @@
     "userCreatedSuccess": "Utilisateur créé. Il peut maintenant se connecter.",
     "usernameInUseExplanation": "Ce nom d'utilisateur est déjà utilisé par un compte actif ou supprimé. Veuillez utiliser un nom d'utilisateur et un e-mail uniques.",
     "welcomeTitle": "Bienvenue !",
-    "setupInProgress": "Nous préparons votre application avec des données de démonstration. Cela peut prendre un instant."
+    "setupInProgress": "Nous préparons votre application avec des données de démonstration. Cela peut prendre un instant.",
+    "totalInventoryValue": "Valeur Totale de l'Inventaire",
+    "totalUniqueItems": "Articles Uniques Totals",
+    "lowStockAlerts": "Alertes de Stock Faible",
+    "warehouseValueTitle": "Valeur de l'Inventaire par Entrepôt",
+    "warehouseValueDesc": "Comparaison de la valeur totale du stock entre les entrepôts.",
+    "categoryDistributionTitle": "Distribution des Articles par Catégorie",
+    "categoryDistributionDesc": "Visualisez la répartition de vos articles à travers différentes catégories."
   },
   "warehouse": {
     "headerTitle": "Entrepôt",
@@ -158,7 +165,7 @@
     "imageGenerated": "Image générée !",
     "imageGeneratedDesc": "L'image générée par l'IA a été ajoutée.",
     "generateImageError": "Impossible de générer l'image.",
-    "missingApiKeyError": "La fonctionnalité IA est désactivée. Veuillez configurer votre clé GEMINI_API_KEY dans le fichier .env."
+    "missingApiKeyError": "Les fonctionnalités d'IA sont désactivées. Veuillez configurer votre GEMINI_API_KEY."
   },
   "barcodeScanner": {
     "title": "Scanner le code-barres",

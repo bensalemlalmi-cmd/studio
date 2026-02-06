@@ -1,50 +1,18 @@
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { Providers } from '@/components/providers';
-import { getSession } from '@/lib/auth';
-import { DashboardHeader } from '@/components/dashboard/header';
 
 export const metadata: Metadata = {
   title: 'DTP Inventory Manager',
   description: 'Inventory Management System',
 };
 
-function capitalize(str: string) {
-    if (!str) return '';
-    return str.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-}
-
-async function DashboardLayout({ children }: { children: React.ReactNode }) {
-    const session = await getSession();
-    // This is safe because this component is only rendered when session exists.
-    const sessionUser = session!.user; 
-    
-    const headersList = headers();
-    const pathname = headersList.get('x-invoke-path') || '';
-    const warehouseId = pathname.split('/')[2];
-    const warehouseName = capitalize(warehouseId);
-
-    return (
-        <div className="flex flex-col h-screen w-full">
-            <DashboardHeader user={sessionUser} storeName={warehouseName} warehouseId={warehouseId} />
-            <main className="flex-1 overflow-y-auto bg-muted/40">{children}</main>
-        </div>
-    );
-}
-
 export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const session = await getSession();
-  const headersList = headers();
-  const pathname = headersList.get('x-invoke-path') || '';
-
-  const showDashboardLayout = session && pathname.startsWith('/warehouse/');
-
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -57,11 +25,7 @@ export default async function RootLayout({
       </head>
       <body className="font-body antialiased">
         <Providers>
-          {showDashboardLayout ? (
-            <DashboardLayout>{children}</DashboardLayout>
-          ) : (
-            children
-          )}
+          {children}
           <Toaster />
         </Providers>
       </body>

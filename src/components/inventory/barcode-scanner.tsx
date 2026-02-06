@@ -7,7 +7,7 @@ import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { Camera, VideoOff, Loader2 } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
-import { BrowserMultiFormatReader, NotFoundException } from '@zxing/browser';
+import { BrowserMultiFormatReader } from '@zxing/browser';
 
 interface BarcodeScannerProps {
   onScan: (barcode: string) => void;
@@ -58,7 +58,7 @@ export function BarcodeScanner({ onScan, children }: BarcodeScannerProps) {
                 });
                 setOpen(false);
               }
-              if (error && !(error instanceof NotFoundException)) {
+              if (error && error.name !== 'NotFoundException') {
                 console.error("Barcode scan error:", error);
               }
             });
@@ -85,7 +85,7 @@ export function BarcodeScanner({ onScan, children }: BarcodeScannerProps) {
                         });
                         setOpen(false);
                     }
-                    if (error && !(error instanceof NotFoundException)) {
+                    if (error && error.name !== 'NotFoundException') {
                         console.error("Barcode scan error:", error);
                     }
                 });

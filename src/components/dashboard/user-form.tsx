@@ -18,7 +18,6 @@ import { Label } from '../ui/label';
 const userFormSchema = z.object({
   role: z.string().min(1, 'Role is required'),
   warehouse: z.string().optional(),
-  password: z.string().optional(),
 }).refine(data => {
     if (data.role === 'Employé' && !data.warehouse) {
         return false;
@@ -27,14 +26,6 @@ const userFormSchema = z.object({
 }, {
     message: "Warehouse is required for role 'Employé'",
     path: ['warehouse'],
-}).refine(data => {
-    if (data.password && data.password.length > 0 && data.password.length < 6) {
-        return false;
-    }
-    return true;
-}, {
-    message: "Password must be at least 6 characters",
-    path: ['password'],
 });
 
 type UserFormValues = z.infer<typeof userFormSchema>;
@@ -49,23 +40,12 @@ export function UserForm({ stores, user, onFinished }: { stores: Store[], user: 
         defaultValues: {
             role: user.role || 'Employé',
             warehouse: user.warehouse || '',
-            password: '',
         },
     });
     
     const selectedRole = form.watch('role');
 
     const onSubmit = (data: UserFormValues) => {
-        if (data.password && data.password.length > 0) {
-            toast({
-                variant: "destructive",
-                title: t('adminDashboard.featureUnavailableTitle'),
-                description: t('adminDashboard.passwordChangeDisabled'),
-            });
-            // Do not call onFinished() so the dialog stays open for the user to clear the password field
-            return;
-        }
-
         if (!firestore) return;
         const userRef = doc(firestore, 'users', user.id);
         
@@ -95,23 +75,6 @@ export function UserForm({ stores, user, onFinished }: { stores: Store[], user: 
                     </div>
                 </div>
                 
-                 <FormField
-                    control={form.control}
-                    name="password"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>{t('adminDashboard.newPassword')}</FormLabel>
-                            <FormControl>
-                                <Input type="password" placeholder="********" {...field} />
-                            </FormControl>
-                             <FormDescription>
-                                {t('adminDashboard.passwordResetDesc')}
-                            </FormDescription>
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
-
                 <FormField
                     control={form.control}
                     name="role"

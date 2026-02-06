@@ -66,8 +66,8 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
         setFormError(null);
 
         const username = values.username.trim().toLowerCase();
-        // Auto-generate a non-functional email for Firebase Auth
-        const email = `${username}@inventory-app.local`;
+        // Auto-generate a UNIQUE non-functional email for Firebase Auth to allow username reuse.
+        const email = `${username}.${Date.now()}@inventory-app.local`;
         
         // Check if username is already taken
         const usernameRef = doc(firestore, "usernames", username);

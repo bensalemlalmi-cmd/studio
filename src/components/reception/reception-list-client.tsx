@@ -7,21 +7,27 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { PackageCheck } from 'lucide-react';
-import type { PurchaseOrder } from '@/lib/types';
+import { PackageCheck, PlusCircle } from 'lucide-react';
+import type { SupplierInvoice } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
+import { useRouter } from 'next/navigation';
 
 function ReceptionListSkeleton() {
     return (
         <Card>
             <CardHeader>
-                <Skeleton className="h-8 w-1/2" />
-                <Skeleton className="h-4 w-3/4 mt-2" />
+                <div className='flex justify-between items-start'>
+                    <div>
+                        <Skeleton className="h-8 w-64" />
+                        <Skeleton className="h-4 w-80 mt-2" />
+                    </div>
+                    <Skeleton className="h-10 w-48" />
+                </div>
             </CardHeader>
             <CardContent>
                 <Skeleton className="h-[60vh] w-full" />
@@ -37,31 +43,37 @@ interface ReceptionListClientProps {
 export function ReceptionListClient({ warehouseId }: ReceptionListClientProps) {
   const { t } = useLanguage();
   const { toast } = useToast();
+  const router = useRouter();
   
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   
-  const ordersQuery = useMemoFirebase(() => {
+  const invoicesQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(
-        collection(firestore, 'purchaseOrders'), 
-        where('warehouseId', '==', warehouseId),
-        where('status', 'in', ['pending', 'partially-received'])
+        collection(firestore, 'supplierInvoices'), 
+        where('warehouseId', '==', warehouseId)
     );
   }, [firestore, user, warehouseId]);
 
-  const { data: ordersData, isLoading: ordersLoading, error: ordersError } = useCollection<PurchaseOrder>(ordersQuery);
-  const isLoading = isUserLoading || ordersLoading;
+  const { data: invoicesData, isLoading: invoicesLoading, error: invoicesError } = useCollection<SupplierInvoice>(invoicesQuery);
+  const isLoading = isUserLoading || invoicesLoading;
 
   useEffect(() => {
-    if (ordersError) {
-        toast({ variant: 'destructive', title: 'Error', description: `Failed to load purchase orders: ${ordersError.message}` });
+    if (invoicesError) {
+        toast({ variant: 'destructive', title: 'Error', description: `Failed to load invoices: ${invoicesError.message}` });
     }
-  }, [ordersError, toast]);
+  }, [invoicesError, toast]);
   
-  const sortedOrders = useMemo(() => {
-    return (ordersData || []).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [ordersData]);
+  const statusMap: Record<SupplierInvoice['status'], { text: string; className: string; }> = {
+    'pending-reception': { text: t('search.statusPendingReception'), className: 'bg-yellow-500/20 text-yellow-700 border-yellow-500/30' },
+    'partially-received': { text: t('search.statusPartiallyReceived'), className: 'bg-blue-500/20 text-blue-700 border-blue-500/30' },
+    completed: { text: t('search.statusCompleted'), className: 'bg-green-500/20 text-green-700 border-green-500/30' }
+  };
+  
+  const sortedInvoices = useMemo(() => {
+    return (invoicesData || []).sort((a, b) => new Date(b.invoiceDate).getTime() - new Date(a.invoiceDate).getTime());
+  }, [invoicesData]);
 
   if (isLoading) {
       return <ReceptionListSkeleton />;
@@ -69,53 +81,64 @@ export function ReceptionListClient({ warehouseId }: ReceptionListClientProps) {
 
   return (
     <Card>
-    <CardHeader>
-        <CardTitle>{t('reception.title')}</CardTitle>
-        <CardDescription>{t('reception.description')}</CardDescription>
-    </CardHeader>
-    <CardContent>
-        <ScrollArea className="h-[65vh] border rounded-md">
-        <Table>
-            <TableHeader>
-            <TableRow>
-                <TableHead>{t('purchaseOrder.noteNumber')}</TableHead>
-                <TableHead>{t('purchaseOrder.date')}</TableHead>
-                <TableHead>{t('search.status')}</TableHead>
-                <TableHead className="text-right">{t('adminDashboard.actions')}</TableHead>
-            </TableRow>
-            </TableHeader>
-            <TableBody>
-            {sortedOrders.length > 0 ? (
-                sortedOrders.map((order) => (
-                <TableRow key={order.id}>
-                    <TableCell className="font-mono">{order.id}</TableCell>
-                    <TableCell>{format(new Date(order.date), 'dd/MM/yyyy')}</TableCell>
-                    <TableCell>
-                    <Badge variant={order.status === 'pending' ? 'destructive' : 'secondary'} className={order.status === 'pending' ? 'bg-yellow-500/20 text-yellow-700 border-yellow-500/30' : 'bg-blue-500/20 text-blue-700 border-blue-500/30'}>
-                        {t(`search.status${order.status.charAt(0).toUpperCase() + order.status.slice(1).replace('-r','R')}`)}
-                    </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                        <Link href={`/warehouse/${warehouseId}/purchase-reception/${order.id}`} passHref>
-                            <Button size="sm">
-                                <PackageCheck className="mr-2 h-4 w-4" />
-                                {t('reception.receiveButton')}
-                            </Button>
-                        </Link>
-                    </TableCell>
-                </TableRow>
-                ))
-            ) : (
+        <CardHeader className="flex flex-row items-start justify-between">
+            <div>
+                <CardTitle>{t('reception.invoiceListTitle')}</CardTitle>
+                <CardDescription>{t('reception.invoiceListDesc')}</CardDescription>
+            </div>
+            <Button onClick={() => router.push(`/warehouse/${warehouseId}/purchase-reception/new`)}>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                {t('reception.newInvoice')}
+            </Button>
+        </CardHeader>
+        <CardContent>
+            <ScrollArea className="h-[65vh] border rounded-md">
+            <Table>
+                <TableHeader>
                 <TableRow>
-                <TableCell colSpan={4} className="h-24 text-center">
-                    {t('reception.noOrders')}
-                </TableCell>
+                    <TableHead>{t('reception.supplier')}</TableHead>
+                    <TableHead>{t('reception.invoiceNumber')}</TableHead>
+                    <TableHead>{t('reception.invoiceDate')}</TableHead>
+                    <TableHead>{t('search.status')}</TableHead>
+                    <TableHead className="text-right">{t('adminDashboard.actions')}</TableHead>
                 </TableRow>
-            )}
-            </TableBody>
-        </Table>
-        </ScrollArea>
-    </CardContent>
+                </TableHeader>
+                <TableBody>
+                {sortedInvoices.length > 0 ? (
+                    sortedInvoices.map((invoice) => {
+                        const statusInfo = statusMap[invoice.status];
+                        return (
+                            <TableRow key={invoice.id}>
+                                <TableCell className="font-medium">{invoice.supplierName}</TableCell>
+                                <TableCell className="font-mono">{invoice.invoiceNumber}</TableCell>
+                                <TableCell>{format(new Date(invoice.invoiceDate), 'dd/MM/yyyy')}</TableCell>
+                                <TableCell>
+                                <Badge variant={'secondary'} className={statusInfo.className}>
+                                    {statusInfo.text}
+                                </Badge>
+                                </TableCell>
+                                <TableCell className="text-right">
+                                    <Link href={`/warehouse/${warehouseId}/purchase-reception/${invoice.id}`} passHref>
+                                        <Button size="sm" disabled={invoice.status === 'completed'}>
+                                            <PackageCheck className="mr-2 h-4 w-4" />
+                                            {t('reception.receiveButton')}
+                                        </Button>
+                                    </Link>
+                                </TableCell>
+                            </TableRow>
+                        )
+                    })
+                ) : (
+                    <TableRow>
+                    <TableCell colSpan={5} className="h-24 text-center">
+                        {t('reception.noOrders')}
+                    </TableCell>
+                    </TableRow>
+                )}
+                </TableBody>
+            </Table>
+            </ScrollArea>
+        </CardContent>
     </Card>
   );
 }

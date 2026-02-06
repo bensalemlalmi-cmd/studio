@@ -11,7 +11,7 @@ export default async function ReceivePurchaseOrderPage({ params }: { params: { w
 
     return (
         <ReceptionFormClient 
-            orderId={params.orderId}
+            invoiceId={params.orderId}
             warehouseId={params.warehouseId}
         />
     );

@@ -380,6 +380,7 @@
     "statusCancelled": "ملغى",
     "statusPartiallyCancelled": "ملغى جزئيًا",
     "statusPartiallyReceived": "مستلم جزئياً",
+    "statusPendingReception": "في انتظار الاستلام",
     "editPO": "تعديل بون الطلب",
     "editPODesc": "قم بتغيير المواد أو الكميات في بون الطلب المعلق هذا.",
     "confirmEditTitle": "تأكيد التعديلات؟",
@@ -404,10 +405,10 @@
   },
   "reception": {
     "title": "استلام المشتريات",
-    "description": "إدارة استلام المواد من طلبات الشراء المعلقة.",
-    "noOrders": "لا توجد طلبات شراء تنتظر الاستلام.",
+    "description": "إدارة استلام المواد من فواتير الموردين.",
+    "noOrders": "لا توجد فواتير تنتظر الاستلام.",
     "receiveButton": "إدارة الاستلام",
-    "formTitle": "استلام طلب الشراء رقم",
+    "formTitle": "استلام الفاتورة رقم",
     "formDescription": "أدخل الكميات المستلمة لكل مادة أدناه.",
     "ordered": "مطلوب",
     "received": "مستلم بالفعل",
@@ -418,7 +419,23 @@
     "confirmDescription": "سيقوم هذا الإجراء بتحديث مخزونك بالكميات التي أدخلتها. هذا الإجراء لا رجعة فيه.",
     "noItemsReceivedError": "يرجى إدخال كمية لصنف واحد على الأقل.",
     "successMessage": "تم تسجيل الاستلام وتحديث المخزون.",
-    "errorMessage": "حدث خطأ أثناء تسجيل الاستلام."
+    "errorMessage": "حدث خطأ أثناء تسجيل الاستلام.",
+    "newInvoice": "تسجيل فاتورة",
+    "invoiceListTitle": "فواتير الموردين",
+    "invoiceListDesc": "إدارة استلام المواد من فواتير الموردين الخاصة بك.",
+    "supplier": "المورد",
+    "invoiceNumber": "رقم الفاتورة",
+    "invoiceDate": "تاريخ الفاتورة",
+    "receptionStatusReport": "طباعة حالة الاستلام"
+  },
+  "invoiceForm": {
+    "title": "تسجيل فاتورة مورد جديدة",
+    "description": "أدخل تفاصيل الفاتورة والمواد التي تحتوي عليها.",
+    "supplierName": "اسم المورد",
+    "invoiceNumber": "رقم الفاتورة",
+    "invoiceDate": "تاريخ الفاتورة",
+    "saveSuccess": "تم تسجيل الفاتورة بنجاح!",
+    "saveError": "خطأ أثناء تسجيل الفاتورة."
   },
   "import": {
     "button": "استيراد من Excel",

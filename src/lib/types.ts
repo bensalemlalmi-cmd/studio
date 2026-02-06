@@ -89,7 +89,6 @@ export type PurchaseOrderItem = {
   quantity: number;
   unit: string;
   unitPrice: number;
-  quantityReceived: number;
 };
 
 export type PurchaseOrder = {
@@ -97,7 +96,31 @@ export type PurchaseOrder = {
   date: Date;
   items: PurchaseOrderItem[];
   warehouseId: string;
-  status: 'pending' | 'partially-received' | 'completed';
+  status: 'pending' | 'completed';
+};
+
+export type SupplierInvoiceItem = {
+  id: string; // This can be a temporary client-side ID
+  itemName: string;
+  category: string;
+  reference: string;
+  quantity: number;
+  unit: string;
+  unitPrice: number;
+  receptionHistory: {
+    date: string;
+    quantity: number;
+  }[];
+};
+
+export type SupplierInvoice = {
+  id: string;
+  supplierName: string;
+  invoiceNumber: string;
+  invoiceDate: Date;
+  items: SupplierInvoiceItem[];
+  warehouseId: string;
+  status: 'pending-reception' | 'partially-received' | 'completed';
 };
 
 export type ConsumptionReportItem = {

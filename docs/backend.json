@@ -275,7 +275,7 @@
           "items": { "$ref": "#/entities/PurchaseOrderItem" }
         },
         "warehouseId": { "type": "string" },
-        "status": { "type": "string", "enum": ["pending", "partially-received", "completed"] }
+        "status": { "type": "string", "enum": ["pending", "completed"] }
       }
     },
      "PurchaseOrderItem": {
@@ -289,10 +289,53 @@
         "reference": { "type": "string" },
         "quantity": { "type": "number" },
         "unit": { "type": "string" },
-        "unitPrice": { "type": "number" },
-        "quantityReceived": { "type": "number", "description": "The quantity of this item that has been received so far." }
+        "unitPrice": { "type": "number" }
       },
       "required": ["id", "itemName", "quantity", "unit"]
+    },
+    "SupplierInvoice": {
+      "title": "Supplier Invoice",
+      "type": "object",
+      "description": "Represents a supplier's invoice to be received.",
+      "properties": {
+        "supplierName": { "type": "string" },
+        "invoiceNumber": { "type": "string" },
+        "invoiceDate": { "type": "string", "format": "date-time" },
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/entities/SupplierInvoiceItem" }
+        },
+        "warehouseId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending-reception", "partially-received", "completed"] }
+      },
+      "required": ["supplierName", "invoiceNumber", "invoiceDate", "warehouseId", "status"]
+    },
+    "SupplierInvoiceItem": {
+      "title": "Supplier Invoice Item",
+      "type": "object",
+      "description": "Represents an item on a supplier's invoice.",
+      "properties": {
+        "id": { "type": "string" },
+        "itemName": { "type": "string" },
+        "category": { "type": "string" },
+        "reference": { "type": "string" },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string" },
+        "unitPrice": { "type": "number" },
+        "receptionHistory": {
+          "type": "array",
+          "description": "A log of each partial reception for this item.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": { "type": "string", "format": "date-time" },
+              "quantity": { "type": "number" }
+            },
+            "required": ["date", "quantity"]
+          }
+        }
+      },
+      "required": ["id", "itemName", "quantity", "unit", "unitPrice"]
     },
     "CancellationNote": {
       "title": "CancellationNote",
@@ -398,6 +441,10 @@
     "/suppliers/{supplierId}": {
       "schema": { "$ref": "#/entities/Supplier" },
       "description": "Stores supplier information."
+    },
+     "/supplierInvoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/SupplierInvoice" },
+      "description": "Stores supplier invoices and their reception status."
     },
     "/beneficiaries/{beneficiaryId}": {
       "schema": { "$ref": "#/entities/Beneficiary" },

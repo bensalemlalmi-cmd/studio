@@ -8,14 +8,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Check, Loader2 } from 'lucide-react';
-import type { PurchaseOrder, InventoryItem } from '@/lib/types';
+import { Check, Loader2, Printer } from 'lucide-react';
+import type { SupplierInvoice, InventoryItem } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore, useUser, useDoc, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, doc, query, where, writeBatch, getDocs, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, doc, query, where, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
 import { notFound } from 'next/navigation';
+import { ReceptionStatusPrint } from './reception-status-print';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 
 function ReceptionFormSkeleton() {
     return (
@@ -25,7 +27,8 @@ function ReceptionFormSkeleton() {
                 <Skeleton className="h-4 w-1/2 mt-2" />
             </CardHeader>
             <CardContent>
-                <div className="flex justify-end mb-4">
+                <div className="flex justify-end gap-2 mb-4">
+                    <Skeleton className="h-10 w-32" />
                     <Skeleton className="h-10 w-48" />
                 </div>
                 <Skeleton className="h-[60vh] w-full" />
@@ -35,11 +38,11 @@ function ReceptionFormSkeleton() {
 }
 
 interface ReceptionFormClientProps {
-  orderId: string;
+  invoiceId: string;
   warehouseId: string;
 }
 
-export function ReceptionFormClient({ orderId, warehouseId }: ReceptionFormClientProps) {
+export function ReceptionFormClient({ invoiceId, warehouseId }: ReceptionFormClientProps) {
   const { t } = useLanguage();
   const { toast } = useToast();
   const router = useRouter();
@@ -47,39 +50,37 @@ export function ReceptionFormClient({ orderId, warehouseId }: ReceptionFormClien
   const { user, isUserLoading } = useUser();
   const [quantities, setQuantities] = useState<Record<string, number | ''>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPrintPreviewOpen, setIsPrintPreviewOpen] = useState(false);
 
-  // Data Fetching
-  const orderRef = useMemoFirebase(() => {
+  const invoiceRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    return doc(firestore, 'purchaseOrders', orderId);
-  }, [firestore, user, orderId]);
+    return doc(firestore, 'supplierInvoices', invoiceId);
+  }, [firestore, user, invoiceId]);
 
-  const { data: order, isLoading: orderLoading, error: orderError } = useDoc<PurchaseOrder>(orderRef);
+  const { data: invoice, isLoading: invoiceLoading, error: invoiceError } = useDoc<SupplierInvoice>(invoiceRef);
   
-  // This is potentially inefficient if there are many items, but necessary to find items by ref
+  const warehouseName = warehouseId.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
   const inventoryQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    const warehouseName = order?.warehouseId.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-    if (!warehouseName) return null;
     return query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName));
-  }, [firestore, user, order]);
+  }, [firestore, user, warehouseName]);
 
   const { data: inventoryData, isLoading: inventoryLoading, error: inventoryError } = useCollection<InventoryItem>(inventoryQuery);
   const inventory = inventoryData || [];
 
-  const isLoading = isUserLoading || orderLoading || inventoryLoading;
+  const isLoading = isUserLoading || invoiceLoading || inventoryLoading;
 
   useEffect(() => {
-    if (orderError || inventoryError) {
-        toast({ variant: 'destructive', title: 'Error', description: orderError?.message || inventoryError?.message });
+    if (invoiceError || inventoryError) {
+        toast({ variant: 'destructive', title: 'Error', description: invoiceError?.message || inventoryError?.message });
     }
-  }, [orderError, inventoryError, toast]);
+  }, [invoiceError, inventoryError, toast]);
   
   useEffect(() => {
-      if (order && (order.status === 'completed' || order.warehouseId !== warehouseId)) {
+      if (invoice && (invoice.status === 'completed' || invoice.warehouseId !== warehouseId)) {
           notFound();
       }
-  }, [order, warehouseId]);
+  }, [invoice, warehouseId]);
 
   const handleQuantityChange = (itemId: string, value: string, max: number) => {
     const numValue = value === '' ? '' : parseInt(value, 10);
@@ -91,14 +92,14 @@ export function ReceptionFormClient({ orderId, warehouseId }: ReceptionFormClien
   };
 
   const handleSubmit = async () => {
-    if (!firestore || !order) return;
+    if (!firestore || !invoice || !user) return;
     
-    const receivedItems = order.items.map(item => ({
+    const itemsBeingReceived = invoice.items.map(item => ({
         ...item,
         quantityNow: quantities[item.id] || 0
     })).filter(item => item.quantityNow > 0);
 
-    if (receivedItems.length === 0) {
+    if (itemsBeingReceived.length === 0) {
         toast({ variant: 'destructive', title: t('error'), description: t('reception.noItemsReceivedError') });
         return;
     }
@@ -107,24 +108,21 @@ export function ReceptionFormClient({ orderId, warehouseId }: ReceptionFormClien
     
     try {
         const batch = writeBatch(firestore);
+        const updatedInvoiceItems = [...invoice.items];
 
-        let allItemsReceived = true;
-        const updatedOrderItems = [...order.items];
-
-        for (const receivedItem of receivedItems) {
-            // Find and update Inventory Item
-            const inventoryItemRef = inventory.find(inv => inv.ref === receivedItem.reference);
+        for (const receivedItem of itemsBeingReceived) {
+            // 1. Find and update Inventory Item (or create if new)
+            const inventoryItem = inventory.find(inv => inv.ref.toLowerCase() === receivedItem.reference.toLowerCase());
             let targetItemRef;
             let currentQty = 0;
             let currentPmp = 0;
 
-            if (inventoryItemRef) { // Item exists, update it
-                targetItemRef = doc(firestore, 'inventoryItems', inventoryItemRef.id);
-                currentQty = inventoryItemRef.qty;
-                currentPmp = inventoryItemRef.pmp;
+            if (inventoryItem) { // Item exists, update it
+                targetItemRef = doc(firestore, 'inventoryItems', inventoryItem.id);
+                currentQty = inventoryItem.qty;
+                currentPmp = inventoryItem.pmp;
             } else { // Item does not exist, create it
                 targetItemRef = doc(collection(firestore, 'inventoryItems'));
-                const warehouseName = warehouseId.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
                 const newItemData = {
                     itemName: receivedItem.itemName,
                     category: receivedItem.category,
@@ -134,18 +132,18 @@ export function ReceptionFormClient({ orderId, warehouseId }: ReceptionFormClien
                     pmp: 0,
                     warehouse: warehouseName,
                     unit: receivedItem.unit,
-                    minStock: 10,
+                    minStock: 10, // Default min stock
                     entryDate: new Date().toISOString(),
                 };
                 batch.set(targetItemRef, newItemData);
             }
             
             const newTotalQty = currentQty + receivedItem.quantityNow;
-            const newPmp = newTotalQty > 0 ? ((currentQty * currentPmp) + (receivedItem.quantityNow * receivedItem.unitPrice)) / newTotalQty : 0;
+            const newPmp = newTotalQty > 0 ? ((currentQty * currentPmp) + (receivedItem.quantityNow * receivedItem.unitPrice)) / newTotalQty : receivedItem.unitPrice;
             
-            batch.update(targetItemRef, { qty: newTotalQty, pmp: newPmp });
+            batch.update(targetItemRef, { qty: newTotalQty, pmp: newPmp, lastUpdated: serverTimestamp() });
 
-            // Create Transaction Log
+            // 2. Create Transaction Log
             const transactionRef = doc(collection(firestore, 'transactions'));
             batch.set(transactionRef, {
                 itemId: targetItemRef.id,
@@ -153,29 +151,33 @@ export function ReceptionFormClient({ orderId, warehouseId }: ReceptionFormClien
                 quantity: receivedItem.quantityNow,
                 unitPrice: receivedItem.unitPrice,
                 totalPrice: receivedItem.quantityNow * receivedItem.unitPrice,
-                warehouse: warehouseId.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
-                user: user?.uid,
+                warehouse: warehouseName,
+                user: user.uid,
                 date: serverTimestamp(),
             });
 
-            // Update quantityReceived in the order item
-            const orderItemIndex = updatedOrderItems.findIndex(i => i.id === receivedItem.id);
-            if (orderItemIndex > -1) {
-                updatedOrderItems[orderItemIndex].quantityReceived += receivedItem.quantityNow;
+            // 3. Update receptionHistory in the invoice item
+            const invoiceItemIndex = updatedInvoiceItems.findIndex(i => i.id === receivedItem.id);
+            if (invoiceItemIndex > -1) {
+                updatedInvoiceItems[invoiceItemIndex].receptionHistory.push({
+                    date: new Date().toISOString(),
+                    quantity: receivedItem.quantityNow,
+                });
             }
         }
-
-        // Check if all items are fully received
-        for (const item of updatedOrderItems) {
-            if (item.quantityReceived < item.quantity) {
+        
+        // 4. Check if all items are fully received and update invoice status
+        let allItemsReceived = true;
+        for (const item of updatedInvoiceItems) {
+            const totalReceived = item.receptionHistory.reduce((sum, rec) => sum + rec.quantity, 0);
+            if (totalReceived < item.quantity) {
                 allItemsReceived = false;
                 break;
             }
         }
         
-        // Update Purchase Order
         const finalStatus = allItemsReceived ? 'completed' : 'partially-received';
-        batch.update(orderRef, { items: updatedOrderItems, status: finalStatus });
+        batch.update(invoiceRef, { items: updatedInvoiceItems, status: finalStatus });
 
         await batch.commit();
 
@@ -197,37 +199,34 @@ export function ReceptionFormClient({ orderId, warehouseId }: ReceptionFormClien
     return <ReceptionFormSkeleton />;
   }
   
-  if (!order) {
-    // This can happen briefly or if the order doesn't exist.
-    // A more robust solution might show a not-found component.
+  if (!invoice) {
     return <ReceptionFormSkeleton />;
   }
 
   return (
+    <>
     <Card>
         <CardHeader>
-            <CardTitle>{t('reception.formTitle')} {order.id}</CardTitle>
-            <CardDescription>{t('reception.formDescription')}</CardDescription>
+            <CardTitle>{t('reception.formTitle')} {invoice.invoiceNumber}</CardTitle>
+            <CardDescription>{t('reception.formDescription')} | {invoice.supplierName}</CardDescription>
         </CardHeader>
         <CardContent>
-             <div className="flex justify-end mb-4">
+             <div className="flex justify-end gap-2 mb-4">
+                 <Button variant="outline" onClick={() => setIsPrintPreviewOpen(true)}>
+                     <Printer className="mr-2 h-4 w-4" />
+                     {t('reception.receptionStatusReport')}
+                 </Button>
                  <AlertDialog>
                     <AlertDialogTrigger asChild>
                         <Button disabled={isConfirmDisabled}>
-                            {isSubmitting ? (
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            ) : (
-                                <Check className="mr-2 h-4 w-4" />
-                            )}
+                            {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}
                             {t('reception.confirmButton')}
                         </Button>
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                         <AlertDialogHeader>
                             <AlertDialogTitle>{t('reception.confirmTitle')}</AlertDialogTitle>
-                            <AlertDialogDescription>
-                                {t('reception.confirmDescription')}
-                            </AlertDialogDescription>
+                            <AlertDialogDescription>{t('reception.confirmDescription')}</AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                             <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
@@ -248,9 +247,10 @@ export function ReceptionFormClient({ orderId, warehouseId }: ReceptionFormClien
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {order.items.map(item => {
-                            const remaining = item.quantity - item.quantityReceived;
-                            if (remaining <= 0) return null; // Don't show fully received items
+                        {invoice.items.map(item => {
+                            const totalReceived = item.receptionHistory?.reduce((sum, rec) => sum + rec.quantity, 0) || 0;
+                            const remaining = item.quantity - totalReceived;
+                            if (remaining <= 0) return null;
                             
                             return (
                                 <TableRow key={item.id}>
@@ -259,7 +259,7 @@ export function ReceptionFormClient({ orderId, warehouseId }: ReceptionFormClien
                                         <p className="text-sm text-muted-foreground">{item.category} / {item.reference}</p>
                                     </TableCell>
                                     <TableCell className="text-center">{item.quantity}</TableCell>
-                                    <TableCell className="text-center">{item.quantityReceived}</TableCell>
+                                    <TableCell className="text-center">{totalReceived}</TableCell>
                                     <TableCell className="text-center font-bold">{remaining}</TableCell>
                                     <TableCell>
                                         <Input
@@ -280,5 +280,11 @@ export function ReceptionFormClient({ orderId, warehouseId }: ReceptionFormClien
             </ScrollArea>
         </CardContent>
     </Card>
+    <Dialog open={isPrintPreviewOpen} onOpenChange={setIsPrintPreviewOpen}>
+        <DialogContent className="max-w-4xl p-0">
+            <ReceptionStatusPrint invoice={invoice} />
+        </DialogContent>
+    </Dialog>
+    </>
   );
 }

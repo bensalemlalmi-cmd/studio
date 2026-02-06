@@ -380,6 +380,7 @@
     "statusCancelled": "Annulé",
     "statusPartiallyCancelled": "Partiellement annulé",
     "statusPartiallyReceived": "Partiellement reçu",
+    "statusPendingReception": "En attente de réception",
     "editPO": "Modifier le Bon de Commande",
     "editPODesc": "Changez les articles ou les quantités sur ce bon de commande en attente.",
     "confirmEditTitle": "Confirmer les modifications ?",
@@ -404,10 +405,10 @@
   },
   "reception": {
     "title": "Réception des Achats",
-    "description": "Gérez la réception des articles de vos bons de commande en attente.",
-    "noOrders": "Aucun bon de commande en attente de réception.",
+    "description": "Gérez la réception des articles de vos factures fournisseurs.",
+    "noOrders": "Aucune facture en attente de réception.",
     "receiveButton": "Gérer la Réception",
-    "formTitle": "Réceptionner le Bon de Commande N°",
+    "formTitle": "Réceptionner la Facture N°",
     "formDescription": "Saisissez les quantités reçues pour chaque article ci-dessous.",
     "ordered": "Commandé",
     "received": "Déjà Reçu",
@@ -418,7 +419,23 @@
     "confirmDescription": "Cette action mettra à jour votre stock avec les quantités que vous avez saisies. Cette action est irréversible.",
     "noItemsReceivedError": "Veuillez saisir une quantité pour au moins un article.",
     "successMessage": "La réception a été enregistrée et le stock a été mis à jour.",
-    "errorMessage": "Une erreur est survenue lors de l'enregistrement de la réception."
+    "errorMessage": "Une erreur est survenue lors de l'enregistrement de la réception.",
+    "newInvoice": "Enregistrer une facture",
+    "invoiceListTitle": "Factures Fournisseurs",
+    "invoiceListDesc": "Gérez la réception des articles de vos factures.",
+    "supplier": "Fournisseur",
+    "invoiceNumber": "N° Facture",
+    "invoiceDate": "Date Facture",
+    "receptionStatusReport": "Imprimer état de réception"
+  },
+  "invoiceForm": {
+    "title": "Enregistrer une Nouvelle Facture Fournisseur",
+    "description": "Saisissez les détails de la facture et les articles qu'elle contient.",
+    "supplierName": "Nom du Fournisseur",
+    "invoiceNumber": "Numéro de Facture",
+    "invoiceDate": "Date de la Facture",
+    "saveSuccess": "Facture enregistrée avec succès !",
+    "saveError": "Erreur lors de l'enregistrement de la facture."
   },
   "import": {
     "button": "Importer depuis Excel",

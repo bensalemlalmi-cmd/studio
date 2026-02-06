@@ -337,7 +337,10 @@
     "entry": "إدخال",
     "exit": "إخراج",
     "adjustment": "تسوية",
-    "searchPlaceholder": "البحث بالوصف، التفاصيل، النوع..."
+    "searchPlaceholder": "البحث بالوصف، التفاصيل، النوع...",
+    "consumptionHistoryFor": "سجل استهلاك لـ",
+    "consumptionHistoryDesc": "فيما يلي قائمة بجميع عمليات الصرف المسجلة لهذا الصنف.",
+    "noConsumptionData": "لم يتم تسجيل أي عملية صرف لهذا الصنف."
   },
   "statistics": {
     "title": "الإحصائيات والتحليل",

@@ -337,7 +337,10 @@
     "entry": "Entrée",
     "exit": "Sortie",
     "adjustment": "Ajustement",
-    "searchPlaceholder": "Rechercher par description, détails, type..."
+    "searchPlaceholder": "Rechercher par description, détails, type...",
+    "consumptionHistoryFor": "Historique de consommation pour",
+    "consumptionHistoryDesc": "Voici la liste de toutes les sorties enregistrées pour cet article.",
+    "noConsumptionData": "Aucune sortie n'a été enregistrée pour cet article."
   },
   "statistics": {
     "title": "Statistiques & Analyse",

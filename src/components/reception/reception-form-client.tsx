@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Check, Loader2, Printer } from 'lucide-react';
-import type { SupplierInvoice, InventoryItem } from '@/lib/types';
+import { Check, Loader2, Printer, History } from 'lucide-react';
+import type { SupplierInvoice, InventoryItem, DeliveryNote } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore, useUser, useDoc, useCollection, useMemoFirebase } from '@/firebase';
@@ -18,6 +18,7 @@ import { Skeleton } from '../ui/skeleton';
 import { notFound } from 'next/navigation';
 import { ReceptionStatusPrint } from './reception-status-print';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { ItemConsumptionHistoryDialog } from './item-consumption-history-dialog';
 
 function ReceptionFormSkeleton() {
     return (
@@ -65,16 +66,24 @@ export function ReceptionFormClient({ invoiceId, warehouseId }: ReceptionFormCli
     return query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName));
   }, [firestore, user, warehouseName]);
 
-  const { data: inventoryData, isLoading: inventoryLoading, error: inventoryError } = useCollection<InventoryItem>(inventoryQuery);
-  const inventory = inventoryData || [];
+  const deliveryNotesQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'deliveryNotes'), where('warehouseId', '==', warehouseId));
+  }, [firestore, user, warehouseId]);
 
-  const isLoading = isUserLoading || invoiceLoading || inventoryLoading;
+  const { data: inventoryData, isLoading: inventoryLoading, error: inventoryError } = useCollection<InventoryItem>(inventoryQuery);
+  const { data: deliveryNotesData, isLoading: notesLoading, error: notesError } = useCollection<DeliveryNote>(deliveryNotesQuery);
+  
+  const inventory = inventoryData || [];
+  const deliveryNotes = deliveryNotesData || [];
+
+  const isLoading = isUserLoading || invoiceLoading || inventoryLoading || notesLoading;
 
   useEffect(() => {
-    if (invoiceError || inventoryError) {
-        toast({ variant: 'destructive', title: 'Error', description: invoiceError?.message || inventoryError?.message });
+    if (invoiceError || inventoryError || notesError) {
+        toast({ variant: 'destructive', title: 'Error', description: invoiceError?.message || inventoryError?.message || notesError?.message });
     }
-  }, [invoiceError, inventoryError, toast]);
+  }, [invoiceError, inventoryError, notesError, toast]);
   
   useEffect(() => {
       if (invoice && (invoice.status === 'completed' || invoice.warehouseId !== warehouseId)) {
@@ -112,7 +121,7 @@ export function ReceptionFormClient({ invoiceId, warehouseId }: ReceptionFormCli
 
         for (const receivedItem of itemsBeingReceived) {
             // 1. Find and update Inventory Item (or create if new)
-            const inventoryItem = inventory.find(inv => inv.ref.toLowerCase() === receivedItem.reference.toLowerCase());
+            const inventoryItem = inventory.find(inv => inv.ref && receivedItem.reference && inv.ref.toLowerCase() === receivedItem.reference.toLowerCase());
             let targetItemRef;
             let currentQty = 0;
             let currentPmp = 0;
@@ -244,6 +253,7 @@ export function ReceptionFormClient({ invoiceId, warehouseId }: ReceptionFormCli
                             <TableHead className="text-center">{t('reception.received')}</TableHead>
                             <TableHead className="text-center">{t('reception.remaining')}</TableHead>
                             <TableHead className="w-[180px] text-center">{t('reception.receivingNow')}</TableHead>
+                            <TableHead className="w-[80px] text-right">{t('adminDashboard.actions')}</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -252,6 +262,8 @@ export function ReceptionFormClient({ invoiceId, warehouseId }: ReceptionFormCli
                             const remaining = item.quantity - totalReceived;
                             if (remaining <= 0) return null;
                             
+                            const inventoryItem = inventory.find(inv => inv.ref && item.reference && inv.ref.toLowerCase() === item.reference.toLowerCase());
+
                             return (
                                 <TableRow key={item.id}>
                                     <TableCell>
@@ -272,6 +284,13 @@ export function ReceptionFormClient({ invoiceId, warehouseId }: ReceptionFormCli
                                             max={remaining}
                                         />
                                     </TableCell>
+                                    <TableCell className="text-right">
+                                        <ItemConsumptionHistoryDialog item={item} inventoryItem={inventoryItem} deliveryNotes={deliveryNotes}>
+                                            <Button variant="ghost" size="icon" disabled={!inventoryItem} title={t('history.title')}>
+                                                <History className="h-4 w-4" />
+                                            </Button>
+                                        </ItemConsumptionHistoryDialog>
+                                      </TableCell>
                                 </TableRow>
                             );
                         })}

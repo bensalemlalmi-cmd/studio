@@ -315,13 +315,183 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
         </div>
       );
     }
+    
+    if (showSeedingScreen) {
+        return (
+             <div className="flex min-h-screen w-full flex-col bg-muted/40">
+                {mainHeader}
+                <main className="flex-1 p-4 sm:px-6 sm:py-0">
+                    <WelcomeScreen />
+                </main>
+            </div>
+        )
+    }
 
     return (
         <div className="flex min-h-screen w-full flex-col bg-muted/40">
             {mainHeader}
             
-            <main className="flex-1 p-4 sm:px-6 sm:py-0">
-                <WelcomeScreen />
+            <main className="flex-1 p-4 sm:px-6 sm:py-0 space-y-8">
+                 <div className="mb-8">
+                    <h1 className="text-2xl font-bold">{t('adminDashboard.title')}</h1>
+                    <p className="text-muted-foreground">{t('adminDashboard.description')}</p>
+                </div>
+                <Card>
+                    <CardHeader>
+                        <div className="flex items-center justify-between">
+                            <CardTitle>{t('adminDashboard.manageWarehouses')}</CardTitle>
+                            <Dialog open={addStoreDialogOpen} onOpenChange={setAddStoreDialogOpen}>
+                                <DialogTrigger asChild>
+                                    <Button>
+                                        <PlusCircle className="mr-2 h-4 w-4" />
+                                        {t('adminDashboard.addNewWarehouse')}
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent>
+                                    <DialogHeader>
+                                        <DialogTitle>{t('adminDashboard.addNewWarehouse')}</DialogTitle>
+                                    </DialogHeader>
+                                    <form ref={addStoreFormRef} onSubmit={handleAddStore}>
+                                        <div className="grid gap-4 py-4">
+                                            <Input
+                                                id="store_name"
+                                                name="store_name"
+                                                placeholder={t('adminDashboard.warehouseNamePlaceholder')}
+                                                required
+                                            />
+                                        </div>
+                                        <DialogFooter>
+                                            <Button type="submit">{t('adminDashboard.add')}</Button>
+                                        </DialogFooter>
+                                    </form>
+                                </DialogContent>
+                            </Dialog>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {stores.length > 0 ? (
+                            stores.map(store => {
+                                const storeItems = inventory.filter(i => i.warehouse === store.storeName);
+                                const totalValue = storeItems.reduce((acc, item) => acc + item.qty * item.pmp, 0);
+
+                                return (
+                                    <Card key={store.id}>
+                                        <CardHeader className="flex flex-row items-center justify-between pb-2">
+                                            <CardTitle className="text-lg font-bold">{store.storeName}</CardTitle>
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="h-6 w-6">
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent>
+                                                    <AlertDialog>
+                                                        <AlertDialogTrigger asChild>
+                                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                                <Trash2 className="mr-2 h-4 w-4" />
+                                                                {t('warehouse.delete')}
+                                                            </DropdownMenuItem>
+                                                        </AlertDialogTrigger>
+                                                        <AlertDialogContent>
+                                                            <AlertDialogHeader>
+                                                                <AlertDialogTitle>{t('adminDashboard.deleteWarehouseTitle')}</AlertDialogTitle>
+                                                                <AlertDialogDescription>{t('adminDashboard.deleteWarehouseDesc')} <strong>{store.storeName}</strong>?</AlertDialogDescription>
+                                                            </AlertDialogHeader>
+                                                            <AlertDialogFooter>
+                                                                <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
+                                                                <AlertDialogAction onClick={() => handleDeleteStore(store)} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
+                                                            </AlertDialogFooter>
+                                                        </AlertDialogContent>
+                                                    </AlertDialog>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </CardHeader>
+                                        <CardContent>
+                                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                                <Package className="h-4 w-4" />
+                                                <span>{t('adminDashboard.items', { count: storeItems.length })}</span>
+                                            </div>
+                                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                                <DollarSign className="h-4 w-4" />
+                                                <span>{t('adminDashboard.totalStockValue')}: {totalValue.toLocaleString('fr-FR')} DA</span>
+                                            </div>
+                                        </CardContent>
+                                        <DialogFooter className="p-4 pt-0">
+                                            <Link href={`/warehouse/${store.storeName.toLowerCase().replace(/ /g, '-')}`} className="w-full">
+                                                <Button className="w-full">
+                                                    Gérer
+                                                    <ArrowRight className="ml-2 h-4 w-4" />
+                                                </Button>
+                                            </Link>
+                                        </DialogFooter>
+                                    </Card>
+                                )
+                            })
+                        ) : (
+                            <div className="col-span-full text-center text-muted-foreground py-10">
+                                <p>{t('adminDashboard.noWarehouses')}</p>
+                                <p className="text-sm">{t('adminDashboard.noWarehousesDesc')}</p>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+
+                 <Card>
+                    <CardHeader>
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <CardTitle>{t('adminDashboard.userManagement')}</CardTitle>
+                                <CardDescription>{t('adminDashboard.userManagementDesc')}</CardDescription>
+                            </div>
+                            <Dialog open={addUserDialogOpen} onOpenChange={setAddUserDialogOpen}>
+                                <DialogTrigger asChild>
+                                    <Button>
+                                        <PlusCircle className="mr-2 h-4 w-4" />
+                                        {t('adminDashboard.addNewUser')}
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent>
+                                    <DialogHeader>
+                                        <DialogTitle>{t('adminDashboard.addNewUser')}</DialogTitle>
+                                    </DialogHeader>
+                                    <AddUserForm stores={stores} onFinished={() => setAddUserDialogOpen(false)} />
+                                </DialogContent>
+                            </Dialog>
+                        </div>
+                    </CardHeader>
+                    <CardContent>
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>{t('adminDashboard.username')}</TableHead>
+                                    <TableHead>{t('adminDashboard.role')}</TableHead>
+                                    <TableHead>Entrepôt</TableHead>
+                                    <TableHead className="text-right">{t('adminDashboard.actions')}</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {users.map(user => (
+                                    <TableRow key={user.id}>
+                                        <TableCell>{user.username}</TableCell>
+                                        <TableCell>{user.role}</TableCell>
+                                        <TableCell>{user.warehouse || 'N/A'}</TableCell>
+                                        <TableCell className="text-right">
+                                            <Button variant="ghost" size="sm" onClick={() => {
+                                                setSelectedUser(user);
+                                                setEditUserDialogOpen(true);
+                                            }}>
+                                                {t('adminDashboard.editUser')}
+                                            </Button>
+                                            <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setUserToDelete(user)} disabled={user.id === sessionUser.id}>
+                                                {t('adminDashboard.deleteUser')}
+                                            </Button>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
             </main>
             
 
@@ -334,7 +504,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>{t('adminDashboard.editUserTitle')}</DialogTitle>
-                        <CardDescription>{t('adminDashboard.editUserDesc')}</CardDescription>
+                        <CardDescription>{t('adminDashboard.editUserDesc')}</DialogDescription>
                     </DialogHeader>
                     {selectedUser && <UserForm key={selectedUser.id} stores={stores} user={selectedUser} onFinished={handleEditUserFinished} />}
                 </DialogContent>

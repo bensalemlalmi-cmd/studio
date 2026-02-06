@@ -89,7 +89,7 @@ export function ReceptionListClient({ warehouseId }: ReceptionListClientProps) {
             </div>
             <div className="flex gap-2">
                 <InvoiceImportDialog warehouseId={warehouseId} onImportSuccess={() => router.refresh()} />
-                <Button onClick={() => router.push(`/warehouse/${warehouseId}/purchase-reception/new`)}>
+                <Button onClick={() => router.push(`/warehouse/${warehouseId}/purchase-reception/new-invoice`)}>
                     <PlusCircle className="mr-2 h-4 w-4" />
                     {t('reception.addManually')}
                 </Button>

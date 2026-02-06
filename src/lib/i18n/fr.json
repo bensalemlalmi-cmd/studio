@@ -436,8 +436,7 @@
     "supplierName": "Nom du Fournisseur",
     "invoiceNumber": "Numéro de Facture",
     "invoiceDate": "Date de la Facture",
-    "saveSuccess": "Facture enregistrée avec succès !",
-    "saveError": "Erreur lors de l'enregistrement de la facture."
+    "saveSuccess": "Enregistrer la facture"
   },
   "import": {
     "button": "Importer depuis Excel",

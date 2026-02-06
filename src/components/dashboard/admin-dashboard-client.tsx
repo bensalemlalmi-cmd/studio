@@ -7,7 +7,7 @@ import { useLanguage } from '@/context/language-provider';
 import { useToast } from '@/hooks/use-toast';
 import { UserNav } from '@/components/dashboard/user-nav';
 import { LanguageSwitcher } from '../language-switcher';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -276,9 +276,11 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     const handleDeleteUser = () => {
         if (!userToDelete || !firestore) return;
 
+        // 1. Delete user profile from /users
         const userDocRef = doc(firestore, 'users', userToDelete.id);
         deleteDocumentNonBlocking(userDocRef);
 
+        // 2. Delete username lookup from /usernames, if it exists
         if (userToDelete.username) {
             const usernameDocRef = doc(firestore, 'usernames', userToDelete.username);
             deleteDocumentNonBlocking(usernameDocRef);
@@ -305,26 +307,15 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
         </header>
     );
 
-    if (isLoading && stores.length === 0 && !showSeedingScreen) {
+    if (isLoading && stores.length === 0) {
       return (
         <div className="flex min-h-screen w-full flex-col bg-muted/40">
             {mainHeader}
             <main className="flex-1 p-4 sm:px-6 sm:py-0">
-                <DashboardSkeleton />
+                 {showSeedingScreen ? <WelcomeScreen /> : <DashboardSkeleton />}
             </main>
         </div>
       );
-    }
-    
-    if (showSeedingScreen) {
-        return (
-             <div className="flex min-h-screen w-full flex-col bg-muted/40">
-                {mainHeader}
-                <main className="flex-1 p-4 sm:px-6 sm:py-0">
-                    <WelcomeScreen />
-                </main>
-            </div>
-        )
     }
 
     return (
@@ -416,14 +407,14 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                                                 <span>{t('adminDashboard.totalStockValue')}: {totalValue.toLocaleString('fr-FR')} DA</span>
                                             </div>
                                         </CardContent>
-                                        <DialogFooter className="p-4 pt-0">
+                                        <CardFooter className="p-4 pt-0">
                                             <Link href={`/warehouse/${store.storeName.toLowerCase().replace(/ /g, '-')}`} className="w-full">
                                                 <Button className="w-full">
                                                     Gérer
                                                     <ArrowRight className="ml-2 h-4 w-4" />
                                                 </Button>
                                             </Link>
-                                        </DialogFooter>
+                                        </CardFooter>
                                     </Card>
                                 )
                             })

@@ -77,7 +77,7 @@
     "passwordChangeDisabled": "La modification des mots de passe des utilisateurs est une fonction de serveur réservée à l'administrateur, qui est actuellement indisponible en raison de problèmes de configuration du serveur.",
     "userCreatedVerify": "Utilisateur créé. Il devra vérifier son e-mail avant de pouvoir se connecter.",
     "userCreatedSuccess": "Utilisateur créé. Il peut maintenant se connecter.",
-    "emailInUseExplanation": "Cet e-mail est déjà utilisé, probablement par un utilisateur supprimé. Veuillez utiliser une adresse e-mail unique. Astuce: les utilisateurs Gmail peuvent utiliser des alias (ex: 'nom+1@gmail.com')."
+    "usernameInUseExplanation": "Ce nom d'utilisateur est déjà pris ou a été récemment supprimé. Veuillez en choisir un autre."
   },
   "warehouse": {
     "headerTitle": "Entrepôt",

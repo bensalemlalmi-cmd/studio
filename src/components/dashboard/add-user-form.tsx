@@ -20,7 +20,6 @@ import { createUserWithEmailAndPassword } from 'firebase/auth';
 
 const addUserFormSchema = z.object({
     username: z.string().min(3, 'Username must be at least 3 characters').regex(/^[a-z0-9_.-]+$/, 'Username can only contain lowercase letters, numbers, and . - _'),
-    email: z.string().email('Invalid email address'),
     password: z.string().min(6, 'Password must be at least 6 characters'),
     role: z.string().min(1, 'Role is required'),
     warehouse: z.string().optional(),
@@ -49,7 +48,6 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
         resolver: zodResolver(addUserFormSchema),
         defaultValues: {
             username: '',
-            email: '',
             password: '',
             role: 'Employé',
             warehouse: stores.length > 0 ? stores[0].storeName : '',
@@ -67,31 +65,27 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
         setIsLoading(true);
         setFormError(null);
 
-        const email = values.email.trim();
         const username = values.username.trim().toLowerCase();
+        // Auto-generate a non-functional email for Firebase Auth
+        const email = `${username}@inventory-app.local`;
         
         // Check if username is already taken
         const usernameRef = doc(firestore, "usernames", username);
         const usernameSnap = await getDoc(usernameRef);
         if (usernameSnap.exists()) {
-            form.setError("username", { type: "manual", message: t('adminDashboard.usernameTaken') });
-            setFormError(t('adminDashboard.usernameTaken'));
+            form.setError("username", { type: "manual", message: t('adminDashboard.usernameInUseExplanation') });
+            setFormError(t('adminDashboard.usernameInUseExplanation'));
             setIsLoading(false);
             return;
         }
 
         try {
-            // NOTE: This uses the main auth instance. In a real multi-user admin panel,
-            // you'd use a Cloud Function to create users to avoid re-authenticating the admin.
-            // For this self-contained example, this is a simplification. A temporary app instance
-            // was causing issues, so we use the main one.
             const userCredential = await createUserWithEmailAndPassword(auth, email, values.password);
             const newUser = userCredential.user;
 
-            // 2. Create user document and username lookup in Firestore using a batch write
             const newUserDocData: Omit<User, 'id'> = {
                 username: username,
-                email: email,
+                email: email, // Store the generated email
                 role: values.role as 'Admin' | 'Employé',
                 warehouse: values.role === 'Employé' ? values.warehouse : '',
             };
@@ -115,8 +109,8 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
 
         } catch (error: any) {
             if (error.code === 'auth/email-already-in-use') {
-                setFormError(t('adminDashboard.emailInUseExplanation'));
-                 form.setError("email", { type: "manual", message: t('adminDashboard.emailInUseExplanation')});
+                setFormError(t('adminDashboard.usernameInUseExplanation'));
+                 form.setError("username", { type: "manual", message: t('adminDashboard.usernameInUseExplanation')});
             } else if (error.code === 'auth/weak-password') {
                 setFormError(t('login.weakPassword'));
                 form.setError("password", { type: "manual", message: t('login.weakPassword')});
@@ -136,13 +130,6 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
                     <FormItem>
                         <FormLabel>{t('login.usernameLabel')}</FormLabel>
                         <FormControl><Input placeholder={t('login.usernamePlaceholder')} {...field} /></FormControl>
-                        <FormMessage />
-                    </FormItem>
-                )} />
-                <FormField control={form.control} name="email" render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>{t('login.emailLabel')}</FormLabel>
-                        <FormControl><Input type="email" placeholder={t('login.emailPlaceholder')} {...field} /></FormControl>
                         <FormMessage />
                     </FormItem>
                 )} />

@@ -241,6 +241,13 @@ service cloud.firestore {
         allow update: if resource != null && canAccessWarehouseData(resource.data.warehouseId);
         allow delete: if resource != null && isAdmin();
     }
+
+    match /supplierInvoices/{invoiceId} {
+        allow get, list: if isSignedIn();
+        allow create: if canAccessWarehouseData(request.resource.data.warehouseId);
+        allow update: if resource != null && canAccessWarehouseData(resource.data.warehouseId);
+        allow delete: if resource != null && isAdmin();
+    }
     
     match /cancellationNotes/{cancellationNoteId} {
         allow get: if isSignedIn();

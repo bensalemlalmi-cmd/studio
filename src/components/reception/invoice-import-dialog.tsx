@@ -99,6 +99,7 @@ export function InvoiceImportDialog({ warehouseId, onImportSuccess }: InvoiceImp
                         quantity: Number(row.quantity || 0),
                         unit: String(row.unit || 'Pièce'),
                         unitPrice: Number(row.unitPrice || 0),
+                        minStock: row.min_stock ? Number(row.min_stock) : undefined,
                     })).filter(item => item.itemName && item.quantity > 0)
                 };
 
@@ -187,7 +188,8 @@ export function InvoiceImportDialog({ warehouseId, onImportSuccess }: InvoiceImp
             reference: "LUB-005",
             quantity: 50,
             unit: "Litre",
-            unitPrice: 450.00
+            unitPrice: 450.00,
+            min_stock: 15
         }];
         const ws = xlsx.utils.json_to_sheet(exampleData);
         const wb = xlsx.utils.book_new();

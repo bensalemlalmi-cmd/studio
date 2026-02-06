@@ -107,6 +107,7 @@ export type SupplierInvoiceItem = {
   quantity: number;
   unit: string;
   unitPrice: number;
+  minStock?: number;
   receptionHistory: {
     date: string;
     quantity: number;

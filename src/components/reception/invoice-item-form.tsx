@@ -28,6 +28,7 @@ const itemSchema = z.object({
   quantity: z.coerce.number().min(1, 'Quantity must be positive'),
   unit: z.string().min(1, 'Unit is required'),
   unitPrice: z.coerce.number().min(0, "Unit price can't be negative"),
+  minStock: z.coerce.number().min(0, 'Min stock must be non-negative').optional(),
 });
 
 type ItemFormValues = z.infer<typeof itemSchema>;
@@ -52,6 +53,7 @@ export function InvoiceItemForm({ item, units, onSave, children }: InvoiceItemFo
       quantity: item?.quantity || 1,
       unit: item?.unit || 'Pièce',
       unitPrice: item?.unitPrice || 0,
+      minStock: item?.minStock || 10,
     },
   });
 
@@ -64,6 +66,7 @@ export function InvoiceItemForm({ item, units, onSave, children }: InvoiceItemFo
         quantity: item.quantity,
         unit: item.unit,
         unitPrice: item.unitPrice,
+        minStock: item.minStock || 10,
       } : {
         itemName: '',
         category: '',
@@ -71,6 +74,7 @@ export function InvoiceItemForm({ item, units, onSave, children }: InvoiceItemFo
         quantity: 1,
         unit: 'Pièce',
         unitPrice: 0,
+        minStock: 10,
       });
     }
   }, [open, form, item]);
@@ -78,8 +82,13 @@ export function InvoiceItemForm({ item, units, onSave, children }: InvoiceItemFo
   const onSubmit = (values: ItemFormValues) => {
     const newItem: SupplierInvoiceItem = {
         id: item?.id || String(Date.now()),
-        ...values,
+        itemName: values.itemName,
+        category: values.category,
         reference: values.reference || '',
+        quantity: values.quantity,
+        unit: values.unit,
+        unitPrice: values.unitPrice,
+        minStock: values.minStock,
         receptionHistory: item?.receptionHistory || [],
     };
     onSave(newItem);
@@ -135,7 +144,7 @@ export function InvoiceItemForm({ item, units, onSave, children }: InvoiceItemFo
                         </FormItem>
                     )}
                 />
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-2 gap-4">
                     <FormField
                     control={form.control}
                     name="quantity"
@@ -171,6 +180,8 @@ export function InvoiceItemForm({ item, units, onSave, children }: InvoiceItemFo
                         </FormItem>
                       )}
                     />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
                     <FormField
                     control={form.control}
                     name="unitPrice"
@@ -183,6 +194,19 @@ export function InvoiceItemForm({ item, units, onSave, children }: InvoiceItemFo
                         <FormMessage />
                         </FormItem>
                     )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name="minStock"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>{t('itemForm.minStockLabel')}</FormLabel>
+                            <FormControl>
+                                <Input type="number" min="0" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
                     />
                 </div>
                 

@@ -141,7 +141,7 @@ export function ReceptionFormClient({ invoiceId, warehouseId }: ReceptionFormCli
                     pmp: 0,
                     warehouse: warehouseName,
                     unit: receivedItem.unit,
-                    minStock: 10, // Default min stock
+                    minStock: receivedItem.minStock || 10, // Use minStock from invoice, or default
                     entryDate: new Date().toISOString(),
                 };
                 batch.set(targetItemRef, newItemData);

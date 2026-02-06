@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Building, MoreHorizontal, PlusCircle, Trash2, ArrowRight, Package, DollarSign, Loader2 } from 'lucide-react';
@@ -351,9 +351,9 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                                                 required
                                             />
                                         </div>
-                                        <DialogFooter>
+                                        <div className="mt-4 flex justify-end">
                                             <Button type="submit">{t('adminDashboard.add')}</Button>
-                                        </DialogFooter>
+                                        </div>
                                     </form>
                                 </DialogContent>
                             </Dialog>

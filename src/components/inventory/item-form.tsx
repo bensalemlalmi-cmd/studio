@@ -326,10 +326,14 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
             description: t('itemForm.imageGeneratedDesc'),
         });
     } else {
+        const description = result.message === 'MISSING_API_KEY'
+            ? t('itemForm.missingApiKeyError')
+            : result.message || t('itemForm.generateImageError');
+
         toast({
             variant: 'destructive',
             title: t('itemForm.error'),
-            description: result.message || t('itemForm.generateImageError'),
+            description: description,
         });
     }
   }

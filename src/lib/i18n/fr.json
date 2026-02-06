@@ -157,7 +157,8 @@
     "generateImageWithAI": "Générer l'image avec l'IA",
     "imageGenerated": "Image générée !",
     "imageGeneratedDesc": "L'image générée par l'IA a été ajoutée.",
-    "generateImageError": "Impossible de générer l'image."
+    "generateImageError": "Impossible de générer l'image.",
+    "missingApiKeyError": "La fonctionnalité IA est désactivée. Veuillez configurer votre clé GEMINI_API_KEY dans le fichier .env."
   },
   "barcodeScanner": {
     "title": "Scanner le code-barres",

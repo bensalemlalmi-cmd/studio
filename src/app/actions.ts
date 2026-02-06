@@ -89,7 +89,7 @@ export async function generateConsumptionReportAction(prevState: any, formData: 
 
 export async function generateImageAction(itemName: string, category: string): Promise<{ success: boolean; message?: string; data?: GenerateImageForItemOutput }> {
     if (!process.env.GEMINI_API_KEY) {
-        return { success: false, message: "AI features are disabled. Missing GEMINI_API_KEY." };
+        return { success: false, message: "MISSING_API_KEY" };
     }
     
     if (!itemName || !category) {

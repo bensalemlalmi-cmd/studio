@@ -157,7 +157,8 @@
     "generateImageWithAI": "إنشاء صورة بالذكاء الاصطناعي",
     "imageGenerated": "تم إنشاء الصورة!",
     "imageGeneratedDesc": "تمت إضافة الصورة التي تم إنشاؤه بواسطة الذكاء الاصطناعي.",
-    "generateImageError": "تعذر إنشاء الصورة."
+    "generateImageError": "تعذر إنشاء الصورة.",
+    "missingApiKeyError": "ميزات الذكاء الاصطناعي معطلة. يرجى إعداد مفتاح GEMINI_API_KEY في ملف .env."
   },
   "barcodeScanner": {
     "title": "مسح الباركود",

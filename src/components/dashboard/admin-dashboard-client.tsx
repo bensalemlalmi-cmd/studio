@@ -148,9 +148,9 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     }, [firestore, user]);
     
     const usersQuery = useMemoFirebase(() => {
-        if (!firestore || !user) return null;
+        if (!firestore || !user || sessionUser.role !== 'Admin') return null;
         return collection(firestore, 'users');
-    }, [firestore, user]);
+    }, [firestore, user, sessionUser.role]);
     
     const inventoryQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;

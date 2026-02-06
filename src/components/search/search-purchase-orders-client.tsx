@@ -88,7 +88,11 @@ export function SearchPurchaseOrdersClient({ warehouseId }: SearchPurchaseOrders
         }
         return true;
       })
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      .sort((a, b) => {
+        const dateA = a.date ? (a.date as any).toDate() : new Date(0);
+        const dateB = b.date ? (b.date as any).toDate() : new Date(0);
+        return dateB.getTime() - dateA.getTime();
+      });
   }, [initialOrders, searchTerm, statusFilter]);
 
   const handleEdit = (orderId: string) => {
@@ -147,7 +151,7 @@ export function SearchPurchaseOrdersClient({ warehouseId }: SearchPurchaseOrders
                     return (
                         <TableRow key={order.id}>
                             <TableCell className="font-mono">{order.id}</TableCell>
-                            <TableCell>{format(new Date(order.date), 'dd/MM/yyyy')}</TableCell>
+                            <TableCell>{order.date ? format((order.date as any).toDate(), 'dd/MM/yyyy') : ''}</TableCell>
                             <TableCell>
                                 <Badge variant={'secondary'} className={statusInfo.className}>
                                     {statusInfo.text}

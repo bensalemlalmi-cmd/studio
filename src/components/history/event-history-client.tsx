@@ -81,10 +81,10 @@ export function EventHistoryClient({ warehouseId, warehouseName }: EventHistoryC
         const constructedEvents: WarehouseEvent[] = [];
         
         (deliveryNotes || []).forEach(note => {
-            if (note.status === 'valid' || note.status === 'partially-cancelled') {
+            if (note.date && (note.status === 'valid' || note.status === 'partially-cancelled')) {
                 (note.items || []).forEach((item: DeliveryNoteItem) => {
                     constructedEvents.push({
-                        date: new Date(note.date),
+                        date: (note.date as any).toDate(),
                         type: 'Sortie',
                         description: `${item.quantity} x ${item.inventoryItem.itemName} (${item.inventoryItem.category})`,
                         details: `Bon de Sortie N°: ${note.id} | Bénéficiaire: ${note.beneficiary}`,
@@ -95,32 +95,38 @@ export function EventHistoryClient({ warehouseId, warehouseName }: EventHistoryC
 
         (cancellationNotes || []).forEach(note => {
             const itemsSummary = (note.itemsReturned || []).map(i => `${i.quantity} x ${i.inventoryItem.itemName}`).join(', ');
-             constructedEvents.push({
-                date: new Date(note.date),
-                type: 'Entrée',
-                description: `Retour pour Bon de Sortie N°: ${note.originalNoteId}`,
-                details: itemsSummary || `Motif: ${note.reason}`,
-            });
+             if (note.date) {
+                constructedEvents.push({
+                    date: (note.date as any).toDate(),
+                    type: 'Entrée',
+                    description: `Retour pour Bon de Sortie N°: ${note.originalNoteId}`,
+                    details: itemsSummary || `Motif: ${note.reason}`,
+                });
+             }
         });
       
         (inventoryCounts || []).forEach(count => {
-             constructedEvents.push({
-                date: new Date(count.date),
-                type: 'Ajustement',
-                description: `Ajustement d'inventaire N°: ${count.id}`,
-                details: `${Array.isArray(count.items) ? count.items.length : 0} article(s) ajusté(s).`,
-            });
+             if (count.date) {
+                constructedEvents.push({
+                    date: (count.date as any).toDate(),
+                    type: 'Ajustement',
+                    description: `Ajustement d'inventaire N°: ${count.id}`,
+                    details: `${Array.isArray(count.items) ? count.items.length : 0} article(s) ajusté(s).`,
+                });
+             }
         });
 
         (completedPOs || []).forEach(po => {
-            (po.items || []).forEach(item => {
-                constructedEvents.push({
-                    date: new Date(po.date),
-                    type: 'Entrée',
-                    description: `Réception de ${item.quantity} x ${item.itemName}`,
-                    details: `Bon de Commande N°: ${po.id}`,
+            if (po.date) {
+                (po.items || []).forEach(item => {
+                    constructedEvents.push({
+                        date: (po.date as any).toDate(),
+                        type: 'Entrée',
+                        description: `Réception de ${item.quantity} x ${item.itemName}`,
+                        details: `Bon de Commande N°: ${po.id}`,
+                    });
                 });
-            });
+            }
         });
 
         return constructedEvents.sort((a, b) => b.date.getTime() - a.date.getTime());
@@ -187,10 +193,10 @@ export function EventHistoryClient({ warehouseId, warehouseName }: EventHistoryC
                                     </div>
                                     <div className="text-right w-20 flex-shrink-0 pt-1">
                                         <p className="text-sm font-medium text-muted-foreground">
-                                            {format(new Date(event.date), 'dd MMM', { locale: language === 'fr' ? fr : undefined })}
+                                            {format(event.date, 'dd MMM', { locale: language === 'fr' ? fr : undefined })}
                                         </p>
                                         <p className="text-xs text-muted-foreground">
-                                            {format(new Date(event.date), 'yyyy')}
+                                            {format(event.date, 'yyyy')}
                                         </p>
                                     </div>
                                     <div className="flex-grow rounded-lg border bg-card p-4">

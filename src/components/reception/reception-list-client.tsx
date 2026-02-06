@@ -73,7 +73,11 @@ export function ReceptionListClient({ warehouseId }: ReceptionListClientProps) {
   };
   
   const sortedInvoices = useMemo(() => {
-    return (invoicesData || []).sort((a, b) => new Date(b.invoiceDate).getTime() - new Date(a.invoiceDate).getTime());
+    return (invoicesData || []).sort((a, b) => {
+        const dateA = a.invoiceDate ? (a.invoiceDate as any).toDate() : new Date(0);
+        const dateB = b.invoiceDate ? (b.invoiceDate as any).toDate() : new Date(0);
+        return dateB.getTime() - dateA.getTime();
+    });
   }, [invoicesData]);
 
   if (isLoading) {
@@ -115,7 +119,7 @@ export function ReceptionListClient({ warehouseId }: ReceptionListClientProps) {
                             <TableRow key={invoice.id}>
                                 <TableCell className="font-medium">{invoice.supplierName}</TableCell>
                                 <TableCell className="font-mono">{invoice.invoiceNumber}</TableCell>
-                                <TableCell>{format(new Date(invoice.invoiceDate), 'dd/MM/yyyy')}</TableCell>
+                                <TableCell>{invoice.invoiceDate ? format((invoice.invoiceDate as any).toDate(), 'dd/MM/yyyy') : ''}</TableCell>
                                 <TableCell>
                                 <Badge variant={'secondary'} className={statusInfo.className}>
                                     {statusInfo.text}

@@ -209,7 +209,11 @@ export function SearchDeliveryNotesClient({ warehouseId }: SearchDeliveryNotesCl
         }
         return true;
       })
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      .sort((a, b) => {
+        const dateA = a.date ? (a.date as any).toDate() : new Date(0);
+        const dateB = b.date ? (b.date as any).toDate() : new Date(0);
+        return dateB.getTime() - dateA.getTime();
+      });
   }, [initialNotes, searchTerm, beneficiaryFilter]);
 
   const handleEdit = (noteId: string) => {
@@ -278,7 +282,7 @@ export function SearchDeliveryNotesClient({ warehouseId }: SearchDeliveryNotesCl
                             return (
                                 <TableRow key={note.id} className={note.status === 'cancelled' ? 'bg-muted/50 text-muted-foreground' : ''}>
                                     <TableCell className="font-mono">{note.id}</TableCell>
-                                    <TableCell>{format(new Date(note.date), 'dd/MM/yyyy')}</TableCell>
+                                    <TableCell>{note.date ? format((note.date as any).toDate(), 'dd/MM/yyyy') : ''}</TableCell>
                                     <TableCell>{note.beneficiary}</TableCell>
                                     <TableCell>
                                         <Badge variant={statusInfo.variant} className={statusInfo.className}>

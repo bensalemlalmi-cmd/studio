@@ -187,7 +187,8 @@
     "searchDeliveryNote": "بحث عن إذن خروج",
     "searchPurchaseOrder": "بحث عن طلب شراء",
     "statistics": "الإحصائيات",
-    "inventoryCount": "جرد المخزون"
+    "inventoryCount": "جرد المخزون",
+    "purchaseReception": "استلام المشتريات"
   },
   "units": {
     "pièce": "قطعة",
@@ -346,7 +347,7 @@
     "mostConsumed": "الأصناف الأكثر استهلاكًا",
     "mostConsumed_desc": "أكثر الأصناف خروجًا من المخزون.",
     "selectAll": "تحديد الكل",
-    "generateButton": "إنشاء الطلب",
+    "generateButton": "Générer le Bon",
     "outOfStock": "نفد من المخزون",
     "lowStock": "مخزون منخفض",
     "healthyInventory": "المخزون في حالة جيدة!",
@@ -378,6 +379,7 @@
     "statusValid": "صالح",
     "statusCancelled": "ملغى",
     "statusPartiallyCancelled": "ملغى جزئيًا",
+    "statusPartiallyReceived": "مستلم جزئياً",
     "editPO": "تعديل بون الطلب",
     "editPODesc": "قم بتغيير المواد أو الكميات في بون الطلب المعلق هذا.",
     "confirmEditTitle": "تأكيد التعديلات؟",
@@ -398,11 +400,25 @@
     "cancelReason": "سبب الإلغاء",
     "cancelReasonPlaceholder": "يرجى تحديد سبب...",
     "cancellationNotePreviewTitle": "معاينة بون الإلغاء",
-    "cancelReasonRequired": "سبب الإلغاء إلزامي.",
-    "receiveOrder": "استلام",
-    "confirmReceptionTitle": "تأكيد الاستلام؟",
-    "confirmReceptionDesc": "سيؤدي هذا الإجراء إلى تحديث المخزون بالمواد والأسعار من طلب الشراء هذا ({id}). ستتحول حالة الطلب إلى 'مكتمل'. هذا الإجراء لا رجعة فيه.",
-    "confirmReception": "تأكيد الاستلام"
+    "cancelReasonRequired": "سبب الإلغاء إلزامي."
+  },
+  "reception": {
+    "title": "استلام المشتريات",
+    "description": "إدارة استلام المواد من طلبات الشراء المعلقة.",
+    "noOrders": "لا توجد طلبات شراء تنتظر الاستلام.",
+    "receiveButton": "إدارة الاستلام",
+    "formTitle": "استلام طلب الشراء رقم",
+    "formDescription": "أدخل الكميات المستلمة لكل مادة أدناه.",
+    "ordered": "مطلوب",
+    "received": "مستلم بالفعل",
+    "remaining": "متبقي",
+    "receivingNow": "الكمية المستلمة الآن",
+    "confirmButton": "تأكيد الاستلام",
+    "confirmTitle": "تأكيد الاستلام؟",
+    "confirmDescription": "سيقوم هذا الإجراء بتحديث مخزونك بالكميات التي أدخلتها. هذا الإجراء لا رجعة فيه.",
+    "noItemsReceivedError": "يرجى إدخال كمية لصنف واحد على الأقل.",
+    "successMessage": "تم تسجيل الاستلام وتحديث المخزون.",
+    "errorMessage": "حدث خطأ أثناء تسجيل الاستلام."
   },
   "import": {
     "button": "استيراد من Excel",

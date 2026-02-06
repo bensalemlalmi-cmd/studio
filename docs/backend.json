@@ -272,11 +272,27 @@
         "date": { "type": "string", "format": "date-time" },
         "items": {
           "type": "array",
-          "items": { "type": "object" }
+          "items": { "$ref": "#/entities/PurchaseOrderItem" }
         },
         "warehouseId": { "type": "string" },
-        "status": { "type": "string", "enum": ["pending", "completed"] }
+        "status": { "type": "string", "enum": ["pending", "partially-received", "completed"] }
       }
+    },
+     "PurchaseOrderItem": {
+      "title": "Purchase Order Item",
+      "type": "object",
+      "description": "Represents a single item within a purchase order.",
+      "properties": {
+        "id": { "type": "string" },
+        "itemName": { "type": "string" },
+        "category": { "type": "string" },
+        "reference": { "type": "string" },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string" },
+        "unitPrice": { "type": "number" },
+        "quantityReceived": { "type": "number", "description": "The quantity of this item that has been received so far." }
+      },
+      "required": ["id", "itemName", "quantity", "unit"]
     },
     "CancellationNote": {
       "title": "CancellationNote",

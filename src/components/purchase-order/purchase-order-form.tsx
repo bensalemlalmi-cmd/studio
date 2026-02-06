@@ -122,10 +122,11 @@ export function PurchaseOrderForm({ warehouseName, warehouseId, orderId }: Purch
         const prefillData = localStorage.getItem('po_prefill_items');
         if (prefillData) {
             try {
-                const prefillItems: Omit<PurchaseOrderItem, 'id'>[] = JSON.parse(prefillData);
-                const newItems = prefillItems.map((item, index) => ({
+                const prefillItems: Omit<PurchaseOrderItem, 'id' | 'quantityReceived'>[] = JSON.parse(prefillData);
+                const newItems: PurchaseOrderItem[] = prefillItems.map((item, index) => ({
                     ...item,
                     id: String(Date.now() + index), // Ensure unique ID for the form state
+                    quantityReceived: 0,
                 }));
                 setItems(currentItems => [...currentItems, ...newItems]);
                 localStorage.removeItem('po_prefill_items');
@@ -140,12 +141,13 @@ export function PurchaseOrderForm({ warehouseName, warehouseId, orderId }: Purch
   const handleSaveItem = (item: PurchaseOrderItem) => {
     setItems((prevItems) => {
       const existingItemIndex = prevItems.findIndex(i => i.id === item.id);
+      const newItem = { ...item, quantityReceived: item.quantityReceived || 0 };
       if (existingItemIndex > -1) {
         const newItems = [...prevItems];
-        newItems[existingItemIndex] = item;
+        newItems[existingItemIndex] = newItem;
         return newItems;
       }
-      return [...prevItems, item];
+      return [...prevItems, newItem];
     });
   };
 

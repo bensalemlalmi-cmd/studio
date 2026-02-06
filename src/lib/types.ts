@@ -89,6 +89,7 @@ export type PurchaseOrderItem = {
   quantity: number;
   unit: string;
   unitPrice: number;
+  quantityReceived: number;
 };
 
 export type PurchaseOrder = {
@@ -96,7 +97,7 @@ export type PurchaseOrder = {
   date: Date;
   items: PurchaseOrderItem[];
   warehouseId: string;
-  status: 'pending' | 'completed';
+  status: 'pending' | 'partially-received' | 'completed';
 };
 
 export type ConsumptionReportItem = {

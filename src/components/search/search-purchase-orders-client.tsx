@@ -10,13 +10,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { Search, Eye, Edit, PackageCheck } from 'lucide-react';
+import { Search, Eye, Edit } from 'lucide-react';
 import type { PurchaseOrder } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { format } from 'date-fns';
 import { PurchaseOrderPreview } from '../purchase-order/purchase-order-preview';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { receivePurchaseOrderAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
@@ -48,7 +46,7 @@ export function SearchPurchaseOrdersClient({ warehouseId }: SearchPurchaseOrders
   const { t } = useLanguage();
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'completed'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'partially-received' | 'completed'>('all');
   const [selectedOrder, setSelectedOrder] = useState<PurchaseOrder | null>(null);
   const { toast } = useToast();
   
@@ -68,6 +66,12 @@ export function SearchPurchaseOrdersClient({ warehouseId }: SearchPurchaseOrders
         toast({ variant: 'destructive', title: 'Error', description: `Failed to load purchase orders: ${ordersError.message}` });
     }
   }, [ordersError, toast]);
+  
+  const statusMap: Record<PurchaseOrder['status'], { text: string; className: string; }> = {
+    pending: { text: t('search.statusPending'), className: 'bg-yellow-500/20 text-yellow-700 border-yellow-500/30' },
+    'partially-received': { text: t('search.statusPartiallyReceived'), className: 'bg-blue-500/20 text-blue-700 border-blue-500/30' },
+    completed: { text: t('search.statusCompleted'), className: 'bg-green-500/20 text-green-700 border-green-500/30' }
+  };
 
   const filteredOrders = useMemo(() => {
     return (initialOrders || [])
@@ -89,16 +93,6 @@ export function SearchPurchaseOrdersClient({ warehouseId }: SearchPurchaseOrders
 
   const handleEdit = (orderId: string) => {
     router.push(`/warehouse/${warehouseId}/purchase-order?id=${orderId}`);
-  };
-
-  const handleReceiveOrder = async (orderId: string) => {
-    const result = await receivePurchaseOrderAction(orderId, warehouseId);
-    if (result.success) {
-        toast({ title: t('adminDashboard.success'), description: result.message });
-        // The real-time listener from useCollection will automatically update the UI.
-    } else {
-        toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
-    }
   };
 
   if (isLoading) {
@@ -124,12 +118,13 @@ export function SearchPurchaseOrdersClient({ warehouseId }: SearchPurchaseOrders
               />
             </div>
             <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as any)}>
-              <SelectTrigger className="w-full sm:w-[180px]">
+              <SelectTrigger className="w-full sm:w-[220px]">
                 <SelectValue placeholder={t('search.status')} />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t('search.allStatuses')}</SelectItem>
                 <SelectItem value="pending">{t('search.statusPending')}</SelectItem>
+                <SelectItem value="partially-received">{t('search.statusPartiallyReceived')}</SelectItem>
                 <SelectItem value="completed">{t('search.statusCompleted')}</SelectItem>
               </SelectContent>
             </Select>
@@ -147,55 +142,36 @@ export function SearchPurchaseOrdersClient({ warehouseId }: SearchPurchaseOrders
               </TableHeader>
               <TableBody>
                 {filteredOrders.length > 0 ? (
-                  filteredOrders.map((order) => (
-                    <TableRow key={order.id}>
-                      <TableCell className="font-mono">{order.id}</TableCell>
-                      <TableCell>{format(new Date(order.date), 'dd/MM/yyyy')}</TableCell>
-                      <TableCell>
-                        <Badge variant={order.status === 'pending' ? 'destructive' : 'secondary'} className={order.status === 'pending' ? 'bg-yellow-500/20 text-yellow-700 border-yellow-500/30' : 'bg-green-500/20 text-green-700 border-green-500/30'}>
-                          {t(`search.status${order.status.charAt(0).toUpperCase() + order.status.slice(1)}`)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex gap-2 justify-end">
-                          <DialogTrigger asChild>
-                            <Button variant="outline" size="sm" onClick={() => setSelectedOrder(order)}>
-                              <Eye className="mr-2 h-4 w-4" />
-                              {t('search.view')}
-                            </Button>
-                          </DialogTrigger>
-                          {order.status === 'pending' && (
-                            <>
-                                <Button variant="secondary" size="sm" onClick={() => handleEdit(order.id)}>
-                                    <Edit className="mr-2 h-4 w-4" />
-                                    {t('search.edit')}
-                                </Button>
-                                <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                        <Button size="sm">
-                                            <PackageCheck className="mr-2 h-4 w-4" />
-                                            {t('search.receiveOrder')}
-                                        </Button>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                            <AlertDialogTitle>{t('search.confirmReceptionTitle')}</AlertDialogTitle>
-                                            <AlertDialogDescription>{t('search.confirmReceptionDesc', { id: order.id })}</AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                            <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
-                                            <AlertDialogAction onClick={() => handleReceiveOrder(order.id)}>
-                                                {t('search.confirmReception')}
-                                            </AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
-                            </>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                  filteredOrders.map((order) => {
+                    const statusInfo = statusMap[order.status];
+                    return (
+                        <TableRow key={order.id}>
+                            <TableCell className="font-mono">{order.id}</TableCell>
+                            <TableCell>{format(new Date(order.date), 'dd/MM/yyyy')}</TableCell>
+                            <TableCell>
+                                <Badge variant={'secondary'} className={statusInfo.className}>
+                                    {statusInfo.text}
+                                </Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                                <div className="flex gap-2 justify-end">
+                                <DialogTrigger asChild>
+                                    <Button variant="outline" size="sm" onClick={() => setSelectedOrder(order)}>
+                                    <Eye className="mr-2 h-4 w-4" />
+                                    {t('search.view')}
+                                    </Button>
+                                </DialogTrigger>
+                                {order.status === 'pending' && (
+                                    <Button variant="secondary" size="sm" onClick={() => handleEdit(order.id)}>
+                                        <Edit className="mr-2 h-4 w-4" />
+                                        {t('search.edit')}
+                                    </Button>
+                                )}
+                                </div>
+                            </TableCell>
+                        </TableRow>
+                    )
+                  })
                 ) : (
                   <TableRow>
                     <TableCell colSpan={4} className="h-24 text-center">

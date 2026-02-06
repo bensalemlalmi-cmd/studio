@@ -187,7 +187,8 @@
     "searchDeliveryNote": "Rechercher Bon de Sortie",
     "searchPurchaseOrder": "Rechercher Bon de Commande",
     "statistics": "Statistiques",
-    "inventoryCount": "Inventaire"
+    "inventoryCount": "Inventaire",
+    "purchaseReception": "Réception Achats"
   },
   "units": {
     "pièce": "Pièce",
@@ -378,6 +379,7 @@
     "statusValid": "Valide",
     "statusCancelled": "Annulé",
     "statusPartiallyCancelled": "Partiellement annulé",
+    "statusPartiallyReceived": "Partiellement reçu",
     "editPO": "Modifier le Bon de Commande",
     "editPODesc": "Changez les articles ou les quantités sur ce bon de commande en attente.",
     "confirmEditTitle": "Confirmer les modifications ?",
@@ -398,11 +400,25 @@
     "cancelReason": "Motif de l'annulation",
     "cancelReasonPlaceholder": "Veuillez spécifier un motif...",
     "cancellationNotePreviewTitle": "Aperçu du Bon d'Annulation",
-    "cancelReasonRequired": "Le motif de l'annulation est obligatoire.",
-    "receiveOrder": "Réceptionner",
-    "confirmReceptionTitle": "Confirmer la réception ?",
-    "confirmReceptionDesc": "Cette action mettra à jour l'inventaire avec les articles et les prix de ce bon de commande ({id}). Le statut du bon passera à 'Terminé'. Cette action est irréversible.",
-    "confirmReception": "Confirmer la réception"
+    "cancelReasonRequired": "Le motif de l'annulation est obligatoire."
+  },
+  "reception": {
+    "title": "Réception des Achats",
+    "description": "Gérez la réception des articles de vos bons de commande en attente.",
+    "noOrders": "Aucun bon de commande en attente de réception.",
+    "receiveButton": "Gérer la Réception",
+    "formTitle": "Réceptionner le Bon de Commande N°",
+    "formDescription": "Saisissez les quantités reçues pour chaque article ci-dessous.",
+    "ordered": "Commandé",
+    "received": "Déjà Reçu",
+    "remaining": "Restant",
+    "receivingNow": "Quantité Reçue Maintenant",
+    "confirmButton": "Confirmer la Réception",
+    "confirmTitle": "Confirmer la réception ?",
+    "confirmDescription": "Cette action mettra à jour votre stock avec les quantités que vous avez saisies. Cette action est irréversible.",
+    "noItemsReceivedError": "Veuillez saisir une quantité pour au moins un article.",
+    "successMessage": "La réception a été enregistrée et le stock a été mis à jour.",
+    "errorMessage": "Une erreur est survenue lors de l'enregistrement de la réception."
   },
   "import": {
     "button": "Importer depuis Excel",

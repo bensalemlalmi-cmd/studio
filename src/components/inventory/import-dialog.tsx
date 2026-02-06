@@ -20,6 +20,11 @@ interface ImportDialogProps {
     onImportSuccess: () => void;
 }
 
+const normalize = (str: string): string => {
+  if (!str) return '';
+  return str.trim().charAt(0).toUpperCase() + str.trim().slice(1).toLowerCase();
+};
+
 export function ImportDialog({ warehouseName, onImportSuccess }: ImportDialogProps) {
     const { t } = useLanguage();
     const { toast } = useToast();
@@ -71,8 +76,8 @@ export function ImportDialog({ warehouseName, onImportSuccess }: ImportDialogPro
                 }
 
                 const mappedData: ParsedItem[] = json.map(row => ({
-                    item_name: String(row.item_name || ''),
-                    category: String(row.category || 'Non catégorisé'),
+                    item_name: normalize(String(row.item_name || '')),
+                    category: normalize(String(row.category || 'Non catégorisé')),
                     ref: String(row.ref || ''),
                     barcode: String(row.barcode || `BC${Date.now()}${Math.random()}`),
                     qty: Number(row.qty || 0),

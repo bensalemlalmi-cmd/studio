@@ -1,12 +1,13 @@
 'use client';
 import { useState, useRef } from 'react';
-import { useFirestore, useUser, updateDocumentNonBlocking } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useFirestore, useUser } from '@/firebase';
+import { doc, updateDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Loader2, Camera, CheckCircle, AlertTriangle } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
 import Image from 'next/image';
+import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 
 export function ImageCaptureClient({ sessionId }: { sessionId: string }) {
     const { t } = useLanguage();
@@ -25,19 +26,22 @@ export function ImageCaptureClient({ sessionId }: { sessionId: string }) {
             reader.onloadend = () => {
                 const result = reader.result as string;
                 setImagePreview(result);
+                setError('');
+                setStatus('idle');
             };
             reader.readAsDataURL(file);
         }
     };
     
-    const handleUpload = () => {
+    const handleUpload = async () => {
         if (!firestore || !user || !imagePreview) return;
         
         setStatus('uploading');
+        setError('');
+
         try {
             const sessionRef = doc(firestore, 'image-capture-sessions', sessionId);
-            // Firestore rules will enforce that the user ID on the session doc matches the logged-in user.
-            updateDocumentNonBlocking(sessionRef, {
+            await updateDoc(sessionRef, {
                 imageDataUri: imagePreview,
                 status: 'completed',
             });
@@ -45,9 +49,13 @@ export function ImageCaptureClient({ sessionId }: { sessionId: string }) {
             toast({ title: t('phoneCapture.uploadSuccessTitle'), description: t('phoneCapture.uploadSuccessDesc') });
 
         } catch (e: any) {
+            let errorMessage = e.message || 'An unknown error occurred.';
+            if (e.code === 'permission-denied') {
+                errorMessage = t('phoneCapture.permissionDeniedError');
+            }
             setStatus('error');
-            setError(e.message || 'An unknown error occurred.');
-            toast({ variant: 'destructive', title: 'Upload Failed', description: e.message });
+            setError(errorMessage);
+            toast({ variant: 'destructive', title: t('phoneCapture.uploadFailedTitle'), description: errorMessage });
         }
     };
 
@@ -60,7 +68,6 @@ export function ImageCaptureClient({ sessionId }: { sessionId: string }) {
         )
     }
 
-    // The middleware will handle redirecting to login, but this is a fallback UI.
     if (!user) {
         return (
              <div className="flex h-screen w-full flex-col items-center justify-center bg-muted p-4 gap-4 text-center">
@@ -101,6 +108,14 @@ export function ImageCaptureClient({ sessionId }: { sessionId: string }) {
                 className="hidden"
             />
             
+            {status === 'error' && (
+                <Alert variant="destructive" className="w-full max-w-sm">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertTitle>{t('phoneCapture.uploadFailedTitle')}</AlertTitle>
+                    <AlertDescription>{error}</AlertDescription>
+                </Alert>
+            )}
+
             <div className="w-full max-w-sm space-y-2">
                  <Button className="w-full" size="lg" onClick={() => fileInputRef.current?.click()}>
                     <Camera className="mr-2 h-5 w-5" />

@@ -244,7 +244,7 @@
     "deleteBeneficiaryTitle": "Supprimer le bénéficiaire ?",
     "deleteBeneficiaryDesc": "Êtes-vous sûr de vouloir supprimer le bénéficiaire",
     "saveAndPreview": "Enregistrer et Prévisualiser",
-    "saveSuccess": "Bon de sortie enregistré avec succès !",
+    "saveSuccess": "Bon de sortie enregistré avec succès ! Le stock a été mis à jour.",
     "saveError": "Échec de l'enregistrement du bon de sortie.",
     "confirmSaveTitle": "Confirmer et Enregistrer ?",
     "confirmSaveDesc": "Cette action enregistrera le bon de sortie et mettra à jour les niveaux de stock. Vous ne pourrez plus modifier ce bon. Continuer ?",
@@ -535,6 +535,8 @@
     "uploadSuccessTitle": "Image envoyée !",
     "uploadSuccessDesc": "Vous pouvez maintenant fermer cette fenêtre.",
     "loginRequiredTitle": "Connexion requise",
-    "loginRequiredDesc": "Veuillez vous connecter à votre compte sur votre téléphone pour continuer. Ouvrez l'application normalement, connectez-vous, puis réessayez de scanner le code QR."
+    "loginRequiredDesc": "Veuillez vous connecter à votre compte sur votre téléphone pour continuer. Ouvrez l'application normalement, connectez-vous, puis réessayez de scanner le code QR.",
+    "uploadFailedTitle": "Échec de l'envoi",
+    "permissionDeniedError": "Permission refusée. Assurez-vous d'être connecté avec le même compte que sur l'ordinateur."
   }
 }

@@ -38,7 +38,7 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
     const lowercasedTerm = searchTerm.toLowerCase();
     return inventoryItems.filter(
       (item) =>
-        item.item_name.toLowerCase().includes(lowercasedTerm) ||
+        item.itemName.toLowerCase().includes(lowercasedTerm) ||
         item.category.toLowerCase().includes(lowercasedTerm) ||
         item.barcode.toLowerCase().includes(lowercasedTerm)
     ).slice(0, 5); // Limit to 5 results for performance
@@ -76,7 +76,7 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
     
     toast({
         title: "Article ajouté",
-        description: `${quantity} x ${selectedItem.item_name} ajouté au bon de sortie.`,
+        description: `${quantity} x ${selectedItem.itemName} ajouté au bon de sortie.`,
     });
 
     setIsDialogOpen(false);
@@ -129,10 +129,10 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
                       onClick={() => handleSelect(item)}
                     >
                       <div className="relative h-10 w-10 flex-shrink-0">
-                         <Image src={item.image_path || 'https://placehold.co/100x100'} alt={item.item_name || 'Item image'} fill className="rounded object-cover" />
+                         <Image src={item.imagePath || 'https://placehold.co/100x100'} alt={item.itemName || 'Item image'} fill className="rounded object-cover" />
                       </div>
                       <div>
-                        <p className="font-semibold">{item.item_name}</p>
+                        <p className="font-semibold">{item.itemName}</p>
                         <p className="text-xs text-muted-foreground">{item.category} - Stock: {item.qty}</p>
                       </div>
                     </li>
@@ -147,12 +147,12 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{selectedItem?.item_name}</DialogTitle>
+            <DialogTitle>{selectedItem?.itemName}</DialogTitle>
           </DialogHeader>
           {selectedItem && (
             <div className="space-y-4">
               <div className="relative aspect-video w-full rounded-lg overflow-hidden border">
-                <Image src={selectedItem.image_path || 'https://placehold.co/400x300'} alt={selectedItem.item_name || 'Item image'} layout="fill" objectFit="cover" />
+                <Image src={selectedItem.imagePath || 'https://placehold.co/400x300'} alt={selectedItem.itemName || 'Item image'} layout="fill" objectFit="cover" />
                  <Dialog>
                     <DialogTrigger asChild>
                         <Button variant="ghost" size="icon" className="absolute top-2 right-2 bg-black/50 hover:bg-black/75 text-white">
@@ -161,7 +161,7 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
                     </DialogTrigger>
                     <DialogContent className="p-0 border-0 max-w-4xl bg-transparent">
                         <div className="relative aspect-video">
-                            <Image src={selectedItem.image_path || 'https://placehold.co/800x600'} alt={selectedItem.item_name || 'Item image'} layout="fill" objectFit="contain" />
+                            <Image src={selectedItem.imagePath || 'https://placehold.co/800x600'} alt={selectedItem.itemName || 'Item image'} layout="fill" objectFit="contain" />
                         </div>
                     </DialogContent>
                 </Dialog>

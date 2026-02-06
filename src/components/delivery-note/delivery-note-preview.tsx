@@ -88,7 +88,7 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
 
   const handleExportToExcel = () => {
     const data = items.map(item => ({
-      "Désignation des Articles": `${item.inventoryItem.item_name} - ${item.inventoryItem.category}`,
+      "Désignation des Articles": `${item.inventoryItem.itemName} - ${item.inventoryItem.category}`,
       "Quantité": `${item.quantity} ${item.inventoryItem.unit}`,
       "Immatriculation du véhicule": item.vehicleRegistration,
     }));
@@ -144,7 +144,7 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
                 <tbody>
                 {items.map((item, index) => (
                     <tr key={index}>
-                    <td className="border border-gray-300 p-2">{item.inventoryItem.item_name} - {item.inventoryItem.category}</td>
+                    <td className="border border-gray-300 p-2">{item.inventoryItem.itemName} - {item.inventoryItem.category}</td>
                     <td className="border border-gray-300 p-2 text-center">{item.quantity} {item.inventoryItem.unit}</td>
                     <td className="border border-gray-300 p-2">{item.vehicleRegistration}</td>
                     </tr>

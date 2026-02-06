@@ -46,7 +46,7 @@ interface ItemCardProps {
 
 export function ItemCard({ item, warehouseName, warehouseId, userRole, units, allItems }: ItemCardProps) {
   const { t } = useLanguage();
-  const isLowStock = item.qty <= item.min_stock;
+  const isLowStock = item.qty <= item.minStock;
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
   const firestore = useFirestore();
@@ -63,7 +63,7 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
     deleteDocumentNonBlocking(itemRef);
     toast({
       title: "Deletion Initiated",
-      description: `Deletion for item "${item.item_name}" has been initiated.`,
+      description: `Deletion for item "${item.itemName}" has been initiated.`,
     });
   };
 
@@ -77,18 +77,18 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
       <CardContent className="flex flex-col sm:flex-row gap-4 p-4">
         <div className="relative h-28 w-full sm:w-28 flex-shrink-0">
           <Image
-            src={item.image_path || 'https://placehold.co/200x200/e2e8f0/64748b'}
-            alt={item.item_name || 'Item image'}
+            src={item.imagePath || 'https://placehold.co/200x200/e2e8f0/64748b'}
+            alt={item.itemName || 'Item image'}
             fill
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             className="rounded-md object-cover"
-            data-ai-hint={item.image_hint || "product image"}
+            data-ai-hint={item.imageHint || "product image"}
           />
         </div>
         <div className="flex-grow flex flex-col">
           <div className="flex justify-between items-start">
             <div>
-              <h3 className="text-lg font-bold">{item.item_name}</h3>
+              <h3 className="text-lg font-bold">{item.itemName}</h3>
               <p className="text-sm text-muted-foreground">{item.category}</p>
             </div>
             {isLowStock && (
@@ -114,7 +114,7 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
                 </div>
                  <div>
                     <p className="text-xs text-muted-foreground">{t('warehouse.minStock')}</p>
-                    <p className="text-xl font-bold">{item.min_stock}</p>
+                    <p className="text-xl font-bold">{item.minStock}</p>
                 </div>
                 <div>
                     <p className="text-xs text-muted-foreground">{t('warehouse.price')}</p>
@@ -133,7 +133,7 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
                 </DialogTrigger>
                 <DialogContent className="sm:max-w-3xl">
                     <DialogHeader className="sr-only">
-                        <DialogTitle>{item.item_name}</DialogTitle>
+                        <DialogTitle>{item.itemName}</DialogTitle>
                     </DialogHeader>
                     <ItemDetails item={item} />
                 </DialogContent>
@@ -166,7 +166,7 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
                       <AlertDialogTitle>{t('warehouse.deleteConfirmationTitle')}</AlertDialogTitle>
                       <AlertDialogDescription>
                         {t('warehouse.deleteConfirmationDesc')}
-                        <strong className="mx-1">{item.item_name}</strong>
+                        <strong className="mx-1">{item.itemName}</strong>
                         {t('warehouse.fromInventory')}
                       </AlertDialogDescription>
                     </AlertDialogHeader>

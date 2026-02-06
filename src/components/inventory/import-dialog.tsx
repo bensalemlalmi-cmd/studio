@@ -13,7 +13,7 @@ import { UploadCloud, Loader2, CheckCircle, Info, Download } from 'lucide-react'
 import type { InventoryItem } from '@/lib/types';
 import { importItemsAction } from '@/app/actions';
 
-type ParsedItem = Omit<InventoryItem, 'id' | 'entry_date' | 'warehouse'>;
+type ParsedItem = Omit<InventoryItem, 'id' | 'entryDate' | 'warehouse'>;
 
 interface ImportDialogProps {
     warehouseName: string;
@@ -76,19 +76,19 @@ export function ImportDialog({ warehouseName, onImportSuccess }: ImportDialogPro
                 }
 
                 const mappedData: ParsedItem[] = json.map(row => ({
-                    item_name: normalize(String(row.item_name || '')),
+                    itemName: normalize(String(row.item_name || '')),
                     category: normalize(String(row.category || 'Non catégorisé')),
                     ref: String(row.ref || ''),
                     barcode: String(row.barcode || `BC${Date.now()}${Math.random()}`),
                     qty: Number(row.qty || 0),
                     pmp: Number(row.pmp || 0),
                     supplier: String(row.supplier || ''),
-                    min_stock: Number(row.min_stock || 10),
+                    minStock: Number(row.min_stock || 10),
                     unit: String(row.unit || 'Pièce'),
                     notes: String(row.notes || ''),
-                    image_path: String(row.image_path || ''),
-                    image_hint: String(row.image_hint || '')
-                })).filter(item => item.item_name);
+                    imagePath: String(row.image_path || ''),
+                    imageHint: String(row.image_hint || '')
+                })).filter(item => item.itemName);
 
                 if (mappedData.length === 0) {
                     throw new Error(t('import.noValidItems'));
@@ -188,7 +188,17 @@ export function ImportDialog({ warehouseName, onImportSuccess }: ImportDialogPro
         xlsx.writeFile(wb, "template_import_articles.xlsx");
     };
 
-    const headers = ['item_name', 'category', 'qty', 'pmp', 'unit', 'min_stock', 'supplier', 'barcode'];
+    const headers: (keyof ParsedItem)[] = ['itemName', 'category', 'qty', 'pmp', 'unit', 'minStock', 'supplier', 'barcode'];
+    const headerDisplay: Record<string, string> = {
+      itemName: 'item_name',
+      category: 'category',
+      qty: 'qty',
+      pmp: 'pmp',
+      unit: 'unit',
+      minStock: 'min_stock',
+      supplier: 'supplier',
+      barcode: 'barcode'
+    };
     const requiredHeaders = ['item_name', 'category', 'qty', 'pmp', 'unit', 'min_stock'];
 
     return (
@@ -263,13 +273,13 @@ export function ImportDialog({ warehouseName, onImportSuccess }: ImportDialogPro
                             <Table>
                                 <TableHeader>
                                     <TableRow>
-                                        {headers.map(h => <TableHead key={h}>{h}</TableHead>)}
+                                        {headers.map(h => <TableHead key={h}>{headerDisplay[h]}</TableHead>)}
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {parsedData.slice(0, 10).map((item, index) => (
                                         <TableRow key={index}>
-                                            {headers.map(h => <TableCell key={h}>{(item as any)[h]}</TableCell>)}
+                                            {headers.map(h => <TableCell key={h}>{String((item as any)[h] ?? '')}</TableCell>)}
                                         </TableRow>
                                     ))}
                                 </TableBody>

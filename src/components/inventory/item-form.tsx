@@ -42,27 +42,27 @@ const normalize = (str: string): string => {
 };
 
 const createItemSchema = (oldQty: number = 0) => z.object({
-  item_name: z.string().min(1, 'Item name is required'),
+  itemName: z.string().min(1, 'Item name is required'),
   category: z.string().min(1, 'Category is required'),
   ref: z.string().optional(),
   barcode: z.string().min(1, 'Barcode is required'),
   qty: z.coerce.number().min(0, 'Quantity must be non-negative'),
   pmp: z.coerce.number().min(0, 'Price must be non-negative'),
-  new_stock_price: z.coerce.number().optional(),
+  newStockPrice: z.coerce.number().optional(),
   supplier: z.string().optional(),
-  min_stock: z.coerce.number().min(0, 'Min. stock must be non-negative'),
+  minStock: z.coerce.number().min(0, 'Min. stock must be non-negative'),
   unit: z.string().min(1, 'Unit is required'),
   notes: z.string().optional(),
-  image_path: z.string().optional(),
-  image_hint: z.string().optional(),
+  imagePath: z.string().optional(),
+  imageHint: z.string().optional(),
 }).refine(data => {
-    if (data.qty > oldQty && oldQty > 0 && (data.new_stock_price === undefined || data.new_stock_price <= 0)) {
+    if (data.qty > oldQty && oldQty > 0 && (data.newStockPrice === undefined || data.newStockPrice <= 0)) {
         return false;
     }
     return true;
 }, {
     message: "Price for new units is required when increasing quantity.",
-    path: ['new_stock_price'],
+    path: ['newStockPrice'],
 });
 
 
@@ -186,23 +186,23 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
   const form = useForm<ItemFormValues>({
     resolver: zodResolver(itemSchema),
     defaultValues: {
-      item_name: item?.itemName || '',
+      itemName: item?.itemName || '',
       category: item?.category || '',
       ref: item?.ref || '',
       barcode: item?.barcode || '',
       qty: item?.qty || 0,
       pmp: item?.pmp || 0,
-      new_stock_price: 0,
+      newStockPrice: 0,
       supplier: item?.supplier || '',
-      min_stock: item?.minStock || 10,
+      minStock: item?.minStock || 10,
       unit: item?.unit || 'Pièce',
       notes: item?.notes || '',
-      image_path: item?.imagePath || '',
-      image_hint: item?.imageHint || '',
+      imagePath: item?.imagePath || '',
+      imageHint: item?.imageHint || '',
     },
   });
   
-  const itemNameField = form.watch('item_name');
+  const itemNameField = form.watch('itemName');
   const categoryValue = form.watch('category');
   const [imagePreview, setImagePreview] = useState<string | null>(item?.imagePath || null);
   const [isAiLoading, setIsAiLoading] = useState(false);
@@ -258,19 +258,19 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
     setActiveItem(selected);
     setIsStockAdditionMode(true);
     form.reset({
-        item_name: selected.itemName,
+        itemName: selected.itemName,
         category: selected.category,
         ref: selected.ref || '',
         barcode: selected.barcode,
         qty: selected.qty,
         pmp: selected.pmp,
-        new_stock_price: 0,
+        newStockPrice: 0,
         supplier: selected.supplier || '',
-        min_stock: selected.minStock,
+        minStock: selected.minStock,
         unit: selected.unit,
         notes: selected.notes || '',
-        image_path: selected.imagePath || '',
-        image_hint: selected.imageHint || '',
+        imagePath: selected.imagePath || '',
+        imageHint: selected.imageHint || '',
     });
     setImagePreview(selected.imagePath || null);
     setIsSearchOpen(false);
@@ -286,7 +286,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
         reader.onloadend = () => {
             const result = reader.result as string;
             setImagePreview(result);
-            form.setValue('image_path', result);
+            form.setValue('imagePath', result);
         };
         reader.readAsDataURL(file);
     }
@@ -301,7 +301,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
   };
 
   const handleGenerateImage = async () => {
-    const itemName = form.getValues('item_name');
+    const itemName = form.getValues('itemName');
     const category = form.getValues('category');
 
     if (!itemName || !category) {
@@ -318,8 +318,8 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
     setIsGeneratingImage(false);
 
     if (result.success && result.data) {
-        form.setValue('image_path', result.data.imageDataUri, { shouldValidate: true });
-        form.setValue('image_hint', result.data.imageHint, { shouldValidate: true });
+        form.setValue('imagePath', result.data.imageDataUri, { shouldValidate: true });
+        form.setValue('imageHint', result.data.imageHint, { shouldValidate: true });
         setImagePreview(result.data.imageDataUri);
         toast({
             title: t('itemForm.imageGenerated'),
@@ -355,15 +355,15 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
 
   const handlePhoneCaptureComplete = (imageDataUri: string) => {
     setImagePreview(imageDataUri);
-    form.setValue('image_path', imageDataUri, { shouldValidate: true });
-    form.setValue('image_hint', 'phone capture');
+    form.setValue('imagePath', imageDataUri, { shouldValidate: true });
+    form.setValue('imageHint', 'phone capture');
     toast({ title: t('phoneCapture.imageReceivedTitle') });
   }
 
   const onSubmit = (values: ItemFormValues) => {
     const dataToSend: { [key: string]: any } = { 
         ...values,
-        itemName: normalize(values.item_name),
+        itemName: normalize(values.itemName),
         category: normalize(values.category),
         warehouse: warehouseName
     };
@@ -378,7 +378,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
             const oldQty = activeItem.qty;
             const oldPmp = activeItem.pmp;
             const newStockQty = values.qty - oldQty;
-            const newStockPrice = values.new_stock_price || 0;
+            const newStockPrice = values.newStockPrice || 0;
             
             if (values.qty > 0) {
                 const newPmp = ((oldQty * oldPmp) + (newStockQty * newStockPrice)) / values.qty;
@@ -386,7 +386,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
             }
         }
 
-        delete dataToUpdate.new_stock_price;
+        delete dataToUpdate.newStockPrice;
 
         updateDocumentNonBlocking(itemRef, dataToUpdate);
         
@@ -402,7 +402,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
             ...dataToSend,
             entryDate: new Date().toISOString(),
         };
-        delete dataToSave.new_stock_price;
+        delete dataToSave.newStockPrice;
 
         const docRefPromise = addDocumentNonBlocking(inventoryCollection, dataToSave);
         
@@ -448,19 +448,19 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                     setActiveItem(null);
                     setIsStockAdditionMode(false);
                     form.reset({
-                      item_name: '',
+                      itemName: '',
                       category: '',
                       ref: '',
                       barcode: `BC${Date.now().toString().slice(-8)}`,
                       qty: 0,
                       pmp: 0,
-                      new_stock_price: 0,
+                      newStockPrice: 0,
                       supplier: '',
-                      min_stock: 10,
+                      minStock: 10,
                       unit: 'Pièce',
                       notes: '',
-                      image_path: '',
-                      image_hint: '',
+                      imagePath: '',
+                      imageHint: '',
                     });
                     setImagePreview(null);
                 }}>
@@ -499,7 +499,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                     <div className="relative h-24 w-24 flex-shrink-0 border rounded-md overflow-hidden bg-muted">
                         <Image
                             src={imagePreview || 'https://placehold.co/200x200/e2e8f0/64748b'}
-                            alt={form.getValues('item_name') || "Item image"}
+                            alt={form.getValues('itemName') || "Item image"}
                             fill
                             className="object-cover"
                         />
@@ -513,7 +513,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                             <Smartphone className="mr-2 h-4 w-4" />
                             {t('phoneCapture.usePhoneButton')}
                         </Button>
-                         <Button type="button" variant="outline" onClick={handleGenerateImage} disabled={isGeneratingImage || !form.getValues('item_name') || !form.getValues('category')}>
+                         <Button type="button" variant="outline" onClick={handleGenerateImage} disabled={isGeneratingImage || !form.getValues('itemName') || !form.getValues('category')}>
                             <Sparkles className={`mr-2 h-4 w-4 ${isGeneratingImage ? 'animate-spin' : ''}`} />
                             {isGeneratingImage ? t('itemForm.generating') : t('itemForm.generateImageWithAI')}
                         </Button>
@@ -530,7 +530,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
 
             <FormField
               control={form.control}
-              name="item_name"
+              name="itemName"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>{t('itemForm.itemNameLabel')}</FormLabel>
@@ -677,7 +677,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                     />
                     <FormField
                         control={form.control}
-                        name="new_stock_price"
+                        name="newStockPrice"
                         render={({ field }) => (
                             <FormItem>
                             <FormLabel>{t('itemForm.priceForNewStock')}</FormLabel>
@@ -706,7 +706,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                  )}
                  <FormField
                     control={form.control}
-                    name="min_stock"
+                    name="minStock"
                     render={({ field }) => (
                         <FormItem>
                         <FormLabel>{t('itemForm.minStockLabel')}</FormLabel>
@@ -791,7 +791,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
             />
             <FormField
               control={form.control}
-              name="image_path"
+              name="imagePath"
               render={({ field }) => (
                 <FormItem className="hidden">
                   <FormControl>
@@ -802,7 +802,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
             />
             <FormField
               control={form.control}
-              name="image_hint"
+              name="imageHint"
               render={({ field }) => (
                 <FormItem className="hidden">
                   <FormControl>

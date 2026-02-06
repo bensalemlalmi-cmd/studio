@@ -16,7 +16,7 @@ interface ItemDetailsProps {
 
 export function ItemDetails({ item }: ItemDetailsProps) {
   const { t } = useLanguage();
-  const isLowStock = item.qty <= item.min_stock;
+  const isLowStock = item.qty <= item.minStock;
 
   const details = [
     { label: t('itemForm.categoryLabel'), value: item.category },
@@ -25,7 +25,7 @@ export function ItemDetails({ item }: ItemDetailsProps) {
     { label: t('itemForm.barcodeLabel'), value: item.barcode },
     { label: t('itemForm.referenceLabel'), value: item.ref },
     { label: t('itemForm.supplierLabel'), value: item.supplier },
-    { label: t('warehouse.minStock'), value: item.min_stock },
+    { label: t('warehouse.minStock'), value: item.minStock },
   ];
 
   return (
@@ -35,26 +35,26 @@ export function ItemDetails({ item }: ItemDetailsProps) {
             <DialogTrigger asChild>
                 <div className="relative aspect-square w-full cursor-pointer overflow-hidden rounded-lg border">
                 <Image
-                    src={item.image_path || 'https://placehold.co/400x400/e2e8f0/64748b'}
-                    alt={item.item_name || 'Item image'}
+                    src={item.imagePath || 'https://placehold.co/400x400/e2e8f0/64748b'}
+                    alt={item.itemName || 'Item image'}
                     fill
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                     className="object-cover transition-transform duration-300 hover:scale-110"
-                    data-ai-hint={item.image_hint || "product image"}
+                    data-ai-hint={item.imageHint || "product image"}
                 />
                 </div>
             </DialogTrigger>
             <DialogContent className="p-0 border-0 max-w-4xl bg-transparent">
                 <DialogHeader className="sr-only">
-                    <DialogTitle>{`Image of ${item.item_name}`}</DialogTitle>
+                    <DialogTitle>{`Image of ${item.itemName}`}</DialogTitle>
                 </DialogHeader>
                 <div className="relative aspect-video w-full">
                     <Image
-                        src={item.image_path || 'https://placehold.co/800x600/e2e8f0/64748b'}
-                        alt={item.item_name || 'Item image'}
+                        src={item.imagePath || 'https://placehold.co/800x600/e2e8f0/64748b'}
+                        alt={item.itemName || 'Item image'}
                         fill
                         className="object-contain"
-                        data-ai-hint={item.image_hint || "product image"}
+                        data-ai-hint={item.imageHint || "product image"}
                     />
                 </div>
             </DialogContent>
@@ -63,7 +63,7 @@ export function ItemDetails({ item }: ItemDetailsProps) {
 
       <div className="md:col-span-2">
         <div className="flex justify-between items-start">
-            <h2 className="text-2xl font-bold">{item.item_name}</h2>
+            <h2 className="text-2xl font-bold">{item.itemName}</h2>
             {isLowStock && (
                 <Badge variant="destructive">{t('warehouse.lowStock')}</Badge>
             )}

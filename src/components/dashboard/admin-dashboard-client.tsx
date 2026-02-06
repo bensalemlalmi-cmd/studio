@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Building, MoreHorizontal, PlusCircle, Trash2, ArrowRight, Package, DollarSign, Loader2 } from 'lucide-react';
+import { Building, MoreHorizontal, PlusCircle, Trash2, ArrowRight, Package, DollarSign, Loader2, Edit } from 'lucide-react';
 import { UserForm } from './user-form';
 import { useFirestore, useUser, addDocumentNonBlocking, deleteDocumentNonBlocking, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, doc, writeBatch, getDoc } from 'firebase/firestore';
@@ -473,15 +473,33 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                                         <TableCell>{user.role}</TableCell>
                                         <TableCell>{user.warehouse || 'N/A'}</TableCell>
                                         <TableCell className="text-right">
-                                            <Button variant="ghost" size="sm" onClick={() => {
-                                                setSelectedUser(user);
-                                                setEditUserDialogOpen(true);
-                                            }}>
-                                                {t('adminDashboard.editUser')}
-                                            </Button>
-                                            <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setUserToDelete(user)} disabled={user.id === sessionUser.id}>
-                                                {t('adminDashboard.deleteUser')}
-                                            </Button>
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" className="h-8 w-8 p-0">
+                                                        <span className="sr-only">Open menu</span>
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuItem
+                                                        onClick={() => {
+                                                            setSelectedUser(user);
+                                                            setEditUserDialogOpen(true);
+                                                        }}
+                                                    >
+                                                        <Edit className="mr-2 h-4 w-4" />
+                                                        <span>{t('adminDashboard.editUser')}</span>
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem
+                                                        onClick={() => setUserToDelete(user)}
+                                                        disabled={user.id === sessionUser.id}
+                                                        className="text-destructive focus:bg-destructive focus:text-destructive-foreground"
+                                                    >
+                                                        <Trash2 className="mr-2 h-4 w-4" />
+                                                        <span>{t('adminDashboard.deleteUser')}</span>
+                                                    </DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
                                         </TableCell>
                                     </TableRow>
                                 ))}

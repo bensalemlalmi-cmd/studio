@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Building, MoreHorizontal, PlusCircle, Trash2, ArrowRight, Package, DollarSign, Loader2 } from 'lucide-react';
@@ -364,58 +364,64 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                             stores.map(store => {
                                 const storeItems = inventory.filter(i => i.warehouse === store.storeName);
                                 const totalValue = storeItems.reduce((acc, item) => acc + item.qty * item.pmp, 0);
+                                const warehouseSlug = store.storeName.toLowerCase().replace(/ /g, '-');
 
                                 return (
-                                    <Card key={store.id}>
-                                        <CardHeader className="flex flex-row items-center justify-between pb-2">
-                                            <CardTitle className="text-lg font-bold">{store.storeName}</CardTitle>
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="icon" className="h-6 w-6">
-                                                        <MoreHorizontal className="h-4 w-4" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent>
-                                                    <AlertDialog>
-                                                        <AlertDialogTrigger asChild>
-                                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                                                <Trash2 className="mr-2 h-4 w-4" />
-                                                                {t('warehouse.delete')}
-                                                            </DropdownMenuItem>
-                                                        </AlertDialogTrigger>
-                                                        <AlertDialogContent>
-                                                            <AlertDialogHeader>
-                                                                <AlertDialogTitle>{t('adminDashboard.deleteWarehouseTitle')}</AlertDialogTitle>
-                                                                <AlertDialogDescription>{t('adminDashboard.deleteWarehouseDesc')} <strong>{store.storeName}</strong>?</AlertDialogDescription>
-                                                            </AlertDialogHeader>
-                                                            <AlertDialogFooter>
-                                                                <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
-                                                                <AlertDialogAction onClick={() => handleDeleteStore(store)} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
-                                                            </AlertDialogFooter>
-                                                        </AlertDialogContent>
-                                                    </AlertDialog>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        </CardHeader>
-                                        <CardContent>
-                                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                                <Package className="h-4 w-4" />
-                                                <span>{t('adminDashboard.items', { count: storeItems.length })}</span>
-                                            </div>
-                                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                                <DollarSign className="h-4 w-4" />
-                                                <span>{t('adminDashboard.totalStockValue')}: {totalValue.toLocaleString('fr-FR')} DA</span>
-                                            </div>
-                                        </CardContent>
-                                        <CardFooter className="p-4 pt-0">
-                                            <Link href={`/warehouse/${store.storeName.toLowerCase().replace(/ /g, '-')}`} className="w-full">
-                                                <Button className="w-full">
-                                                    Gérer
+                                    <Link href={`/warehouse/${warehouseSlug}`} key={store.id} className="block group rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                        <Card className="h-full flex flex-col cursor-pointer transition-all duration-200 ease-in-out border-2 border-card group-hover:border-primary group-hover:shadow-xl group-hover:-translate-y-1">
+                                            <CardHeader className="flex flex-row items-center justify-between pb-2">
+                                                <CardTitle className="text-lg font-bold">{store.storeName}</CardTitle>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button 
+                                                            variant="ghost" 
+                                                            size="icon" 
+                                                            className="h-8 w-8 z-10 relative"
+                                                            onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                                                        >
+                                                            <MoreHorizontal className="h-4 w-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}>
+                                                        <AlertDialog>
+                                                            <AlertDialogTrigger asChild>
+                                                                <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                                    <Trash2 className="mr-2 h-4 w-4" />
+                                                                    {t('warehouse.delete')}
+                                                                </DropdownMenuItem>
+                                                            </AlertDialogTrigger>
+                                                            <AlertDialogContent>
+                                                                <AlertDialogHeader>
+                                                                    <AlertDialogTitle>{t('adminDashboard.deleteWarehouseTitle')}</AlertDialogTitle>
+                                                                    <AlertDialogDescription>{t('adminDashboard.deleteWarehouseDesc')} <strong>{store.storeName}</strong>?</AlertDialogDescription>
+                                                                </AlertDialogHeader>
+                                                                <AlertDialogFooter>
+                                                                    <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
+                                                                    <AlertDialogAction onClick={() => handleDeleteStore(store)} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
+                                                                </AlertDialogFooter>
+                                                            </AlertDialogContent>
+                                                        </AlertDialog>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </CardHeader>
+                                            <CardContent className="flex-grow">
+                                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                                    <Package className="h-4 w-4" />
+                                                    <span>{t('adminDashboard.items', { count: storeItems.length })}</span>
+                                                </div>
+                                                <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
+                                                    <DollarSign className="h-4 w-4" />
+                                                    <span>{t('adminDashboard.totalStockValue')}: {totalValue.toLocaleString('fr-FR')} DA</span>
+                                                </div>
+                                            </CardContent>
+                                            <CardFooter className="p-4 pt-0">
+                                                <div className="flex items-center text-primary font-semibold transition-transform group-hover:translate-x-1">
+                                                    <span>Gérer</span>
                                                     <ArrowRight className="ml-2 h-4 w-4" />
-                                                </Button>
-                                            </Link>
-                                        </CardFooter>
-                                    </Card>
+                                                </div>
+                                            </CardFooter>
+                                        </Card>
+                                    </Link>
                                 )
                             })
                         ) : (

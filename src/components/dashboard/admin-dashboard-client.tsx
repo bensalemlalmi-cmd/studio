@@ -368,7 +368,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
 
                                 return (
                                     <Link href={`/warehouse/${warehouseSlug}`} key={store.id} className="block group rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
-                                        <Card className="h-full flex flex-col cursor-pointer transition-all duration-200 ease-in-out border-2 border-card group-hover:border-primary group-hover:shadow-xl group-hover:-translate-y-1">
+                                        <Card className="h-full flex flex-col cursor-pointer transition-all duration-200 ease-in-out border-2 border-border group-hover:border-primary group-hover:shadow-xl group-hover:-translate-y-1">
                                             <CardHeader className="flex flex-row items-center justify-between pb-2">
                                                 <CardTitle className="text-lg font-bold">{store.storeName}</CardTitle>
                                                 <DropdownMenu>

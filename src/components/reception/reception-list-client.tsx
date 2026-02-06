@@ -16,6 +16,7 @@ import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebas
 import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
 import { useRouter } from 'next/navigation';
+import { InvoiceImportDialog } from './invoice-import-dialog';
 
 function ReceptionListSkeleton() {
     return (
@@ -86,10 +87,13 @@ export function ReceptionListClient({ warehouseId }: ReceptionListClientProps) {
                 <CardTitle>{t('reception.invoiceListTitle')}</CardTitle>
                 <CardDescription>{t('reception.invoiceListDesc')}</CardDescription>
             </div>
-            <Button onClick={() => router.push(`/warehouse/${warehouseId}/purchase-reception/new`)}>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                {t('reception.newInvoice')}
-            </Button>
+            <div className="flex gap-2">
+                <InvoiceImportDialog warehouseId={warehouseId} onImportSuccess={() => router.refresh()} />
+                <Button onClick={() => router.push(`/warehouse/${warehouseId}/purchase-reception/new`)}>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    {t('reception.addManually')}
+                </Button>
+            </div>
         </CardHeader>
         <CardContent>
             <ScrollArea className="h-[65vh] border rounded-md">

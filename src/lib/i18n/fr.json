@@ -421,6 +421,8 @@
     "successMessage": "La réception a été enregistrée et le stock a été mis à jour.",
     "errorMessage": "Une erreur est survenue lors de l'enregistrement de la réception.",
     "newInvoice": "Enregistrer une facture",
+    "addManually": "Ajouter Manuellement",
+    "importInvoice": "Importer une Facture",
     "invoiceListTitle": "Factures Fournisseurs",
     "invoiceListDesc": "Gérez la réception des articles de vos factures.",
     "supplier": "Fournisseur",
@@ -459,6 +461,24 @@
     "downloadTemplate": "Télécharger le modèle",
     "requiredHeaders_desc": "Les colonnes obligatoires sont :",
     "missingHeaders": "Les en-têtes de colonne requis suivants sont manquants :"
+  },
+    "importInvoice": {
+    "title": "Importer une Facture depuis Excel",
+    "description": "Téléchargez un fichier .xlsx pour enregistrer une nouvelle facture fournisseur.",
+    "step2Title": "Étape 2: Prévisualisation de la Facture",
+    "step2Description": "Vérifiez les informations de la facture et la liste des articles avant l'importation.",
+    "supplier": "Fournisseur",
+    "invoiceNumber": "Numéro de Facture",
+    "invoiceDate": "Date de la Facture",
+    "itemCount": "Nombre d'articles",
+    "requiredHeaders_desc": "Les colonnes obligatoires sont : supplierName, invoiceNumber, invoiceDate, itemName, category, quantity, unit, unitPrice.",
+    "confirmButton": "Confirmer et Enregistrer la Facture",
+    "importingButton": "Enregistrement en cours...",
+    "success_title": "Facture Enregistrée",
+    "success_desc": "La facture a été enregistrée avec succès et est prête pour la réception.",
+    "error_title": "Erreur d'Importation",
+    "noHeaderError": "Impossible de lire les informations de la facture (fournisseur, numéro, date) depuis la première ligne du fichier.",
+    "downloadTemplate": "Télécharger le modèle de facture"
   },
   "inventoryCount": {
     "title": "Inventaire du Stock",

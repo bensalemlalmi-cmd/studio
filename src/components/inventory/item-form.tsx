@@ -36,6 +36,10 @@ import { collection, doc, addDoc } from 'firebase/firestore';
 import { generateImageAction } from '@/app/actions';
 import { PhoneCaptureDialog } from './phone-capture-dialog';
 
+const normalize = (str: string): string => {
+  if (!str) return '';
+  return str.trim().charAt(0).toUpperCase() + str.trim().slice(1).toLowerCase();
+};
 
 const createItemSchema = (oldQty: number = 0) => z.object({
   item_name: z.string().min(1, 'Item name is required'),
@@ -167,7 +171,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
   const [justAddedItem, setJustAddedItem] = useState<InventoryItem | null>(null);
   const [captureSessionId, setCaptureSessionId] = useState<string | null>(null);
 
-  const existingCategories = useMemo(() => Array.from(new Set(allItems.map(i => i.category))).sort(), [allItems]);
+  const existingCategories = useMemo(() => Array.from(new Set(allItems.map(i => normalize(i.category)))).sort(), [allItems]);
   const [localCategories, setLocalCategories] = useState<string[]>(existingCategories);
 
    useEffect(() => {
@@ -182,7 +186,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
   const form = useForm<ItemFormValues>({
     resolver: zodResolver(itemSchema),
     defaultValues: {
-      item_name: item?.item_name || '',
+      item_name: item?.itemName || '',
       category: item?.category || '',
       ref: item?.ref || '',
       barcode: item?.barcode || '',
@@ -190,17 +194,17 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
       pmp: item?.pmp || 0,
       new_stock_price: 0,
       supplier: item?.supplier || '',
-      min_stock: item?.min_stock || 10,
+      min_stock: item?.minStock || 10,
       unit: item?.unit || 'Pièce',
       notes: item?.notes || '',
-      image_path: item?.image_path || '',
-      image_hint: item?.image_hint || '',
+      image_path: item?.imagePath || '',
+      image_hint: item?.imageHint || '',
     },
   });
   
   const itemNameField = form.watch('item_name');
   const categoryValue = form.watch('category');
-  const [imagePreview, setImagePreview] = useState<string | null>(item?.image_path || null);
+  const [imagePreview, setImagePreview] = useState<string | null>(item?.imagePath || null);
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
 
@@ -220,7 +224,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
   const groupedSearchResults = useMemo(() => {
     if (!itemNameField || isStockAdditionMode) return {};
     const results = allItems.filter(i => 
-      i.item_name.toLowerCase().includes(itemNameField.toLowerCase())
+      i.itemName.toLowerCase().includes(itemNameField.toLowerCase())
     );
 
     return results.reduce((acc, item) => {
@@ -254,7 +258,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
     setActiveItem(selected);
     setIsStockAdditionMode(true);
     form.reset({
-        item_name: selected.item_name,
+        item_name: selected.itemName,
         category: selected.category,
         ref: selected.ref || '',
         barcode: selected.barcode,
@@ -262,13 +266,13 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
         pmp: selected.pmp,
         new_stock_price: 0,
         supplier: selected.supplier || '',
-        min_stock: selected.min_stock,
+        min_stock: selected.minStock,
         unit: selected.unit,
         notes: selected.notes || '',
-        image_path: selected.image_path || '',
-        image_hint: selected.image_hint || '',
+        image_path: selected.imagePath || '',
+        image_hint: selected.imageHint || '',
     });
-    setImagePreview(selected.image_path || null);
+    setImagePreview(selected.imagePath || null);
     setIsSearchOpen(false);
     toast({
         title: t('itemForm.itemExistsNote'),
@@ -357,12 +361,17 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
   }
 
   const onSubmit = (values: ItemFormValues) => {
-    const dataToSend: { [key: string]: any } = { ...values, warehouse: warehouseName };
+    const dataToSend: { [key: string]: any } = { 
+        ...values,
+        itemName: normalize(values.item_name),
+        category: normalize(values.category),
+        warehouse: warehouseName
+    };
 
     if (activeItem) { // Edit or Add Stock
         const itemRef = doc(firestore, 'inventoryItems', activeItem.id);
         let dataToUpdate: { [key: string]: any } = {
-            ...values
+            ...dataToSend
         };
 
         if (values.qty > activeItem.qty) {
@@ -423,7 +432,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
             <CheckCircle className="mx-auto h-12 w-12 text-green-500" />
             <h3 className="mt-4 text-lg font-medium">{t('itemForm.addSuccessTitle')}</h3>
             <p className="mt-2 text-sm text-muted-foreground">
-                {t('itemForm.addSuccessDesc', { itemName: justAddedItem.item_name })}
+                {t('itemForm.addSuccessDesc', { itemName: justAddedItem.itemName })}
             </p>
             <div className="mt-6">
                 <PrintableBarcodeDialog item={justAddedItem}>
@@ -548,7 +557,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                                             className="cursor-pointer px-3 py-2 text-sm hover:bg-accent pl-6"
                                             onMouseDown={() => handleSelectExistingItem(res)}
                                             >
-                                            {res.item_name}
+                                            {res.itemName}
                                             </li>
                                         ))}
                                     </ul>
@@ -587,10 +596,11 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                         <AddCategoryDialog
                             disabled={isStockAdditionMode}
                             onCategoryAdded={(newCategory) => {
-                                if (!localCategories.includes(newCategory)) {
-                                    setLocalCategories(prev => [...prev, newCategory].sort());
+                                const normalized = normalize(newCategory);
+                                if (!localCategories.some(c => c.toLowerCase() === normalized.toLowerCase())) {
+                                    setLocalCategories(prev => [...prev, normalized].sort());
                                 }
-                                form.setValue('category', newCategory, { shouldValidate: true });
+                                form.setValue('category', normalized, { shouldValidate: true });
                             }}
                         />
                         <CategoryManagementDialog categories={localCategories} warehouseId={warehouseId}>

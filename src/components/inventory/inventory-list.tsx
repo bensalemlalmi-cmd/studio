@@ -12,6 +12,11 @@ import {
 import { Badge } from '@/components/ui/badge';
 import React from 'react';
 
+const normalize = (str: string) => {
+    if (!str) return '';
+    return str.trim().charAt(0).toUpperCase() + str.trim().slice(1).toLowerCase();
+};
+
 interface InventoryListProps {
   items: InventoryItem[];
   warehouseName: string;
@@ -38,7 +43,7 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
   }
 
   const groupedItems = items.reduce((acc, item) => {
-    const category = item.category || t('warehouse.uncategorized');
+    const category = normalize(item.category) || t('warehouse.uncategorized');
     if (!acc[category]) {
       acc[category] = [];
     }

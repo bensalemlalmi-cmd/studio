@@ -115,8 +115,8 @@ export function AddUserForm({ stores, onFinished }: { stores: Store[], onFinishe
 
         } catch (error: any) {
             if (error.code === 'auth/email-already-in-use') {
-                setFormError(t('login.emailInUse'));
-                 form.setError("email", { type: "manual", message: t('login.emailInUse')});
+                setFormError(t('adminDashboard.emailInUseExplanation'));
+                 form.setError("email", { type: "manual", message: t('adminDashboard.emailInUseExplanation')});
             } else if (error.code === 'auth/weak-password') {
                 setFormError(t('login.weakPassword'));
                 form.setError("password", { type: "manual", message: t('login.weakPassword')});

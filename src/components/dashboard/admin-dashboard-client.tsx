@@ -269,13 +269,15 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
         const userDocRef = doc(firestore, 'users', userToDelete.id);
         deleteDocumentNonBlocking(userDocRef);
 
-        // 2. Delete username lookup from /usernames
-        const usernameDocRef = doc(firestore, 'usernames', userToDelete.username);
-        deleteDocumentNonBlocking(usernameDocRef);
+        // 2. Delete username lookup from /usernames, only if username exists
+        if (userToDelete.username) {
+            const usernameDocRef = doc(firestore, 'usernames', userToDelete.username);
+            deleteDocumentNonBlocking(usernameDocRef);
+        }
 
         toast({ 
             title: t('adminDashboard.success'), 
-            description: `La suppression des données pour '${userToDelete.username}' a été initiée.` 
+            description: `La suppression des données pour '${userToDelete.username || userToDelete.email}' a été initiée.` 
         });
 
         setUserToDelete(null);

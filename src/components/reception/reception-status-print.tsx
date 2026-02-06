@@ -53,6 +53,8 @@ export function ReceptionStatusPrint({ invoice }: ReceptionStatusPrintProps) {
     }, 500);
   };
 
+  const safeDate = (invoice.invoiceDate as any)?.toDate ? (invoice.invoiceDate as any).toDate() : new Date(invoice.invoiceDate);
+
   return (
     <>
       <DialogHeader className="p-6 pb-0">
@@ -62,18 +64,18 @@ export function ReceptionStatusPrint({ invoice }: ReceptionStatusPrintProps) {
           <div id="print-area-reception-status" className="bg-white text-black text-sm p-8 rounded shadow-lg max-h-[70vh] overflow-y-auto">
               <div className="header">
                   <h1>État de Réception - Facture Fournisseur</h1>
-                  <p><strong>Fournisseur:</strong> ${invoice.supplierName}</p>
-                  <p><strong>N° Facture:</strong> ${invoice.invoiceNumber}</p>
-                  <p><strong>Date Facture:</strong> ${format(new Date(invoice.invoiceDate), 'dd/MM/yyyy')}</p>
+                  <p><strong>Fournisseur:</strong> {invoice.supplierName}</p>
+                  <p><strong>N° Facture:</strong> {invoice.invoiceNumber}</p>
+                  <p><strong>Date Facture:</strong> {format(safeDate, 'dd/MM/yyyy')}</p>
               </div>
 
               <table className="w-full border-collapse border border-gray-400">
                   <thead>
                   <tr className="bg-gray-200">
-                      <th>${t('purchaseOrder.designation')}</th>
-                      <th className="center">${t('reception.ordered')}</th>
-                      <th className="center">${t('reception.received')}</th>
-                      <th className="center">${t('reception.remaining')}</th>
+                      <th>{t('purchaseOrder.designation')}</th>
+                      <th className="center">{t('reception.ordered')}</th>
+                      <th className="center">{t('reception.received')}</th>
+                      <th className="center">{t('reception.remaining')}</th>
                   </tr>
                   </thead>
                   <tbody>
@@ -82,10 +84,10 @@ export function ReceptionStatusPrint({ invoice }: ReceptionStatusPrintProps) {
                       const remaining = item.quantity - totalReceived;
                       return (
                           <tr key={item.id}>
-                              <td>${item.itemName} (${item.category} / ${item.reference})</td>
-                              <td className="center">${item.quantity} ${item.unit}</td>
-                              <td className="center">${totalReceived} ${item.unit}</td>
-                              <td className="center font-bold">${remaining} ${item.unit}</td>
+                              <td>{item.itemName} ({item.category} / {item.reference})</td>
+                              <td className="center">{item.quantity} {item.unit}</td>
+                              <td className="center">{totalReceived} {item.unit}</td>
+                              <td className="center font-bold">{remaining} {item.unit}</td>
                           </tr>
                       )
                   })}
@@ -93,7 +95,7 @@ export function ReceptionStatusPrint({ invoice }: ReceptionStatusPrintProps) {
               </table>
 
               <div className="footer">
-                  <p>Imprimé le: ${format(new Date(), 'dd/MM/yyyy')}</p>
+                  <p>Imprimé le: {format(new Date(), 'dd/MM/yyyy')}</p>
               </div>
           </div>
           <div className="flex justify-end pt-6 print-hide">

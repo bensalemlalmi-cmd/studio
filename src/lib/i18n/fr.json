@@ -77,7 +77,9 @@
     "featureUnavailableTitle": "Fonctionnalité indisponible",
     "userCreatedVerify": "Utilisateur créé. Il devra vérifier son e-mail avant de pouvoir se connecter.",
     "userCreatedSuccess": "Utilisateur créé. Il peut maintenant se connecter.",
-    "usernameInUseExplanation": "Ce nom d'utilisateur est déjà utilisé par un compte actif ou supprimé. Veuillez utiliser un nom d'utilisateur et un e-mail uniques."
+    "usernameInUseExplanation": "Ce nom d'utilisateur est déjà utilisé par un compte actif ou supprimé. Veuillez utiliser un nom d'utilisateur et un e-mail uniques.",
+    "welcomeTitle": "Bienvenue !",
+    "setupInProgress": "Nous préparons votre application avec des données de démonstration. Cela peut prendre un instant."
   },
   "warehouse": {
     "headerTitle": "Entrepôt",

@@ -14,15 +14,13 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Building, MoreHorizontal, PlusCircle, Trash2, ArrowRight, Package, DollarSign } from 'lucide-react';
+import { Building, MoreHorizontal, PlusCircle, Trash2, ArrowRight, Package, DollarSign, Loader2 } from 'lucide-react';
 import { UserForm } from './user-form';
 import { useFirestore, useUser, addDocumentNonBlocking, deleteDocumentNonBlocking, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, doc, writeBatch, getDoc } from 'firebase/firestore';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AddUserForm } from './add-user-form';
-import { deleteUserAction } from '@/app/actions';
-
 
 interface AdminDashboardClientProps {
     sessionUser: Omit<User, 'password'>;
@@ -114,14 +112,26 @@ function DashboardSkeleton() {
     )
 }
 
+function WelcomeScreen() {
+    const { t } = useLanguage();
+    return (
+        <div className="flex h-[80vh] w-full flex-col items-center justify-center text-center">
+            <Building className="h-16 w-16 text-primary mb-6 animate-pulse" />
+            <h2 className="text-3xl font-bold tracking-tight mb-2">{t('adminDashboard.welcomeTitle')}</h2>
+            <p className="text-lg text-muted-foreground mb-4 max-w-md">{t('adminDashboard.setupInProgress')}</p>
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+    )
+}
+
 
 export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps) {
     const { t } = useLanguage();
     const { toast } = useToast();
     const firestore = useFirestore();
-    const { user, isUserLoading } = useUser(); // Get user object
+    const { user, isUserLoading } = useUser();
 
-    const [isSeeding, setIsSeeding] = useState(false);
+    const [showSeedingScreen, setShowSeedingScreen] = useState(false);
 
     const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
     const [addUserDialogOpen, setAddUserDialogOpen] = useState(false);
@@ -132,19 +142,19 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     const addStoreFormRef = useRef<HTMLFormElement>(null);
 
     const storesQuery = useMemoFirebase(() => {
-        if (!firestore || !user) return null; // Use !user instead of isUserLoading
+        if (!firestore || !user) return null;
         return collection(firestore, 'stores');
-    }, [firestore, user]); // Depend on user object
+    }, [firestore, user]);
     
     const usersQuery = useMemoFirebase(() => {
-        if (!firestore || !user) return null; // Use !user
+        if (!firestore || !user) return null;
         return collection(firestore, 'users');
-    }, [firestore, user]); // Depend on user
+    }, [firestore, user]);
     
     const inventoryQuery = useMemoFirebase(() => {
-        if (!firestore || !user) return null; // Use !user
+        if (!firestore || !user) return null;
         return collection(firestore, 'inventoryItems');
-    }, [firestore, user]); // Depend on user
+    }, [firestore, user]);
     
     const { data: storesData, isLoading: storesLoading, error: storesError } = useCollection<Store>(storesQuery);
     const { data: usersData, isLoading: usersLoading, error: usersError } = useCollection<User>(usersQuery);
@@ -157,46 +167,51 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     const isLoading = isUserLoading || storesLoading || usersLoading || inventoryLoading;
 
     useEffect(() => {
-        if (!firestore || isUserLoading || isSeeding) return;
+        if (!firestore || isUserLoading) return;
+
+        let isMounted = true;
 
         const checkAndSeedData = async () => {
-            setIsSeeding(true);
             const metadataRef = doc(firestore, 'metadata', 'user_setup');
             try {
                 const metadataSnap = await getDoc(metadataRef);
-                if (!metadataSnap.exists() || !metadataSnap.data()?.seedDataImported) {
-                    toast({
-                        title: "Initialisation de l'application...",
-                        description: "Chargement des données de démonstration. Cela peut prendre un moment.",
-                    });
+                if (isMounted && (!metadataSnap.exists() || !metadataSnap.data()?.seedDataImported)) {
+                    setShowSeedingScreen(true);
+                    
                     await seedInitialData(firestore);
                     
                     const batch = writeBatch(firestore);
-                    const userDocRef = doc(firestore, 'users', sessionUser.id);
-                    batch.set(userDocRef, sessionUser, { merge: true });
+                    batch.set(doc(firestore, 'users', sessionUser.id), sessionUser, { merge: true });
                     batch.set(metadataRef, { adminExists: true, seedDataImported: true }, { merge: true });
                     await batch.commit();
 
-                    toast({
-                        title: "Données initiales chargées",
-                        description: "L'application a été initialisée avec des données de démonstration.",
-                    });
-                    // The useCollection hooks will refresh data automatically.
+                    if (isMounted) {
+                        toast({
+                            title: "Données initiales chargées",
+                            description: "L'application a été initialisée avec des données de démonstration.",
+                        });
+                        setShowSeedingScreen(false);
+                    }
                 }
             } catch (error: any) {
                 console.error("Error seeding data:", error);
-                toast({
-                    variant: 'destructive',
-                    title: "Erreur lors de l'initialisation",
-                    description: error.message || "Impossible de charger les données de démonstration.",
-                });
-            } finally {
-                setIsSeeding(false);
+                if (isMounted) {
+                     toast({
+                        variant: 'destructive',
+                        title: "Erreur lors de l'initialisation",
+                        description: error.message || "Impossible de charger les données de démonstration.",
+                    });
+                    setShowSeedingScreen(false);
+                }
             }
         };
 
         checkAndSeedData();
-    }, [firestore, isUserLoading, isSeeding, toast, sessionUser]);
+
+        return () => {
+            isMounted = false;
+        };
+    }, [firestore, isUserLoading, sessionUser, toast]);
     
     useEffect(() => {
         if (storesError) toast({ variant: 'destructive', title: 'Error', description: `Failed to load warehouse data: ${storesError.message}` });
@@ -261,15 +276,9 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     const handleDeleteUser = () => {
         if (!userToDelete || !firestore) return;
 
-        // This deletes the user's data from Firestore, but does not delete their
-        // actual authentication account, as that operation is restricted in this environment.
-        // After this, the user will no longer be able to log in.
-        
-        // 1. Delete user document from /users
         const userDocRef = doc(firestore, 'users', userToDelete.id);
         deleteDocumentNonBlocking(userDocRef);
 
-        // 2. Delete username lookup from /usernames, only if username exists
         if (userToDelete.username) {
             const usernameDocRef = doc(firestore, 'usernames', userToDelete.username);
             deleteDocumentNonBlocking(usernameDocRef);
@@ -283,19 +292,23 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
         setUserToDelete(null);
     };
 
-    if (isLoading && stores.length === 0) {
+    const mainHeader = (
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+            <div className="flex items-center gap-2">
+                <Building className="h-6 w-6 text-primary" />
+                <h1 className="text-xl font-bold">DTP Inventory Manager</h1>
+            </div>
+            <div className="ml-auto flex items-center gap-4">
+                <LanguageSwitcher />
+                <UserNav user={sessionUser} />
+            </div>
+        </header>
+    );
+
+    if (isLoading && stores.length === 0 && !showSeedingScreen) {
       return (
         <div className="flex min-h-screen w-full flex-col bg-muted/40">
-            <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
-                <div className="flex items-center gap-2">
-                    <Building className="h-6 w-6 text-primary" />
-                    <h1 className="text-xl font-bold">DTP Inventory Manager</h1>
-                </div>
-                <div className="ml-auto flex items-center gap-4">
-                    <LanguageSwitcher />
-                    <UserNav user={sessionUser} />
-                </div>
-            </header>
+            {mainHeader}
             <main className="flex-1 p-4 sm:px-6 sm:py-0">
                 <DashboardSkeleton />
             </main>
@@ -305,24 +318,16 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
 
     return (
         <div className="flex min-h-screen w-full flex-col bg-muted/40">
-            <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
-                <div className="flex items-center gap-2">
-                    <Building className="h-6 w-6 text-primary" />
-                    <h1 className="text-xl font-bold">DTP Inventory Manager</h1>
-                </div>
-                <div className="ml-auto flex items-center gap-4">
-                    <LanguageSwitcher />
-                    <UserNav user={sessionUser} />
-                </div>
-            </header>
+            {mainHeader}
             
             <main className="flex-1 p-4 sm:px-6 sm:py-0">
-                <div className="mb-8">
-                    <h2 className="text-2xl font-bold tracking-tight">{t('adminDashboard.title')}</h2>
-                    <p className="text-muted-foreground">{t('adminDashboard.description')}</p>
-                </div>
-                
+                {showSeedingScreen ? <WelcomeScreen /> : (
                 <div className="space-y-8">
+                    <div className="mb-8">
+                        <h2 className="text-2xl font-bold tracking-tight">{t('adminDashboard.title')}</h2>
+                        <p className="text-muted-foreground">{t('adminDashboard.description')}</p>
+                    </div>
+                    
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center justify-between">
@@ -489,6 +494,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                         </CardContent>
                     </Card>
                 </div>
+                )}
             </main>
             
 

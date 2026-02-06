@@ -14,7 +14,7 @@ import {
     FileSearch,
     PackageCheck,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Tooltip,
   TooltipContent,
@@ -34,7 +34,7 @@ export function WarehouseNav({ user, warehouseId }: { user: Omit<User, 'password
   const navLinks = [
     { href: warehouseUrl, label: t('warehouse.headerTitle'), icon: <LayoutGrid className="h-5 w-5" /> },
     { href: `${warehouseUrl}/statistics`, label: t('sidebar.statistics'), role: 'Admin', icon: <BarChart3 className="h-5 w-5" /> },
-    { href: `${warehouseUrl}/reports`, label: t('sidebar.reports'), icon: <FileText className="h-5 w-5" /> },
+    { href: `${warehouseUrl}/reports`, label: t('reports.title'), icon: <FileText className="h-5 w-5" /> },
     { href: `${warehouseUrl}/history`, label: t('sidebar.history'), icon: <History className="h-5 w-5" /> },
     { href: `${warehouseUrl}/inventory-count`, label: t('sidebar.inventoryCount'), role: 'Admin', icon: <ClipboardList className="h-5 w-5" /> },
     { href: `${warehouseUrl}/delivery-note`, label: t('sidebar.addDeliveryNote'), icon: <Truck className="h-5 w-5" /> },
@@ -54,17 +54,18 @@ export function WarehouseNav({ user, warehouseId }: { user: Omit<User, 'password
             (!link.role || link.role === user.role) && (
               <Tooltip key={link.href}>
                 <TooltipTrigger asChild>
-                  <Link href={link.href} passHref>
-                    <Button
-                      variant={pathname === link.href ? 'secondary' : 'ghost'}
-                      size="icon"
-                      className={cn("h-10 w-10 rounded-full", {
+                  <Link
+                    href={link.href}
+                    className={cn(
+                      buttonVariants({ variant: pathname === link.href ? 'secondary' : 'ghost', size: 'icon' }),
+                      "h-10 w-10 rounded-full",
+                      {
                         'bg-primary text-primary-foreground hover:bg-primary/90': pathname === link.href
-                      })}
-                    >
-                      {link.icon}
-                      <span className="sr-only">{link.label}</span>
-                    </Button>
+                      }
+                    )}
+                  >
+                    {link.icon}
+                    <span className="sr-only">{link.label}</span>
                   </Link>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">

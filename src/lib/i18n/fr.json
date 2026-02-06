@@ -418,7 +418,7 @@
     "confirmTitle": "Confirmer la réception ?",
     "confirmDescription": "Cette action mettra à jour votre stock avec les quantités que vous avez saisies. Cette action est irréversible.",
     "noItemsReceivedError": "Veuillez saisir une quantité pour au moins un article.",
-    "successMessage": "La réception a été enregistrée et le stock a été mis à jour.",
+    "successMessage": "La réception a été enregistrée et le stock mis à jour. Les articles sont maintenant disponibles pour être ajoutés à un bon de sortie.",
     "errorMessage": "Une erreur est survenue lors de l'enregistrement de la réception.",
     "newInvoice": "Enregistrer une facture",
     "addManually": "Ajouter Manuellement",

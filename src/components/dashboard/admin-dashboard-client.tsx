@@ -142,15 +142,20 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
     
     const addStoreFormRef = useRef<HTMLFormElement>(null);
 
+    const isSessionValid = useMemo(() => {
+        if (isUserLoading || !user) return false;
+        return user.uid === sessionUser.id;
+    }, [isUserLoading, user, sessionUser.id]);
+
     const storesQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
         return collection(firestore, 'stores');
     }, [firestore, user]);
     
     const usersQuery = useMemoFirebase(() => {
-        if (!firestore || !user || sessionUser.role !== 'Admin') return null;
+        if (!firestore || !user || !isSessionValid || sessionUser.role !== 'Admin') return null;
         return collection(firestore, 'users');
-    }, [firestore, user, sessionUser.role]);
+    }, [firestore, user, sessionUser.role, isSessionValid]);
     
     const inventoryQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;

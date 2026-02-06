@@ -175,10 +175,10 @@
     "noCamera": "Aucun flux de caméra",
     "permissionTitle": "Permission de caméra requise",
     "permissionDesc": "Veuillez autoriser l'accès à la caméra dans les paramètres de votre navigateur.",
-    "notImplemented": "La fonctionnalité de scan automatique n'est pas encore implémentée. Utilisez la simulation.",
-    "simulateButton": "Simuler un scan",
-    "scanSuccessTitle": "Scan simulé réussi",
-    "scanSuccessDesc": "Code-barres généré :"
+    "scanSuccessTitle": "Scan réussi",
+    "scanSuccessDesc": "Code-barres détecté :",
+    "scanError": "Une erreur est survenue lors du scan. Veuillez réessayer.",
+    "initializing": "Initialisation de la caméra..."
   },
   "itemDetails": {
     "noDescription": "Aucune description fournie."
@@ -535,7 +535,7 @@
     "uploadSuccessTitle": "Image envoyée !",
     "uploadSuccessDesc": "Vous pouvez maintenant fermer cette fenêtre.",
     "loginRequiredTitle": "Connexion requise",
-    "loginRequiredDesc": "Veuillez vous connecter à votre compte sur votre téléphone pour continuer. Ouvrez l'application normalement, connectez-vous, puis réessayez de scanner le code QR.",
+    "loginRequiredDesc": "Veuillez vous connecter à votre compte sur votre téléphone pour continuer. Ouvrez l'application normally, connectez-vous, puis réessayez de scanner le code QR.",
     "uploadFailedTitle": "Échec de l'envoi",
     "permissionDeniedError": "Permission refusée. Assurez-vous d'être connecté avec le même compte que sur l'ordinateur."
   }

@@ -175,10 +175,10 @@
     "noCamera": "لا يوجد بث للكاميرا",
     "permissionTitle": "إذن الكاميرا مطلوب",
     "permissionDesc": "يرجى السماح بالوصول إلى الكاميرا في إعدادات المتصفح.",
-    "notImplemented": "ميزة المسح التلقائي لم تنفذ بعد. استخدم المحاكاة.",
-    "simulateButton": "محاكاة المسح",
-    "scanSuccessTitle": "نجاح محاكاة المسح",
-    "scanSuccessDesc": "الباركود الذي تم إنشاؤه:"
+    "scanSuccessTitle": "نجاح المسح",
+    "scanSuccessDesc": "الباركود المكتشف:",
+    "scanError": "حدث خطأ أثناء المسح. يرجى المحاولة مرة أخرى.",
+    "initializing": "جارٍ تهيئة الكاميرا..."
   },
   "itemDetails": {
     "noDescription": "لا يوجد وصف متاح."

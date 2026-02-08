@@ -7,7 +7,7 @@ import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { Camera, VideoOff, Loader2 } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
-import { BrowserMultiFormatReader } from '@zxing/browser';
+import { BrowserMultiFormatReader, type IScannerControls } from '@zxing/browser';
 
 interface BarcodeScannerProps {
   onScan: (barcode: string) => void;
@@ -21,91 +21,78 @@ export function BarcodeScanner({ onScan, children }: BarcodeScannerProps) {
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
   const [isScanning, setIsScanning] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const readerRef = useRef<BrowserMultiFormatReader | null>(null);
+  const controlsRef = useRef<IScannerControls | null>(null);
 
   useEffect(() => {
-    if (!open) {
-      // Cleanup when dialog is closed
-      if (readerRef.current) {
-        readerRef.current.reset();
-        readerRef.current = null;
+    const cleanup = () => {
+      if (controlsRef.current) {
+        controlsRef.current.stop();
+        controlsRef.current = null;
       }
       setIsScanning(false);
-      setHasPermission(null);
+    };
+
+    if (!open) {
+      cleanup();
+      setHasPermission(null); // Reset permission state only when dialog is fully closed/reset
       return;
     }
 
     const reader = new BrowserMultiFormatReader();
-    readerRef.current = reader;
 
-    const startScan = async () => {
+    const startScanWithStream = async (stream: MediaStream) => {
+      if (videoRef.current) {
+        setIsScanning(true);
+        try {
+          const controls = await reader.decodeFromStream(stream, videoRef.current, (result, error) => {
+            if (result) {
+              onScan(result.getText());
+              toast({
+                title: t('barcodeScanner.scanSuccessTitle'),
+                description: `${t('barcodeScanner.scanSuccessDesc')} ${result.getText()}`
+              });
+              setOpen(false); // Triggers cleanup
+            }
+            if (error && error.name !== 'NotFoundException') {
+              console.error("Barcode scan error:", error);
+            }
+          });
+          controlsRef.current = controls;
+        } catch (decodeError) {
+          console.error("Decode stream error:", decodeError);
+          setIsScanning(false);
+        }
+      }
+    };
+
+    const initializeCamera = async () => {
       try {
         // First, try for the environment camera (rear camera on phones)
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
         setHasPermission(true);
-
-        if (videoRef.current) {
-          setIsScanning(true);
-          try {
-            await reader.decodeFromStream(stream, videoRef.current, (result, error) => {
-              if (result) {
-                // Stop scanning and close dialog on success
-                reader.reset();
-                onScan(result.getText());
-                toast({
-                  title: t('barcodeScanner.scanSuccessTitle'),
-                  description: `${t('barcodeScanner.scanSuccessDesc')} ${result.getText()}`
-                });
-                setOpen(false);
-              }
-              if (error && error.name !== 'NotFoundException') {
-                console.error("Barcode scan error:", error);
-              }
-            });
-          } catch(decodeError) {
-             console.error("Decode stream error:", decodeError);
-             setIsScanning(false);
-          }
+        await startScanWithStream(stream);
+      } catch (err: any) {
+        // If environment camera fails or is denied, fall back to any camera
+        console.warn("Could not get environment camera, falling back to default.", err.name);
+        if (err.name === 'NotAllowedError') {
+             console.error("Camera permission error:", err);
+             setHasPermission(false);
+             return;
         }
-      } catch (err) {
-        console.warn("Could not get environment camera, falling back to default.", err);
         try {
-            // Fallback to any available camera
             const stream = await navigator.mediaDevices.getUserMedia({ video: true });
             setHasPermission(true);
-            if (videoRef.current) {
-                setIsScanning(true);
-                 await reader.decodeFromStream(stream, videoRef.current, (result, error) => {
-                    if (result) {
-                        reader.reset();
-                        onScan(result.getText());
-                        toast({
-                        title: t('barcodeScanner.scanSuccessTitle'),
-                        description: `${t('barcodeScanner.scanSuccessDesc')} ${result.getText()}`
-                        });
-                        setOpen(false);
-                    }
-                    if (error && error.name !== 'NotFoundException') {
-                        console.error("Barcode scan error:", error);
-                    }
-                });
-            }
-        } catch (finalErr) {
+            await startScanWithStream(stream);
+        } catch (finalErr: any) {
             console.error("Camera permission error:", finalErr);
             setHasPermission(false);
         }
       }
     };
 
-    startScan();
+    initializeCamera();
 
-    // Cleanup on unmount
-    return () => {
-      if (readerRef.current) {
-        readerRef.current.reset();
-        readerRef.current = null;
-      }
-    };
+    return cleanup;
   }, [open, onScan, t, toast]);
 
   return (
@@ -119,9 +106,9 @@ export function BarcodeScanner({ onScan, children }: BarcodeScannerProps) {
           <DialogDescription>{t('barcodeScanner.description')}</DialogDescription>
         </DialogHeader>
         <div className="p-4 rounded-lg bg-muted relative aspect-video flex items-center justify-center">
-            <video ref={videoRef} className="w-full aspect-video rounded-md" hidden={!isScanning} />
+            <video ref={videoRef} className="w-full aspect-video rounded-md" hidden={!hasPermission || !isScanning} />
             
-            {isScanning && (
+            {isScanning && hasPermission && (
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4/5 h-2/5 border-2 border-dashed border-destructive rounded-lg" />
             )}
 

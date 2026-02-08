@@ -52,7 +52,7 @@ export function WarehouseSidebar({ user, warehouseId }: { user: Omit<User, 'pass
                      <SidebarTrigger className="hidden md:flex" />
                 </div>
                 {user.role === 'Admin' && (
-                    <Link href="/" passHref legacyBehavior>
+                    <Link href="/">
                         <SidebarMenuButton tooltip="Retour au tableau de bord Admin">
                             <ArrowLeft />
                             <span className="group-data-[collapsible=icon]:hidden">Retour Admin</span>
@@ -70,7 +70,7 @@ export function WarehouseSidebar({ user, warehouseId }: { user: Omit<User, 'pass
                         {navLinks.map(link => (
                             (!link.role || link.role === user.role) && (
                                 <SidebarMenuItem key={link.href}>
-                                    <Link href={link.href} passHref legacyBehavior>
+                                    <Link href={link.href}>
                                         <SidebarMenuButton isActive={pathname === link.href} tooltip={link.label}>
                                             {link.icon}
                                             <span className="group-data-[collapsible=icon]:hidden">{link.label}</span>
@@ -92,7 +92,7 @@ export function WarehouseSidebar({ user, warehouseId }: { user: Omit<User, 'pass
                         {operationsLinks.map(link => (
                             (!link.role || link.role === user.role) && (
                                 <SidebarMenuItem key={link.href}>
-                                    <Link href={link.href} passHref legacyBehavior>
+                                    <Link href={link.href}>
                                         <SidebarMenuButton isActive={pathname === link.href} tooltip={link.label}>
                                             {link.icon}
                                             <span className="group-data-[collapsible=icon]:hidden">{link.label}</span>
@@ -114,7 +114,7 @@ export function WarehouseSidebar({ user, warehouseId }: { user: Omit<User, 'pass
                             <SidebarMenu>
                                 {searchLinks.map(link => (
                                     <SidebarMenuItem key={link.href}>
-                                        <Link href={link.href} passHref legacyBehavior>
+                                        <Link href={link.href}>
                                             <SidebarMenuButton isActive={pathname === link.href} tooltip={link.label}>
                                                 {link.icon}
                                                 <span className="group-data-[collapsible=icon]:hidden">{link.label}</span>

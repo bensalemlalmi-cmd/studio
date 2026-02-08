@@ -35,6 +35,7 @@ import { useFirestore, useUser, addDocumentNonBlocking, updateDocumentNonBlockin
 import { collection, doc, addDoc } from 'firebase/firestore';
 import { generateImageAction } from '@/app/actions';
 import { PhoneCaptureDialog } from './phone-capture-dialog';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 const normalize = (str: string): string => {
   if (!str) return '';
@@ -161,6 +162,7 @@ const generateNextRef = (category: string, allItems: InventoryItem[]): string =>
 };
 
 export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userRole, units, allItems }: ItemFormProps) {
+  const isMobile = useIsMobile();
   const { t } = useLanguage();
   const firestore = useFirestore();
   const { user } = useUser();
@@ -513,10 +515,12 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                             <Camera className="mr-2 h-4 w-4" />
                             {t('itemForm.uploadImage')}
                         </Button>
-                        <Button type="button" variant="outline" onClick={handleInitiatePhoneCapture}>
-                            <Smartphone className="mr-2 h-4 w-4" />
-                            {t('phoneCapture.usePhoneButton')}
-                        </Button>
+                        {!isMobile && (
+                            <Button type="button" variant="outline" onClick={handleInitiatePhoneCapture}>
+                                <Smartphone className="mr-2 h-4 w-4" />
+                                {t('phoneCapture.usePhoneButton')}
+                            </Button>
+                        )}
                          <Button type="button" variant="outline" onClick={handleGenerateImage} disabled={isGeneratingImage || !form.getValues('itemName') || !form.getValues('category')}>
                             <Sparkles className={`mr-2 h-4 w-4 ${isGeneratingImage ? 'animate-spin' : ''}`} />
                             {isGeneratingImage ? t('itemForm.generating') : t('itemForm.generateImageWithAI')}

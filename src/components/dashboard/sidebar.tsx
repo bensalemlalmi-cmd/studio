@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import {
     Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel,
-    SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarSeparator, SidebarTrigger
+    SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarSeparator, SidebarTrigger, SidebarGroupContent
 } from '@/components/ui/sidebar';
 import { useLanguage } from '@/context/language-provider';
 import { UserNav } from './user-nav';

@@ -140,13 +140,6 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
                     <ImportDialog warehouseName={warehouseName} onImportSuccess={() => router.refresh()} />
                 </div>
             )}
-            
-            <ItemFormDialog warehouseName={warehouseName} warehouseId={warehouseId} userRole={userRole} units={units} allItems={items}>
-                <Button className="items-center gap-2 bg-accent hover:bg-accent/90">
-                    <PlusCircle className="h-4 w-4" />
-                    {t('warehouse.addItem')}
-                </Button>
-            </ItemFormDialog>
         </div>
       </div>
       

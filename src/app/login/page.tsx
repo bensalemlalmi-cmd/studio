@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { LoginForm } from '@/components/auth/login-form';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Building, Loader2 } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
 import { LanguageSwitcher } from '@/components/language-switcher';
@@ -66,6 +66,11 @@ export default function LoginPage() {
         <CardContent>
           <LoginForm />
         </CardContent>
+        <CardFooter>
+          <p className="w-full text-center text-xs text-muted-foreground">
+            {t('general.developedBy')}
+          </p>
+        </CardFooter>
       </Card>
     </div>
   );

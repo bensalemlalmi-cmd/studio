@@ -563,6 +563,9 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                 </Card>
             </main>
             
+            <footer className="text-center p-4 text-xs text-muted-foreground">
+                {t('general.developedBy')}
+            </footer>
 
              <Dialog open={editUserDialogOpen} onOpenChange={(isOpen) => {
                 if (!isOpen) {

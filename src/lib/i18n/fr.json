@@ -510,7 +510,8 @@
     "printWorksheet": "Exporter vers Excel"
   },
   "general": {
-    "showPrices": "Afficher les prix"
+    "showPrices": "Afficher les prix",
+    "developedBy": "Développé en collaboration avec l'Architecte du Projet"
   },
   "categoryManagement": {
     "title": "Gérer les catégories",

@@ -510,7 +510,8 @@
     "printWorksheet": "تصدير إلى Excel"
   },
   "general": {
-    "showPrices": "إظهار الأسعار"
+    "showPrices": "إظهار الأسعار",
+    "developedBy": "تم التطوير بالتعاون مع مهندس المشروع"
   },
   "categoryManagement": {
     "title": "إدارة الفئات",

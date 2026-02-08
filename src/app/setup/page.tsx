@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { SetupForm } from '@/components/auth/setup-form';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Building, Loader2 } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
 
@@ -61,6 +61,11 @@ export default function SetupPage() {
         <CardContent>
           <SetupForm />
         </CardContent>
+        <CardFooter>
+            <p className="w-full text-center text-xs text-muted-foreground">
+                {t('general.developedBy')}
+            </p>
+        </CardFooter>
       </Card>
     </div>
   );

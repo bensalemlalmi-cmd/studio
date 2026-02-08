@@ -140,3 +140,12 @@ export function WarehouseSidebar({ user, warehouseId }: { user: Omit<User, 'pass
     </Sidebar>
   );
 }
+
+export function WarehouseFooter() {
+  const { t } = useLanguage();
+  return (
+    <footer className="text-center p-4 text-xs text-muted-foreground">
+      {t('general.developedBy')}
+    </footer>
+  );
+}

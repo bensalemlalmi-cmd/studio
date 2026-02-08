@@ -2,7 +2,7 @@ import type { PropsWithChildren } from 'react';
 import { getSession } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
-import { WarehouseSidebar } from '@/components/dashboard/sidebar';
+import { WarehouseSidebar, WarehouseFooter } from '@/components/dashboard/sidebar';
 import { DashboardHeader } from '@/components/dashboard/header';
 
 function capitalize(str: string) {
@@ -28,6 +28,7 @@ export default async function WarehouseLayout({ children, params }: PropsWithChi
                         <main className="flex-1 overflow-y-auto p-4 md:p-6">
                             {children}
                         </main>
+                        <WarehouseFooter />
                     </div>
                 </SidebarInset>
             </SidebarProvider>

@@ -167,7 +167,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
   const firestore = useFirestore();
   const { user } = useUser();
   const [activeItem, setActiveItem] = useState<InventoryItem | null>(item || null);
-  const [isStockAdditionMode, setIsStockAdditionMode] = useState(!!item);
+  const [isStockAdditionMode, setIsStockAdditionMode] = useState(!!item?.id);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const [justAddedItem, setJustAddedItem] = useState<InventoryItem | null>(null);
@@ -374,7 +374,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
         warehouse: warehouseName
     };
 
-    if (activeItem) { // Edit or Add Stock
+    if (activeItem && activeItem.id) { // Edit or Add Stock
         const itemRef = doc(firestore, 'inventoryItems', activeItem.id);
         let dataToUpdate: { [key: string]: any } = {
             ...dataToSend
@@ -862,9 +862,9 @@ export function ItemFormDialog({ children, item, warehouseName, warehouseId, use
                 className="sm:max-w-[625px] p-0"
             >
                 <DialogHeader className="p-6 pb-0">
-                    <DialogTitle>{item ? t('itemForm.editTitle') : t('itemForm.addTitle')}</DialogTitle>
+                    <DialogTitle>{item?.id ? t('itemForm.editTitle') : t('itemForm.addTitle')}</DialogTitle>
                     <DialogDescription>
-                        {item ? t('itemForm.editDescription') : t('itemForm.addDescription')}
+                        {item?.id ? t('itemForm.editDescription') : t('itemForm.addDescription')}
                     </DialogDescription>
                 </DialogHeader>
                 <ItemForm 

@@ -11,11 +11,16 @@ import {
 } from "@/components/ui/accordion";
 import { Badge } from '@/components/ui/badge';
 import React from 'react';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+
 
 const normalize = (str: string) => {
     if (!str) return '';
     return str.trim().charAt(0).toUpperCase() + str.trim().slice(1).toLowerCase();
 };
+
+const getBaseName = (itemName: string) => itemName.split(' - ')[0].trim();
+
 
 interface InventoryListProps {
   items: InventoryItem[];
@@ -45,11 +50,15 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
   const groupedItems = items.reduce((acc, item) => {
     const category = normalize(item.category) || t('warehouse.uncategorized');
     if (!acc[category]) {
-      acc[category] = [];
+      acc[category] = {};
     }
-    acc[category].push(item);
+    const baseName = getBaseName(item.itemName);
+    if (!acc[category][baseName]) {
+      acc[category][baseName] = [];
+    }
+    acc[category][baseName].push(item);
     return acc;
-  }, {} as Record<string, InventoryItem[]>);
+  }, {} as Record<string, Record<string, InventoryItem[]>>);
 
   const categories = Object.keys(groupedItems).sort();
   
@@ -62,15 +71,36 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
                 <AccordionTrigger className="hover:no-underline px-4 py-3">
                     <div className="flex items-center gap-3">
                         <h4 className="text-base font-semibold">{category}</h4>
-                        <Badge variant="secondary">{groupedItems[category].length}</Badge>
+                        <Badge variant="secondary">{Object.keys(groupedItems[category]).length}</Badge>
                     </div>
                 </AccordionTrigger>
-                <AccordionContent>
-                    <div className="grid grid-cols-1 gap-4 px-4 pb-4 pt-2 border-t">
-                        {groupedItems[category].map(item => (
-                            <ItemCard key={item.id} item={item} warehouseName={warehouseName} warehouseId={warehouseId} userRole={userRole} units={units} allItems={allItems} />
-                        ))}
-                    </div>
+                <AccordionContent className="p-4 border-t space-y-4 bg-muted/20">
+                     {Object.keys(groupedItems[category]).sort().map(baseName => {
+                        const variants = groupedItems[category][baseName];
+                        const totalQuantity = variants.reduce((sum, v) => sum + v.qty, 0);
+                        const allUnitsSame = variants.every(v => v.unit === variants[0]?.unit);
+                        const displayUnit = allUnitsSame ? variants[0]?.unit : '';
+
+                        return (
+                            <Card key={baseName} className="bg-card">
+                                <CardHeader className="p-4">
+                                    <div className="flex justify-between items-start">
+                                        <div>
+                                            <CardTitle className="text-xl">{baseName}</CardTitle>
+                                            <CardDescription>
+                                                Total en stock: {totalQuantity} {displayUnit}
+                                            </CardDescription>
+                                        </div>
+                                    </div>
+                                </CardHeader>
+                                <CardContent className="p-4 pt-0 grid grid-cols-1 gap-4">
+                                    {variants.map(item => (
+                                        <ItemCard key={item.id} item={item} warehouseName={warehouseName} warehouseId={warehouseId} userRole={userRole} units={units} allItems={allItems} />
+                                    ))}
+                                </CardContent>
+                            </Card>
+                        )
+                    })}
                 </AccordionContent>
             </AccordionItem>
         ))}

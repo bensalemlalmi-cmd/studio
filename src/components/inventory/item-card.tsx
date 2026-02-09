@@ -49,6 +49,7 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
   const isLowStock = item.qty <= item.minStock;
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const firestore = useFirestore();
 
   const variantName = item.itemName.includes(' - ') ? item.itemName.split(' - ').slice(1).join(' - ').trim() : null;
@@ -127,7 +128,7 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
             </div>
             
             <div className="flex gap-2">
-               <Dialog>
+               <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
                 <DialogTrigger asChild>
                     <Button variant="outline" size="icon">
                         <Expand className="h-4 w-4" />
@@ -138,7 +139,7 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
                     <DialogHeader className="sr-only">
                         <DialogTitle>{item.itemName}</DialogTitle>
                     </DialogHeader>
-                    <ItemDetails item={item} />
+                    <ItemDetails item={item} onClose={() => setDetailsOpen(false)} />
                 </DialogContent>
               </Dialog>
 

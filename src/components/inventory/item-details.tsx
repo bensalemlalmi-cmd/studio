@@ -7,14 +7,16 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { useLanguage } from '@/context/language-provider';
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Printer } from 'lucide-react';
+import { Printer, PlusCircle } from 'lucide-react';
 import { PrintableBarcodeDialog } from './printable-barcode';
+import { AddStockDialog } from './add-stock-dialog';
 
 interface ItemDetailsProps {
   item: InventoryItem;
+  onClose?: () => void;
 }
 
-export function ItemDetails({ item }: ItemDetailsProps) {
+export function ItemDetails({ item, onClose }: ItemDetailsProps) {
   const { t } = useLanguage();
   const isLowStock = item.qty <= item.minStock;
 
@@ -64,9 +66,17 @@ export function ItemDetails({ item }: ItemDetailsProps) {
       <div className="md:col-span-2">
         <div className="flex justify-between items-start">
             <h2 className="text-2xl font-bold">{item.itemName}</h2>
-            {isLowStock && (
-                <Badge variant="destructive">{t('warehouse.lowStock')}</Badge>
-            )}
+            <div className="flex items-center gap-2">
+                <AddStockDialog item={item} onStockAdded={onClose}>
+                    <Button variant="outline" size="sm">
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Ajouter du Stock
+                    </Button>
+                </AddStockDialog>
+                {isLowStock && (
+                    <Badge variant="destructive">{t('warehouse.lowStock')}</Badge>
+                )}
+            </div>
         </div>
         <p className="text-muted-foreground mt-1">{item.notes || t('itemDetails.noDescription')}</p>
         

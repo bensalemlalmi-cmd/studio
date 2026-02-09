@@ -138,7 +138,14 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
                     <DialogHeader className="sr-only">
                         <DialogTitle>{item.itemName}</DialogTitle>
                     </DialogHeader>
-                    <ItemDetails item={item} allItems={allItems} onClose={() => setDetailsOpen(false)} />
+                    <ItemDetails
+                        item={item}
+                        allItems={allItems}
+                        onClose={() => setDetailsOpen(false)}
+                        warehouseId={warehouseId}
+                        userRole={userRole}
+                        units={units}
+                    />
                 </DialogContent>
               </Dialog>
               

@@ -1,26 +1,30 @@
 'use client';
 
-import type { InventoryItem } from '@/lib/types';
+import type { InventoryItem, Unit } from '@/lib/types';
 import Image from 'next/image';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useLanguage } from '@/context/language-provider';
 import React, { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { Printer } from 'lucide-react';
+import { Printer, Plus } from 'lucide-react';
 import { PrintableBarcodeDialog } from './printable-barcode';
 import { Separator } from '../ui/separator';
+import { ItemFormDialog } from './item-form';
+import { getBaseName } from '@/lib/utils';
+
+const getVariantName = (itemName: string) => itemName.includes(' - ') ? itemName.split(' - ').slice(1).join(' - ').trim() : null;
 
 interface ItemDetailsProps {
   item: InventoryItem;
   allItems: InventoryItem[];
   onClose?: () => void;
+  warehouseId: string;
+  userRole: 'Admin' | 'Employé';
+  units: Unit[];
 }
 
-const getBaseName = (itemName: string) => itemName.split(' - ')[0].trim();
-const getVariantName = (itemName: string) => itemName.includes(' - ') ? itemName.split(' - ').slice(1).join(' - ').trim() : null;
-
-export function ItemDetails({ item, allItems, onClose }: ItemDetailsProps) {
+export function ItemDetails({ item, allItems, onClose, warehouseId, userRole, units }: ItemDetailsProps) {
   const { t } = useLanguage();
   const isLowStock = item.qty <= item.minStock;
 
@@ -36,7 +40,7 @@ export function ItemDetails({ item, allItems, onClose }: ItemDetailsProps) {
 
   const details = [
     { label: t('itemForm.categoryLabel'), value: item.category },
-    { label: t('warehouse.quantity'), value: `${item.qty} ${t(`units.${item.unit.toLowerCase()}`)}` },
+    { label: t('warehouse.quantity'), value: `${item.qty} ${t(`units.${item.unit.toLowerCase()}`, item.unit)}` },
     { label: t('warehouse.price'), value: `${item.pmp.toFixed(2)} DA` },
     { label: t('itemForm.barcodeLabel'), value: item.barcode },
     { label: t('itemForm.referenceLabel'), value: item.ref },
@@ -137,6 +141,34 @@ export function ItemDetails({ item, allItems, onClose }: ItemDetailsProps) {
                 </div>
             </>
         )}
+        <div className="mt-6">
+            <ItemFormDialog
+                item={{
+                    id: '', // New item
+                    itemName: `${baseName} - `,
+                    category: item.category,
+                    unit: item.unit,
+                    ref: '',
+                    barcode: '',
+                    qty: 0,
+                    pmp: 0,
+                    warehouse: item.warehouse,
+                    minStock: item.minStock,
+                    entryDate: '',
+                    supplier: item.supplier
+                }}
+                warehouseName={item.warehouse}
+                warehouseId={warehouseId}
+                userRole={userRole}
+                units={units}
+                allItems={allItems}
+            >
+                <Button variant="outline" className="w-full">
+                    <Plus className="mr-2 h-4 w-4" />
+                    Ajouter une variante
+                </Button>
+            </ItemFormDialog>
+        </div>
       </div>
     </div>
   );

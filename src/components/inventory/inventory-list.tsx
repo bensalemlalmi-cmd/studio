@@ -15,15 +15,13 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { ItemFormDialog } from './item-form';
 import { Button } from '../ui/button';
 import { Plus } from 'lucide-react';
+import { getBaseName } from '@/lib/utils';
 
 
 const normalize = (str: string) => {
     if (!str) return '';
     return str.trim().charAt(0).toUpperCase() + str.trim().slice(1).toLowerCase();
 };
-
-const getBaseName = (itemName: string) => itemName.split(' - ')[0].trim();
-
 
 interface InventoryListProps {
   items: InventoryItem[];
@@ -94,32 +92,6 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
                                                 Total en stock: {totalQuantity} {displayUnit}
                                             </CardDescription>
                                         </div>
-                                        <ItemFormDialog
-                                            item={{
-                                                id: '', // No ID means it's a new item template
-                                                itemName: `${baseName} - `,
-                                                category: variants[0].category,
-                                                unit: displayUnit || (units.length > 0 ? units[0].name : 'Pièce'),
-                                                ref: '',
-                                                barcode: '',
-                                                qty: 0,
-                                                pmp: 0,
-                                                warehouse: warehouseName,
-                                                minStock: 10,
-                                                entryDate: '',
-                                                supplier: ''
-                                            }}
-                                            warehouseName={warehouseName}
-                                            warehouseId={warehouseId}
-                                            userRole={userRole}
-                                            units={units}
-                                            allItems={allItems}
-                                        >
-                                            <Button variant="outline" size="sm">
-                                                <Plus className="h-4 w-4 mr-2" />
-                                                Ajouter une variante
-                                            </Button>
-                                        </ItemFormDialog>
                                     </div>
                                 </CardHeader>
                                 <CardContent className="p-4 pt-0 grid grid-cols-1 gap-4">

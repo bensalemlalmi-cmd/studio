@@ -18,6 +18,7 @@ import { Check, Search } from 'lucide-react';
 import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
+import { getBaseName } from '@/lib/utils';
 
 function InventoryCountSkeleton() {
     return (
@@ -71,21 +72,51 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
         }
     }, [itemsError, toast]);
 
+    const groupedItems = useMemo(() => {
+        if (!safeInitialItems) return [];
+        
+        const groups: Record<string, { items: InventoryItem[], systemQty: number, pmp: number, unit: string, category: string }> = {};
+
+        safeInitialItems.forEach(item => {
+            const baseName = getBaseName(item.itemName);
+            if (!groups[baseName]) {
+                groups[baseName] = { items: [], systemQty: 0, pmp: 0, unit: item.unit, category: item.category };
+            }
+            groups[baseName].items.push(item);
+        });
+
+        for (const baseName in groups) {
+            const group = groups[baseName];
+            const totalQty = group.items.reduce((sum, item) => sum + item.qty, 0);
+            const totalValue = group.items.reduce((sum, item) => sum + (item.qty * item.pmp), 0);
+            group.systemQty = totalQty;
+            group.pmp = totalQty > 0 ? totalValue / totalQty : 0;
+        }
+
+        return Object.values(groups).map(group => ({
+            name: getBaseName(group.items[0].itemName),
+            category: group.category,
+            unit: group.unit,
+            pmp: group.pmp,
+            systemQty: group.systemQty
+        })).sort((a,b) => a.name.localeCompare(b.name));
+    }, [safeInitialItems]);
+    
     const processedItems: CountedItemForReport[] = useMemo(() => 
-        safeInitialItems.map(item => {
-            const countedQty = countedItems[item.id] ?? null;
-            const difference = countedQty !== null ? countedQty - item.qty : 0;
+        groupedItems.map(group => {
+            const countedQty = countedItems[group.name] ?? null;
+            const difference = countedQty !== null ? countedQty - group.systemQty : 0;
             return {
-                id: item.id,
-                name: item.itemName,
-                category: item.category,
-                unit: item.unit,
-                pmp: item.pmp,
-                systemQty: item.qty,
-                countedQty: countedQty!, // Will be filtered out if null before action
+                id: group.name,
+                name: group.name,
+                category: group.category,
+                unit: group.unit,
+                pmp: group.pmp,
+                systemQty: group.systemQty,
+                countedQty: countedQty!,
                 difference: difference
             };
-        }), [safeInitialItems, countedItems]);
+        }), [groupedItems, countedItems]);
     
     const filteredItems = useMemo(() =>
         processedItems.filter(item =>
@@ -93,14 +124,14 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
             item.category.toLowerCase().includes(searchTerm.toLowerCase())
         ), [processedItems, searchTerm]);
 
-    const handleCountChange = (itemId: string, value: string) => {
+    const handleCountChange = (itemName: string, value: string) => {
         const newCount = value === '' ? null : parseInt(value, 10);
         if (newCount !== null && (isNaN(newCount) || newCount < 0)) return;
-        setCountedItems(prev => ({ ...prev, [itemId]: newCount }));
+        setCountedItems(prev => ({ ...prev, [itemName]: newCount }));
     };
 
     const handleSaveCount = async () => {
-        const itemsToUpdate = processedItems.filter(item => item.countedQty !== null);
+        const itemsToUpdate = processedItems.filter(item => item.countedQty !== null && item.countedQty !== undefined);
 
         if (itemsToUpdate.length === 0) {
             toast({ variant: 'destructive', title: t('error'), description: t('inventoryCount.noItemsError') });
@@ -119,7 +150,7 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
         }
     };
     
-    const isSaveDisabled = Object.values(countedItems).every(val => val === null);
+    const isSaveDisabled = Object.values(countedItems).every(val => val === null || val === undefined);
 
     if (isLoading) {
         return <InventoryCountSkeleton />;
@@ -190,8 +221,8 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
                                             <Input
                                                 type="number"
                                                 className="text-center"
-                                                value={(countedItems[item.id] as number | null) ?? ''}
-                                                onChange={(e) => handleCountChange(item.id, e.target.value)}
+                                                value={(countedItems[item.name] as number | null) ?? ''}
+                                                onChange={(e) => handleCountChange(item.name, e.target.value)}
                                                 min={0}
                                             />
                                         </TableCell>

@@ -47,7 +47,7 @@ export function DashboardHeader({ user, storeName, warehouseId }: { user: Omit<U
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b bg-background px-4 md:px-6">
         {/* Left Side: Store Name & Back Button */}
         <div className="flex items-center gap-4">
-             <SidebarTrigger className="md:hidden" />
+             <SidebarTrigger />
             <Link href={`/warehouse/${warehouseId}`} className="flex items-center gap-2 font-semibold">
                  <div className="p-2 bg-primary/10 rounded-full">
                     <Truck className="h-5 w-5 text-primary" />

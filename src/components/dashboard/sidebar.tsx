@@ -49,7 +49,6 @@ export function WarehouseSidebar({ user, warehouseId }: { user: Omit<User, 'pass
                             DTP Inventory
                         </h1>
                     </div>
-                     <SidebarTrigger className="hidden md:flex" />
                 </div>
                 {user.role === 'Admin' && (
                     <Link href="/">

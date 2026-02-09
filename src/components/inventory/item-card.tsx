@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Edit, Trash2, Tag, Barcode, Building, AlertTriangle, Expand, Printer } from 'lucide-react';
+import { Edit, Trash2, Tag, Barcode, Building, AlertTriangle, Expand, Printer, PlusCircle } from 'lucide-react';
 import { ItemFormDialog } from '@/components/inventory/item-form';
 import {
   AlertDialog,
@@ -33,6 +33,7 @@ import React, { useState, useEffect } from 'react';
 import { PrintableBarcodeDialog } from './printable-barcode';
 import { useFirestore, deleteDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
+import { AddStockDialog } from './add-stock-dialog';
 
 
 interface ItemCardProps {
@@ -61,8 +62,6 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
 
   const handleDelete = () => {
     if (!firestore) return;
-    // Note: In a real-world app, you might want to check if this item is part of any
-    // existing delivery notes before allowing deletion. This logic is simplified for now.
     const itemRef = doc(firestore, 'inventoryItems', item.id);
     deleteDocumentNonBlocking(itemRef);
     toast({
@@ -139,9 +138,16 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
                     <DialogHeader className="sr-only">
                         <DialogTitle>{item.itemName}</DialogTitle>
                     </DialogHeader>
-                    <ItemDetails item={item} onClose={() => setDetailsOpen(false)} />
+                    <ItemDetails item={item} allItems={allItems} onClose={() => setDetailsOpen(false)} />
                 </DialogContent>
               </Dialog>
+              
+               <AddStockDialog item={item}>
+                <Button variant="outline" size="icon">
+                  <PlusCircle className="h-4 w-4" />
+                  <span className="sr-only">Ajouter du Stock</span>
+                </Button>
+              </AddStockDialog>
 
               <PrintableBarcodeDialog item={item}>
                 <Button variant="outline" size="icon">

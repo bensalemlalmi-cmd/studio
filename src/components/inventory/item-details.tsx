@@ -5,20 +5,34 @@ import Image from 'next/image';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useLanguage } from '@/context/language-provider';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { Printer, PlusCircle } from 'lucide-react';
+import { Printer } from 'lucide-react';
 import { PrintableBarcodeDialog } from './printable-barcode';
-import { AddStockDialog } from './add-stock-dialog';
+import { Separator } from '../ui/separator';
 
 interface ItemDetailsProps {
   item: InventoryItem;
+  allItems: InventoryItem[];
   onClose?: () => void;
 }
 
-export function ItemDetails({ item, onClose }: ItemDetailsProps) {
+const getBaseName = (itemName: string) => itemName.split(' - ')[0].trim();
+const getVariantName = (itemName: string) => itemName.includes(' - ') ? itemName.split(' - ').slice(1).join(' - ').trim() : null;
+
+export function ItemDetails({ item, allItems, onClose }: ItemDetailsProps) {
   const { t } = useLanguage();
   const isLowStock = item.qty <= item.minStock;
+
+  const baseName = useMemo(() => getBaseName(item.itemName), [item.itemName]);
+  const variantName = useMemo(() => getVariantName(item.itemName), [item.itemName]);
+
+  const otherVariants = useMemo(() => {
+      if (!baseName) return [];
+      return allItems.filter(i => 
+          i.id !== item.id && getBaseName(i.itemName) === baseName
+      );
+  }, [allItems, item.id, baseName]);
 
   const details = [
     { label: t('itemForm.categoryLabel'), value: item.category },
@@ -65,18 +79,13 @@ export function ItemDetails({ item, onClose }: ItemDetailsProps) {
 
       <div className="md:col-span-2">
         <div className="flex justify-between items-start">
-            <h2 className="text-2xl font-bold">{item.itemName}</h2>
-            <div className="flex items-center gap-2">
-                <AddStockDialog item={item} onStockAdded={onClose}>
-                    <Button variant="outline" size="sm">
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                        Ajouter du Stock
-                    </Button>
-                </AddStockDialog>
-                {isLowStock && (
-                    <Badge variant="destructive">{t('warehouse.lowStock')}</Badge>
-                )}
+            <div>
+                <h2 className="text-2xl font-bold">{baseName}</h2>
+                {variantName && <p className="text-lg text-primary">{variantName}</p>}
             </div>
+            {isLowStock && (
+                <Badge variant="destructive">{t('warehouse.lowStock')}</Badge>
+            )}
         </div>
         <p className="text-muted-foreground mt-1">{item.notes || t('itemDetails.noDescription')}</p>
         
@@ -98,6 +107,36 @@ export function ItemDetails({ item, onClose }: ItemDetailsProps) {
                 </div>
             ) : null)}
         </div>
+
+        {otherVariants.length > 0 && (
+            <>
+                <Separator className="my-4" />
+                <div>
+                    <h3 className="text-sm font-semibold mb-2 text-muted-foreground">Autres variantes disponibles</h3>
+                    <div className="space-y-3">
+                        {otherVariants.map(variant => (
+                            <div key={variant.id} className="flex items-center gap-3 p-2 rounded-md hover:bg-muted/50">
+                                <div className="relative h-12 w-12 flex-shrink-0">
+                                    <Image
+                                        src={variant.imagePath || 'https://placehold.co/200x200/e2e8f0/64748b'}
+                                        alt={variant.itemName}
+                                        fill
+                                        className="rounded-md object-cover"
+                                    />
+                                </div>
+                                <div className="flex-grow">
+                                    <p className="font-semibold">{getVariantName(variant.itemName)}</p>
+                                </div>
+                                <div className="text-right">
+                                    <p className="font-bold">{variant.qty}</p>
+                                    <p className="text-xs text-muted-foreground">{t(`units.${variant.unit.toLowerCase()}`, variant.unit)}</p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </>
+        )}
       </div>
     </div>
   );

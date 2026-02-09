@@ -14,6 +14,8 @@ export function InventoryCountPreview({ report }: { report: InventoryCountReport
     const { t } = useLanguage();
     const [showPrices, setShowPrices] = useState(true);
 
+    const getGenericItemName = (name: string) => name.split(' - ')[0];
+
     const handlePrint = () => {
         const printContentEl = document.getElementById('print-area-inventory-count');
         if (!printContentEl) return;
@@ -82,7 +84,7 @@ export function InventoryCountPreview({ report }: { report: InventoryCountReport
                 'Valeur Écart (DA)',
             ];
             data = itemsWithDifference.map(item => ({
-                [headers[0]]: item.name,
+                [headers[0]]: getGenericItemName(item.name),
                 [headers[1]]: item.unit,
                 [headers[2]]: item.systemQty,
                 [headers[3]]: item.countedQty,
@@ -99,7 +101,7 @@ export function InventoryCountPreview({ report }: { report: InventoryCountReport
                 t('inventoryCount.thDifference'),
             ];
             data = itemsWithDifference.map(item => ({
-                [headers[0]]: item.name,
+                [headers[0]]: getGenericItemName(item.name),
                 [headers[1]]: item.unit,
                 [headers[2]]: item.systemQty,
                 [headers[3]]: item.countedQty,
@@ -153,7 +155,7 @@ export function InventoryCountPreview({ report }: { report: InventoryCountReport
                     <tbody>
                         {itemsWithDifference.length > 0 ? itemsWithDifference.map((item, index) => (
                             <tr key={index}>
-                                <td>{item.name}</td>
+                                <td>{getGenericItemName(item.name)}</td>
                                 <td className="center">{item.unit}</td>
                                 <td className="center">{item.systemQty}</td>
                                 <td className="center bold">{item.countedQty}</td>

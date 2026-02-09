@@ -19,6 +19,8 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
   const [showPrices, setShowPrices] = useState(true);
   const items = note.items || [];
 
+  const getGenericItemName = (name: string) => name.split(' - ')[0];
+
   const handlePrint = () => {
     const printContentEl = document.getElementById('print-area-po');
     if (!printContentEl) return;
@@ -151,7 +153,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
         headers = ["N°", "Désignation des matériels", "Unité", "Quantité", "Prix Unitaire (DA)", "Prix Total (DA)"];
         data = items.map((item, index) => ({
             "N°": (index + 1).toString().padStart(2, '0'),
-            "Désignation": `${item.itemName} - ${item.category}`,
+            "Désignation": `${getGenericItemName(item.itemName)} - ${item.category}`,
             "Unité": item.unit,
             "Quantité": item.quantity,
             "Prix Unitaire": (item.unitPrice || 0).toFixed(2),
@@ -161,7 +163,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
         headers = ["N°", "Désignation des matériels", "Unité", "Quantité"];
         data = items.map((item, index) => ({
             "N°": (index + 1).toString().padStart(2, '0'),
-            "Désignation": `${item.itemName} - ${item.category}`,
+            "Désignation": `${getGenericItemName(item.itemName)} - ${item.category}`,
             "Unité": item.unit,
             "Quantité": item.quantity
         }));
@@ -217,7 +219,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
                 {items.map((item, index) => (
                     <tr key={index}>
                         <td className="border border-black p-2 center">{(index + 1).toString().padStart(2, '0')}</td>
-                        <td className="border border-black p-2">{item.itemName} - {item.category}</td>
+                        <td className="border border-black p-2">{getGenericItemName(item.itemName)} - {item.category}</td>
                         <td className="border border-black p-2 center">{item.unit}</td>
                         <td className="border border-black p-2 center">{item.quantity}</td>
                         <td className="border border-black p-2 right">{(item.unitPrice || 0).toFixed(2)}</td>

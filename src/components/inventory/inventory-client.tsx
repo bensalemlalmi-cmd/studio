@@ -2,22 +2,22 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import Link from 'next/link';
 import type { InventoryItem, Vehicle, Unit } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { InventoryList } from '@/components/inventory/inventory-list';
-import { ItemFormDialog } from '@/components/inventory/item-form';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Search } from 'lucide-react';
+import { PlusCircle, Search, Trash2 } from 'lucide-react';
 import { useLanguage } from '@/context/language-provider';
 import { VehicleManagementDialog } from '@/components/vehicle/vehicle-management-dialog';
 import { UnitManagementDialog } from '../inventory/unit-management-dialog';
 import { ImportDialog } from './import-dialog';
 import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, doc, writeBatch } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent } from '@/components/ui/card';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+
 
 interface InventoryClientProps {
   warehouseName: string;
@@ -51,6 +51,7 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
   const { t } = useLanguage();
   const { toast } = useToast();
   const [showLowStockOnly, setShowLowStockOnly] = useState(false);
+  const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const router = useRouter();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
@@ -86,6 +87,46 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
     if (vehiclesError) toast({ variant: 'destructive', title: 'Error', description: `Failed to load vehicles: ${vehiclesError.message}` });
     if (unitsError) toast({ variant: 'destructive', title: 'Error', description: `Failed to load units: ${unitsError.message}` });
   }, [itemsError, vehiclesError, unitsError, toast]);
+
+  const handleSelectItem = (itemId: string) => {
+    setSelectedItems(prev => 
+      prev.includes(itemId) ? prev.filter(id => id !== itemId) : [...prev, id]
+    );
+  };
+
+  const handleSelectCategory = (categoryItems: InventoryItem[], isSelected: boolean) => {
+    const categoryItemIds = categoryItems.map(item => item.id);
+    if (isSelected) {
+      setSelectedItems(prev => Array.from(new Set([...prev, ...categoryItemIds])));
+    } else {
+      setSelectedItems(prev => prev.filter(id => !categoryItemIds.includes(id)));
+    }
+  };
+  
+  const handleBulkDelete = async () => {
+    if (!firestore || selectedItems.length === 0) return;
+    
+    const batch = writeBatch(firestore);
+    selectedItems.forEach(itemId => {
+      const itemRef = doc(firestore, 'inventoryItems', itemId);
+      batch.delete(itemRef);
+    });
+
+    try {
+      await batch.commit();
+      toast({
+        title: t('adminDashboard.success'),
+        description: `${selectedItems.length} articles ont été supprimés.`,
+      });
+      setSelectedItems([]);
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: t('adminDashboard.error'),
+        description: `Échec de la suppression des articles: ${error.message}`,
+      });
+    }
+  };
   
   const baseFilteredItems = useMemo(() => (items).filter(item =>
     item.itemName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -104,7 +145,7 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 h-[calc(100vh_-_8rem)]">
       <div className="space-y-4">
         <div className="relative w-full">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-6 w-6 text-muted-foreground" />
@@ -143,7 +184,51 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
         </div>
       </div>
       
-      <InventoryList items={filteredItems} warehouseName={warehouseName} warehouseId={warehouseId} userRole={userRole} units={units} allItems={items} />
+      <div className="flex-grow min-h-0">
+        <InventoryList 
+            items={filteredItems} 
+            warehouseName={warehouseName} 
+            warehouseId={warehouseId} 
+            userRole={userRole} 
+            units={units} 
+            allItems={items}
+            selectedItems={selectedItems}
+            onSelectItem={handleSelectItem}
+            onSelectCategory={handleSelectCategory}
+        />
+      </div>
+
+       {selectedItems.length > 0 && (
+        <div className="sticky bottom-4 z-20">
+            <Card className="shadow-2xl animate-in fade-in-5 slide-in-from-bottom-5">
+                <CardContent className="p-4 flex items-center justify-between">
+                    <p className="text-sm font-medium">
+                        {selectedItems.length} article(s) sélectionné(s)
+                    </p>
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="destructive">
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Supprimer la sélection
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    Cette action est irréversible. {selectedItems.length} articles seront supprimés définitivement.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleBulkDelete}>Confirmer la suppression</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                </CardContent>
+            </Card>
+        </div>
+      )}
     </div>
   );
 }

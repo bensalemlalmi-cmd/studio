@@ -2,6 +2,7 @@
 
 import type { User, Unit, InventoryItem } from '@/lib/types';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
     Truck,
     ArrowLeft,
@@ -23,6 +24,8 @@ import { SidebarTrigger } from '../ui/sidebar';
 
 export function DashboardHeader({ user, storeName, warehouseId }: { user: Omit<User, 'password'>, storeName: string, warehouseId: string }) {
   const { t } = useLanguage();
+  const pathname = usePathname();
+  const isSubPage = pathname !== `/warehouse/${warehouseId}`;
   
   const firestore = useFirestore();
   const { user: authUser } = useUser();
@@ -48,6 +51,22 @@ export function DashboardHeader({ user, storeName, warehouseId }: { user: Omit<U
         {/* Left Side: Store Name & Back Button */}
         <div className="flex items-center gap-4">
              <SidebarTrigger />
+              {isSubPage && (
+                <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Link href={`/warehouse/${warehouseId}`}>
+                                <Button variant="outline" size="icon">
+                                    <ArrowLeft className="h-4 w-4" />
+                                </Button>
+                            </Link>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>{t('warehouse.backToInventory')}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+             )}
             <Link href={`/warehouse/${warehouseId}`} className="flex items-center gap-2 font-semibold">
                  <div className="p-2 bg-primary/10 rounded-full">
                     <Truck className="h-5 w-5 text-primary" />

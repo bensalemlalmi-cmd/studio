@@ -109,7 +109,8 @@
     "uncategorized": "Non catégorisé",
     "viewDetails": "Voir les détails",
     "manageVehicles": "Gérer les véhicules",
-    "lowStockFilter": "Stock Faible"
+    "lowStockFilter": "Stock Faible",
+    "backToInventory": "Retour à l'inventaire"
   },
   "itemForm": {
     "editTitle": "Modifier l'article",

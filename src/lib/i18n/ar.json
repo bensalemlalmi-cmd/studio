@@ -109,7 +109,8 @@
     "uncategorized": "غير مصنف",
     "viewDetails": "عرض التفاصيل",
     "manageVehicles": "إدارة المركبات",
-    "lowStockFilter": "مخزون منخفض"
+    "lowStockFilter": "مخزون منخفض",
+    "backToInventory": "العودة إلى المخزون"
   },
   "itemForm": {
     "editTitle": "تعديل الصنف",

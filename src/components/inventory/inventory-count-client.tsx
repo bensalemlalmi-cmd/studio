@@ -71,36 +71,77 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
         }
     }, [itemsError, toast]);
     
-    const processedItems: CountedItemForReport[] = useMemo(() => 
-        safeInitialItems.map(item => {
-            const countedQty = countedItems[item.id] ?? null;
-            const difference = countedQty !== null ? countedQty - item.qty : 0;
-            return {
-                id: item.id,
-                name: item.itemName,
-                category: item.category,
-                unit: item.unit,
-                pmp: item.pmp,
-                systemQty: item.qty,
-                countedQty: countedQty!,
-                difference: difference
-            };
-        }), [safeInitialItems, countedItems]);
-    
+    const groupedForCount = useMemo(() => {
+        const groups: Record<string, {
+            name: string;
+            category: string;
+            unit: string;
+            systemQty: number;
+            pmp: number;
+            variants: InventoryItem[];
+        }> = {};
+
+        safeInitialItems.forEach(item => {
+            const key = item.itemName;
+            if (!groups[key]) {
+                groups[key] = {
+                    name: item.itemName,
+                    category: item.category,
+                    unit: item.unit, // Assumes unit is same across variants for aggregation
+                    systemQty: 0,
+                    pmp: 0,
+                    variants: []
+                };
+            }
+            groups[key].systemQty += item.qty;
+            groups[key].variants.push(item);
+        });
+        
+        Object.values(groups).forEach(group => {
+            const totalValue = group.variants.reduce((acc, v) => acc + (v.qty * v.pmp), 0);
+            group.pmp = group.systemQty > 0 ? totalValue / group.systemQty : 0;
+        });
+
+        return Object.values(groups);
+    }, [safeInitialItems]);
+
     const filteredItems = useMemo(() =>
-        processedItems.filter(item =>
+        groupedForCount.filter(item =>
             item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
             item.category.toLowerCase().includes(searchTerm.toLowerCase())
-        ), [processedItems, searchTerm]);
+        ), [groupedForCount, searchTerm]);
 
-    const handleCountChange = (itemId: string, value: string) => {
+    const handleCountChange = (itemName: string, value: string) => {
         const newCount = value === '' ? null : parseInt(value, 10);
         if (newCount !== null && (isNaN(newCount) || newCount < 0)) return;
-        setCountedItems(prev => ({ ...prev, [itemId]: newCount }));
+        setCountedItems(prev => ({ ...prev, [itemName]: newCount }));
     };
 
     const handleSaveCount = async () => {
-        const itemsToUpdate = processedItems.filter(item => item.countedQty !== null && item.countedQty !== undefined);
+        const itemsToUpdate: CountedItemForReport[] = [];
+        
+        Object.entries(countedItems).forEach(([itemName, countedQty]) => {
+            if (countedQty === null || countedQty === undefined) return;
+    
+            const group = groupedForCount.find(g => g.name === itemName);
+            if (!group) return;
+    
+            // For now, we'll create a single representative item for the report.
+            // A more advanced implementation would distribute the difference.
+            const systemQty = group.systemQty;
+            const difference = countedQty - systemQty;
+    
+            itemsToUpdate.push({
+                id: group.variants[0].id, // Use first variant's ID as representative
+                name: group.name,
+                category: group.category,
+                unit: group.unit,
+                pmp: group.pmp, // Use weighted average PMP
+                systemQty: systemQty,
+                countedQty: countedQty,
+                difference: difference,
+            });
+        });
 
         if (itemsToUpdate.length === 0) {
             toast({ variant: 'destructive', title: t('error'), description: t('inventoryCount.noItemsError') });
@@ -113,7 +154,7 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
             toast({ title: t('adminDashboard.success'), description: result.message });
             setReportData(result.report);
             setIsPreviewOpen(true);
-            setCountedItems({}); // Reset counts after successful save
+            setCountedItems({});
         } else {
             toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
         }
@@ -144,7 +185,7 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
                             />
                         </div>
                          <div className="flex items-center gap-2">
-                            <InventoryWorksheetPrint items={processedItems} warehouseName={warehouseName} />
+                            <InventoryWorksheetPrint items={[]} warehouseName={warehouseName} />
                             <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                     <Button disabled={isSaveDisabled}>
@@ -179,8 +220,12 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {filteredItems.length > 0 ? filteredItems.map(item => (
-                                    <TableRow key={item.id}>
+                                {filteredItems.length > 0 ? filteredItems.map(item => {
+                                    const countedQty = countedItems[item.name];
+                                    const difference = (countedQty !== null && countedQty !== undefined) ? countedQty - item.systemQty : 0;
+                                    
+                                    return (
+                                    <TableRow key={item.name}>
                                         <TableCell>
                                             <p className="font-medium">{item.name}</p>
                                             <p className="text-sm text-muted-foreground">{item.category}</p>
@@ -190,16 +235,16 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
                                             <Input
                                                 type="number"
                                                 className="text-center"
-                                                value={(countedItems[item.id] as number | null) ?? ''}
-                                                onChange={(e) => handleCountChange(item.id, e.target.value)}
+                                                value={countedQty ?? ''}
+                                                onChange={(e) => handleCountChange(item.name, e.target.value)}
                                                 min={0}
                                             />
                                         </TableCell>
-                                        <TableCell className={`text-center font-bold ${item.difference > 0 ? 'text-green-600' : item.difference < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
-                                            {item.difference > 0 ? `+${item.difference}` : item.difference}
+                                        <TableCell className={`text-center font-bold ${difference > 0 ? 'text-green-600' : difference < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
+                                            {(countedQty !== null && countedQty !== undefined) ? (difference > 0 ? `+${difference}` : difference) : '—'}
                                         </TableCell>
                                     </TableRow>
-                                )) : (
+                                )}) : (
                                     <TableRow>
                                         <TableCell colSpan={4} className="h-24 text-center">{t('inventoryCount.noItems')}</TableCell>
                                     </TableRow>

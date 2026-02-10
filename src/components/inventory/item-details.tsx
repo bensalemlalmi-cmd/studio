@@ -145,15 +145,15 @@ export function ItemDetails({ item, allItems, onClose, warehouseId, userRole, un
                     itemName: baseName,
                     category: item.category,
                     unit: item.unit,
-                    brand: '',
-                    ref: '',
-                    barcode: '',
+                    ref: item.ref, // Copy the ref for grouping
+                    brand: '', // Clear brand for new variant
+                    barcode: '', // Let form generate a new barcode
                     qty: 0,
                     pmp: 0,
                     warehouse: item.warehouse,
                     minStock: item.minStock,
                     supplier: item.supplier,
-                    entryDate: '' // entryDate is set on save for new items
+                    entryDate: ''
                 }}
                 warehouseName={item.warehouse}
                 warehouseId={warehouseId}

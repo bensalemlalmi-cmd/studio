@@ -90,7 +90,7 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
 
   const handleSelectItem = (itemId: string) => {
     setSelectedItems(prev => 
-      prev.includes(itemId) ? prev.filter(id => id !== itemId) : [...prev, id]
+      prev.includes(itemId) ? prev.filter(id => id !== itemId) : [...prev, itemId]
     );
   };
 

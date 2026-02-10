@@ -173,6 +173,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const [justAddedItem, setJustAddedItem] = useState<InventoryItem | null>(null);
   const [captureSessionId, setCaptureSessionId] = useState<string | null>(null);
+  const router = useRouter();
 
   const existingCategories = useMemo(() => Array.from(new Set(allItems.map(i => normalize(i.category)))).sort(), [allItems]);
   const [localCategories, setLocalCategories] = useState<string[]>(existingCategories);
@@ -637,7 +638,12 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                                 form.setValue('category', normalized, { shouldValidate: true });
                             }}
                         />
-                        <CategoryManagementDialog categories={localCategories} warehouseName={warehouseName} allItems={allItems}>
+                        <CategoryManagementDialog
+                            categories={localCategories}
+                            warehouseName={warehouseName}
+                            allItems={allItems}
+                            onUpdate={() => router.refresh()}
+                        >
                             <Button type="button" variant="outline" size="icon" className="shrink-0" disabled={isStockAdditionMode}>
                                 <Cog className="h-4 w-4"/>
                             </Button>

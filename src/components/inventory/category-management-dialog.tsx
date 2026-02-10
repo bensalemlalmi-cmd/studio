@@ -94,9 +94,10 @@ interface CategoryManagementDialogProps {
     warehouseName: string;
     children: React.ReactNode;
     allItems: InventoryItem[];
+    onUpdate?: () => void;
 }
 
-export function CategoryManagementDialog({ categories, warehouseName, children, allItems }: CategoryManagementDialogProps) {
+export function CategoryManagementDialog({ categories, warehouseName, children, allItems, onUpdate }: CategoryManagementDialogProps) {
     const { t } = useLanguage();
     const [open, setOpen] = useState(false);
     const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -162,7 +163,8 @@ export function CategoryManagementDialog({ categories, warehouseName, children, 
                     allItems={allItems}
                     onFinished={() => {
                         setEditDialogOpen(false);
-                        setOpen(false); // Close main dialog as well to force refresh
+                        setOpen(false);
+                        onUpdate?.();
                     }}
                 />
             </Dialog>

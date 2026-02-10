@@ -515,7 +515,8 @@
   },
   "general": {
     "showPrices": "Afficher les prix",
-    "developedBy": "Développé en collaboration avec Ing. T.P. BENSALEM Brahim"
+    "developedBy": "Développé en collaboration avec Ing. T.P. BENSALEM Brahim",
+    "back": "Retour"
   },
   "categoryManagement": {
     "title": "Gérer les catégories",

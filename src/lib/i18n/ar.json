@@ -396,7 +396,7 @@
     "editPO": "تعديل بون الطلب",
     "editPODesc": "قم بتغيير المواد أو الكميات في بون الطلب المعلق هذا.",
     "confirmEditTitle": "تأكيد التعديلات؟",
-    "confirmEditDesc": "هل أنت متأكد من أنك تريد حفظ التغييرات على بون الطلب هذا؟",
+    "confirmEditDesc": "Êtes-vous sûr de vouloir enregistrer les modifications apportées à ce bon de commande ?",
     "editSuccess": "تم تعديل بون الطلب بنجاح!",
     "editDN": "تعديل بون الخروج",
     "editDNDesc": "Mettez à jour les informations de ce bon de sortie.",
@@ -515,7 +515,8 @@
   },
   "general": {
     "showPrices": "إظهار الأسعار",
-    "developedBy": "تم التطوير بالتعاون مع مهندس الأشغال العمومية: بن سالم براهيم"
+    "developedBy": "تم التطوير بالتعاون مع مهندس الأشغال العمومية: بن سالم براهيم",
+    "back": "رجوع"
   },
   "categoryManagement": {
     "title": "إدارة الفئات",

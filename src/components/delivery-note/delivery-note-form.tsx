@@ -232,7 +232,8 @@ export function DeliveryNoteForm({ warehouseName, warehouseId, noteId }: Deliver
         if (existingNote.warehouseId !== warehouseId || existingNote.status !== 'valid') {
             notFound(); // If the note doesn't belong here or isn't valid, 404
         }
-        setDate(new Date(existingNote.date));
+        const safeDate = existingNote.date ? ((existingNote.date as any).toDate ? (existingNote.date as any).toDate() : new Date(existingNote.date)) : undefined;
+        setDate(safeDate);
         setBeneficiary(existingNote.beneficiary);
         setItems(existingNote.items);
     } else if (!noteId) { // Only set to new if we are not in an edit-loading state
@@ -265,7 +266,7 @@ export function DeliveryNoteForm({ warehouseName, warehouseId, noteId }: Deliver
             const noteDocRef = doc(firestore, 'deliveryNotes', noteId);
              const deliveryNoteForDb = {
                 beneficiary,
-                date,
+                date: date,
                 items: items, 
                 warehouseId,
                 status: 'valid' as const
@@ -337,7 +338,7 @@ export function DeliveryNoteForm({ warehouseName, warehouseId, noteId }: Deliver
 
             const deliveryNoteForDb = {
                 beneficiary,
-                date,
+                date: date,
                 items, 
                 warehouseId,
                 status: 'valid' as const,

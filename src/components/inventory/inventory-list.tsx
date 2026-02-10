@@ -7,9 +7,8 @@ import {
   Accordion,
   AccordionContent,
   AccordionItem,
+  AccordionTrigger,
 } from "@/components/ui/accordion";
-import * as AccordionPrimitive from "@radix-ui/react-accordion";
-import { ChevronDown } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import React from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -62,7 +61,7 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
 
   return (
     <ScrollArea className="h-full">
-      <Accordion type="single" collapsible className="w-full space-y-2 pr-4">
+      <Accordion type="multiple" className="w-full space-y-2 pr-4">
           {categories.map(category => {
               const categoryItems = Object.values(groupedItems[category]).flat();
               const categoryItemIds = categoryItems.map(item => item.id);
@@ -72,7 +71,7 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
 
               return (
                   <AccordionItem value={category} key={category} className="border rounded-lg overflow-hidden bg-card">
-                       <AccordionPrimitive.Header className="flex items-center px-4 py-3">
+                       <div className="flex items-center px-4 py-3">
                             <Checkbox
                                 checked={isAllSelected || isPartiallySelected}
                                 data-state={isPartiallySelected ? 'indeterminate' : (isAllSelected ? 'checked' : 'unchecked')}
@@ -82,20 +81,22 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
                                 }}
                                 className="mr-3"
                             />
-                            <AccordionPrimitive.Trigger className="flex flex-1 items-center justify-between font-medium transition-all hover:no-underline [&[data-state=open]>svg]:rotate-180">
+                            <AccordionTrigger className="p-0 flex-1">
                                 <div className="flex items-center gap-3">
                                     <h4 className="text-base font-semibold">{category}</h4>
                                     <Badge variant="secondary">{Object.keys(groupedItems[category]).length}</Badge>
                                 </div>
-                                <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200" />
-                            </AccordionPrimitive.Trigger>
-                      </AccordionPrimitive.Header>
+                            </AccordionTrigger>
+                      </div>
                       <AccordionContent className="p-4 border-t space-y-4 bg-muted/20">
                           {Object.keys(groupedItems[category]).sort().map(baseName => {
                               const variants = groupedItems[category][baseName];
                               const totalQuantity = variants.reduce((sum, v) => sum + v.qty, 0);
                               const allUnitsSame = variants.every(v => v.unit === variants[0]?.unit);
                               const displayUnit = allUnitsSame ? variants[0]?.unit : '';
+
+                              const totalValue = variants.reduce((sum, v) => sum + v.qty * v.pmp, 0);
+                              const averagePmp = totalQuantity > 0 ? totalValue / totalQuantity : 0;
 
                               return (
                                   <Card key={baseName} className="bg-card">
@@ -104,7 +105,7 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
                                               <div>
                                                   <CardTitle className="text-xl">{baseName}</CardTitle>
                                                   <CardDescription>
-                                                      Total en stock: {totalQuantity} {displayUnit}
+                                                      Total en stock: {totalQuantity} {displayUnit} | PMP: {averagePmp.toFixed(2)} DA
                                                   </CardDescription>
                                               </div>
                                           </div>

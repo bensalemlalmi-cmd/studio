@@ -77,12 +77,6 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
       isLowStock && !isSelected ? "border-destructive/40 bg-destructive/5 hover:border-destructive/60" : "hover:border-primary/50"
     )}>
       <CardContent className="flex items-start gap-4 p-4">
-         <Checkbox
-              checked={isSelected}
-              onCheckedChange={() => onSelectItem(item.id)}
-              aria-label={`Select ${item.itemName}`}
-              className="mt-1.5 h-5 w-5"
-          />
         <div className="flex flex-grow flex-col sm:flex-row gap-4 cursor-pointer" onClick={() => onSelectItem(item.id)}>
           <div className="relative h-28 w-full sm:w-28 flex-shrink-0">
             <Image
@@ -204,6 +198,13 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
             </div>
           </div>
         </div>
+        <Checkbox
+              checked={isSelected}
+              onCheckedChange={() => onSelectItem(item.id)}
+              onClick={(e) => e.stopPropagation()}
+              aria-label={`Select ${item.itemName}`}
+              className="mt-1.5 h-5 w-5"
+          />
       </CardContent>
     </Card>
   );

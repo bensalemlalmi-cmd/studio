@@ -57,7 +57,7 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
 
   return (
     <ScrollArea className="h-full">
-      <Accordion type="multiple" className="w-full space-y-2 pr-4">
+      <Accordion type="multiple" defaultValue={[categories[0]]} className="w-full space-y-2 pr-4">
           {categories.map(category => {
               const categoryItems = groupedItems[category];
               const categoryItemIds = categoryItems.map(item => item.id);
@@ -85,7 +85,7 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
                                 aria-label={`Select all items in ${category}`}
                                 className="mr-3"
                             />
-                            <AccordionTrigger className="flex-1 w-full">
+                            <AccordionTrigger>
                                 <div className="flex items-center gap-3">
                                     <h4 className="text-base font-semibold">{category}</h4>
                                     <Badge variant="secondary">{Object.keys(aggregatedItems).length}</Badge>

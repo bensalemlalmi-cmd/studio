@@ -72,6 +72,7 @@
     "noWarehouses": "لم يتم إنشاء أي مستودعات",
     "noWarehousesDesc": "ابدأ بإضافة المستودع الأول باستخدام زر 'إضافة مستودع جديد'.",
     "items": "{count} مواد",
+    "lowStockItems": "{count} مواد في مخزون منخفض",
     "totalStockValue": "القيمة الإجمالية للمخزون",
     "usernameTaken": "اسم المستخدم هذا محجوز بالفعل.",
     "featureUnavailableTitle": "الميزة غير متوفرة",

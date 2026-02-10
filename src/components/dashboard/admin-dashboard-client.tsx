@@ -58,9 +58,9 @@ async function seedInitialData(firestore: any) {
   });
   
   const itemsData = [
-      { itemName: "Filtre à air", category: "Filtres", qty: 50, pmp: 850.50, unit: "Pièce", minStock: 10, imagePath: PlaceHolderImages[0].imageUrl, imageHint: PlaceHolderImages[0].imageHint, supplier: 'Fournisseur A' },
-      { itemName: "Huile Moteur 10W40", category: "Lubrifiants", qty: 100, pmp: 3200.00, unit: "Litre", minStock: 20, imagePath: PlaceHolderImages[1].imageUrl, imageHint: PlaceHolderImages[1].imageHint, supplier: 'Fournisseur B' },
-      { itemName: "Pneu 205/55 R16", category: "Pneumatiques", qty: 24, pmp: 12500.00, unit: "Pièce", minStock: 8, imagePath: PlaceHolderImages[2].imageUrl, imageHint: PlaceHolderImages[2].imageHint, supplier: 'Fournisseur A' },
+      { itemName: "Filtre à air", brand: "Bosch", category: "Filtres", qty: 50, pmp: 850.50, unit: "Pièce", minStock: 10, imagePath: PlaceHolderImages[0].imageUrl, imageHint: PlaceHolderImages[0].imageHint, supplier: 'Fournisseur A' },
+      { itemName: "Huile Moteur", brand: "10W40", category: "Lubrifiants", qty: 100, pmp: 3200.00, unit: "Litre", minStock: 20, imagePath: PlaceHolderImages[1].imageUrl, imageHint: PlaceHolderImages[1].imageHint, supplier: 'Fournisseur B' },
+      { itemName: "Pneu", brand: "205/55 R16", category: "Pneumatiques", qty: 24, pmp: 12500.00, unit: "Pièce", minStock: 8, imagePath: PlaceHolderImages[2].imageUrl, imageHint: PlaceHolderImages[2].imageHint, supplier: 'Fournisseur A' },
   ];
 
   itemsData.forEach((item, index) => {
@@ -418,6 +418,7 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                             stores.map(store => {
                                 const storeItems = inventory.filter(i => i.warehouse === store.storeName);
                                 const totalValue = storeItems.reduce((acc, item) => acc + item.qty * item.pmp, 0);
+                                const lowStockCount = storeItems.filter(item => item.qty <= item.minStock).length;
                                 const warehouseSlug = store.storeName.toLowerCase().replace(/ /g, '-');
 
                                 return (
@@ -458,12 +459,18 @@ export function AdminDashboardClient({ sessionUser }: AdminDashboardClientProps)
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>
                                             </CardHeader>
-                                            <CardContent className="flex-grow">
+                                            <CardContent className="flex-grow space-y-1">
                                                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                                     <Package className="h-4 w-4" />
                                                     <span>{t('adminDashboard.items', { count: storeItems.length })}</span>
                                                 </div>
-                                                <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
+                                                {lowStockCount > 0 && (
+                                                    <div className="flex items-center gap-2 text-sm text-destructive">
+                                                        <AlertTriangle className="h-4 w-4" />
+                                                        <span>{t('adminDashboard.lowStockItems', {count: lowStockCount})}</span>
+                                                    </div>
+                                                )}
+                                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                                     <DollarSign className="h-4 w-4" />
                                                     <span>{t('adminDashboard.totalStockValue')}: {totalValue.toLocaleString('fr-FR')} DA</span>
                                                 </div>

@@ -72,6 +72,7 @@
     "noWarehouses": "Aucun entrepôt n'a été créé",
     "noWarehousesDesc": "Commencez par ajouter votre premier entrepôt en utilisant le bouton 'Ajouter un nouvel entrepôt'.",
     "items": "{count} articles",
+    "lowStockItems": "{count} articles en stock faible",
     "totalStockValue": "Valeur totale du stock",
     "usernameTaken": "Ce nom d'utilisateur est déjà pris.",
     "featureUnavailableTitle": "Fonctionnalité indisponible",

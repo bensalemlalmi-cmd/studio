@@ -19,6 +19,8 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
   const [showPrices, setShowPrices] = useState(true);
   const items = note.items || [];
 
+  const safeDate = (note.date as any)?.toDate ? (note.date as any).toDate() : new Date(note.date);
+
   const handlePrint = () => {
     const printContentEl = document.getElementById('print-area-po');
     if (!printContentEl) return;
@@ -189,7 +191,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
                 <p>DIRECTION DES TRAVAUX PUBLICS</p>
                 <p>DE LA WILAYA DE LAGHOUAT</p>
                 <p>SUBDIVISION PARC A MATERIEL</p>
-                <p>N°: __________ /S.F.P.M/D.T.P/{format(note.date, 'yy')}</p>
+                <p>N°: __________ /S.F.P.M/D.T.P/{format(safeDate, 'yy')}</p>
                 <div className="recipient">
                     <p>LE SUBDIVISIONNAIRE</p>
                     <p>A</p>
@@ -233,7 +235,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
 
             <div className="footer">
                 <div className="footer-content">
-                    <p>LAGHOUAT : {format(note.date, 'dd/MM/yyyy')}</p>
+                    <p>LAGHOUAT : {format(safeDate, 'dd/MM/yyyy')}</p>
                     <div className="signature">
                         <p>LE SUBDIVISIONNAIRE</p>
                     </div>

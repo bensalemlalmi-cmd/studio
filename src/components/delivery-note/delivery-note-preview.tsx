@@ -19,6 +19,8 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
   const emptyRowsCount = Math.max(0, totalRows - items.length);
   const rowHeight = 38;
 
+  const safeDate = (note.date as any)?.toDate ? (note.date as any).toDate() : new Date(note.date);
+
   const handlePrint = () => {
     const printContent = document.getElementById('print-area');
     if (!printContent) return;
@@ -180,7 +182,7 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
                     </ul>
                 </div>
                 <div className="text-right">
-                    <p>Laghouat, le: {format(note.date, 'dd/MM/yyyy')}</p>
+                    <p>Laghouat, le: {format(safeDate, 'dd/MM/yyyy')}</p>
                 </div>
             </div>
 

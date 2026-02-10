@@ -17,6 +17,8 @@ export function CancellationNotePreview({ note }: CancellationNotePreviewProps) 
 
   const getGenericItemName = (name: string) => name.split(' - ')[0];
 
+  const safeDate = (note.date as any)?.toDate ? (note.date as any).toDate() : new Date(note.date);
+
   const handlePrint = () => {
     const printContent = document.getElementById('print-area-cancellation');
     if (!printContent) return;
@@ -123,7 +125,7 @@ export function CancellationNotePreview({ note }: CancellationNotePreviewProps) 
             </table>
 
             <div className="footer">
-                <p>Fait à Laghouat, le: {format(note.date, 'dd/MM/yyyy')}</p>
+                <p>Fait à Laghouat, le: {format(safeDate, 'dd/MM/yyyy')}</p>
             </div>
 
              <div className="flex justify-between mt-16">

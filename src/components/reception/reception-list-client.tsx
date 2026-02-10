@@ -8,12 +8,12 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { PackageCheck, PlusCircle, Trash2, MoreHorizontal } from 'lucide-react';
-import type { SupplierInvoice } from '@/lib/types';
+import type { SupplierInvoice, InventoryItem } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore, useUser, useCollection, useMemoFirebase, deleteDocumentNonBlocking } from '@/firebase';
-import { collection, query, where, doc } from 'firebase/firestore';
+import { collection, query, where, doc, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
 import { useRouter } from 'next/navigation';
 import { InvoiceImportDialog } from './invoice-import-dialog';
@@ -65,14 +65,26 @@ export function ReceptionListClient({ warehouseId }: ReceptionListClientProps) {
     );
   }, [firestore, user, warehouseId]);
 
+  const warehouseName = warehouseId.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+  const inventoryQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'inventoryItems'), where('warehouse', '==', warehouseName));
+  }, [firestore, user, warehouseName]);
+
   const { data: invoicesData, isLoading: invoicesLoading, error: invoicesError } = useCollection<SupplierInvoice>(invoicesQuery);
-  const isLoading = isUserLoading || invoicesLoading;
+  const { data: inventoryData, isLoading: inventoryLoading, error: inventoryError } = useCollection<InventoryItem>(inventoryQuery);
+
+  const isLoading = isUserLoading || invoicesLoading || inventoryLoading;
+  const inventory = inventoryData || [];
 
   useEffect(() => {
     if (invoicesError) {
         toast({ variant: 'destructive', title: 'Error', description: `Failed to load invoices: ${invoicesError.message}` });
     }
-  }, [invoicesError, toast]);
+    if (inventoryError) {
+        toast({ variant: 'destructive', title: 'Error', description: `Failed to load inventory: ${inventoryError.message}` });
+    }
+  }, [invoicesError, inventoryError, toast]);
   
   const statusMap: Record<SupplierInvoice['status'], { text: string; className: string; }> = {
     'pending-reception': { text: t('search.statusPendingReception'), className: 'bg-yellow-500/20 text-yellow-700 border-yellow-500/30' },
@@ -88,16 +100,96 @@ export function ReceptionListClient({ warehouseId }: ReceptionListClientProps) {
     });
   }, [invoicesData]);
 
-  const handleDeleteInvoice = () => {
-    if (!firestore || !invoiceToDelete) return;
-    const invoiceRef = doc(firestore, 'supplierInvoices', invoiceToDelete.id);
-    deleteDocumentNonBlocking(invoiceRef);
-    toast({
-        title: t('adminDashboard.success'),
-        description: t('reception.deleteInvoiceSuccess')
-    });
-    setInvoiceToDelete(null);
+  const handleDeleteInvoice = async () => {
+    if (!firestore || !invoiceToDelete || !user) return;
+    
+    if (invoiceToDelete.status === 'pending-reception') {
+      const invoiceRef = doc(firestore, 'supplierInvoices', invoiceToDelete.id);
+      deleteDocumentNonBlocking(invoiceRef);
+      toast({
+          title: t('adminDashboard.success'),
+          description: t('reception.deleteInvoiceSuccess')
+      });
+      setInvoiceToDelete(null);
+      return;
+    }
+
+    try {
+        const batch = writeBatch(firestore);
+
+        for (const item of invoiceToDelete.items) {
+            const totalReceived = item.receptionHistory?.reduce((sum, rec) => sum + rec.quantity, 0) || 0;
+            if (totalReceived === 0) continue;
+
+            const inventoryItem = inventory.find(inv => inv.ref && item.reference && inv.ref.toLowerCase() === item.reference.toLowerCase());
+            
+            if (!inventoryItem) {
+                console.warn(`Could not find inventory item with ref ${item.reference} to reverse transaction. Skipping.`);
+                continue; 
+            }
+
+            const inventoryItemRef = doc(firestore, 'inventoryItems', inventoryItem.id);
+            const newQty = inventoryItem.qty - totalReceived;
+
+            if (newQty < 0) {
+                throw new Error(`Impossible d'annuler la facture: le stock de "${item.itemName}" a déjà été consommé. Stock actuel: ${inventoryItem.qty}, Quantité reçue via cette facture: ${totalReceived}.`);
+            }
+
+            const valueRemoved = totalReceived * item.unitPrice;
+            const currentValue = inventoryItem.qty * inventoryItem.pmp;
+            const newValue = currentValue - valueRemoved;
+            const newPmp = (newQty > 0) ? (newValue / newQty) : 0;
+
+            batch.update(inventoryItemRef, {
+                qty: newQty,
+                pmp: newPmp,
+                lastUpdated: serverTimestamp()
+            });
+
+            const transactionRef = doc(collection(firestore, 'transactions'));
+            batch.set(transactionRef, {
+                itemId: inventoryItem.id,
+                transactionType: 'Purchase Cancellation',
+                quantity: -totalReceived,
+                unitPrice: item.unitPrice,
+                totalPrice: -valueRemoved,
+                warehouse: inventoryItem.warehouse,
+                user: user.uid,
+                date: serverTimestamp(),
+                details: `Annulation de la facture ${invoiceToDelete.invoiceNumber}`
+            });
+        }
+
+        const invoiceRef = doc(firestore, 'supplierInvoices', invoiceToDelete.id);
+        batch.delete(invoiceRef);
+
+        await batch.commit();
+        
+        toast({
+            title: t('adminDashboard.success'),
+            description: `La facture ${invoiceToDelete.invoiceNumber} a été annulée et le stock corrigé.`
+        });
+
+    } catch (error: any) {
+        toast({
+            variant: 'destructive',
+            title: t('adminDashboard.error'),
+            description: error.message || "Une erreur est survenue lors de l'annulation.",
+            duration: 8000,
+        });
+    } finally {
+        setInvoiceToDelete(null);
+    }
   };
+
+  const getDeleteDialogDescription = () => {
+    if (!invoiceToDelete) return '';
+    let description = t('reception.deleteInvoiceDesc', { invoiceNumber: invoiceToDelete.invoiceNumber });
+    if (invoiceToDelete.status !== 'pending-reception') {
+        description += " Toutes les réceptions de stock associées à cette facture seront annulées et le stock sera corrigé.";
+    }
+    return description;
+  }
 
   if (isLoading) {
       return <ReceptionListSkeleton />;
@@ -161,12 +253,10 @@ export function ReceptionListClient({ warehouseId }: ReceptionListClientProps) {
                                                 <PackageCheck className="mr-2 h-4 w-4" />
                                                 <span>{t('reception.receiveButton')}</span>
                                             </DropdownMenuItem>
-                                            {invoice.status === 'pending-reception' && (
-                                                <DropdownMenuItem onSelect={() => setInvoiceToDelete(invoice)} className="text-destructive focus:bg-destructive focus:text-destructive-foreground">
-                                                    <Trash2 className="mr-2 h-4 w-4" />
-                                                    <span>{t('warehouse.delete')}</span>
-                                                </DropdownMenuItem>
-                                            )}
+                                            <DropdownMenuItem onSelect={() => setInvoiceToDelete(invoice)} className="text-destructive focus:bg-destructive focus:text-destructive-foreground">
+                                                <Trash2 className="mr-2 h-4 w-4" />
+                                                <span>{t('warehouse.delete')}</span>
+                                            </DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>
                                 </TableCell>
@@ -190,7 +280,7 @@ export function ReceptionListClient({ warehouseId }: ReceptionListClientProps) {
             <AlertDialogHeader>
                 <AlertDialogTitle>{t('reception.deleteInvoiceTitle')}</AlertDialogTitle>
                 <AlertDialogDescription>
-                    {t('reception.deleteInvoiceDesc', { invoiceNumber: invoiceToDelete?.invoiceNumber })}
+                    {getDeleteDialogDescription()}
                 </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

@@ -179,6 +179,10 @@
           "type": "string",
           "description": "The date and time of the transaction.",
           "format": "date-time"
+        },
+        "details": {
+            "type": "string",
+            "description": "Additional details about the transaction, e.g., source invoice number for a cancellation."
         }
       },
       "required": [

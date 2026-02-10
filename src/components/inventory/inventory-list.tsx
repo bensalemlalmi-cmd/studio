@@ -76,28 +76,28 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
 
 
               const totalGroupQty = Object.values(aggregatedItems).flatMap(v => v).reduce((sum, item) => sum + item.qty, 0);
-              const totalGroupValue = Object.values(aggregatedItems).flatMap(v => v).reduce((sum, item) => sum + item.qty * item.pmp, 0);
-              const groupPMP = totalGroupQty > 0 ? totalGroupValue / totalGroupQty : 0;
+              const groupTotalValue = Object.values(aggregatedItems).flatMap(v => v).reduce((sum, item) => sum + item.qty * item.pmp, 0);
+              const groupPMP = totalGroupQty > 0 ? groupTotalValue / totalGroupQty : 0;
 
 
               return (
                   <AccordionItem value={category} key={category} className="border rounded-lg overflow-hidden bg-card">
-                      <AccordionTrigger className="p-0 hover:no-underline focus:no-underline">
-                          <div className="flex items-center w-full px-4 py-3">
-                              <div className="pr-3" onClick={(e) => e.stopPropagation()}>
-                                  <Checkbox
-                                      checked={isAllSelected || isPartiallySelected}
-                                      onCheckedChange={() => onSelectCategory(categoryItems, !isAllSelected)}
-                                      data-state={isPartiallySelected ? 'indeterminate' : (isAllSelected ? 'checked' : 'unchecked')}
-                                      aria-label={`Select all items in ${category}`}
-                                  />
-                              </div>
-                              <div className="flex flex-1 items-center gap-3">
-                                  <h4 className="text-base font-semibold">{category}</h4>
-                                  <Badge variant="secondary">{Object.keys(aggregatedItems).length}</Badge>
-                              </div>
-                          </div>
-                      </AccordionTrigger>
+                       <div className="flex items-center">
+                            <div className="p-4">
+                               <Checkbox
+                                    checked={isAllSelected || isPartiallySelected}
+                                    onCheckedChange={() => onSelectCategory(categoryItems, !isAllSelected)}
+                                    data-state={isPartiallySelected ? 'indeterminate' : (isAllSelected ? 'checked' : 'unchecked')}
+                                    aria-label={`Select all items in ${category}`}
+                                />
+                            </div>
+                            <AccordionTrigger className="flex-1 py-4 pr-4 hover:no-underline">
+                                <div className="flex items-center gap-3">
+                                    <h4 className="text-base font-semibold">{category}</h4>
+                                    <Badge variant="secondary">{Object.keys(aggregatedItems).length}</Badge>
+                                </div>
+                            </AccordionTrigger>
+                       </div>
                       <AccordionContent className="p-4 border-t space-y-4 bg-muted/20">
                           {Object.keys(aggregatedItems).sort().map(baseName => {
                               const variants = aggregatedItems[baseName];

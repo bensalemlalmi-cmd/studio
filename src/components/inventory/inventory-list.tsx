@@ -94,6 +94,7 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
                               const displayUnit = allUnitsSame ? variants[0]?.unit : '';
 
                               const totalValue = variants.reduce((sum, v) => sum + v.qty * v.pmp, 0);
+                              const aggregatedPMP = totalQuantity > 0 ? totalValue / totalQuantity : 0;
 
                               return (
                                   <Card key={baseName} className="bg-card">
@@ -102,7 +103,7 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
                                               <div>
                                                   <CardTitle className="text-xl">{baseName}</CardTitle>
                                                   <CardDescription>
-                                                      Total en stock: {totalQuantity} {displayUnit} | Valeur totale: {totalValue.toFixed(2)} DA
+                                                      Total en stock: {totalQuantity} {displayUnit} | PMP: {aggregatedPMP.toFixed(2)} DA
                                                   </CardDescription>
                                               </div>
                                           </div>

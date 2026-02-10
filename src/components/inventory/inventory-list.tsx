@@ -59,12 +59,10 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
   }, {} as Record<string, Record<string, InventoryItem[]>>);
 
   const categories = Object.keys(groupedItems).sort();
-  
-  const defaultActiveCategory = categories.length > 0 ? categories[0] : undefined;
 
   return (
     <ScrollArea className="h-full">
-      <Accordion type="single" collapsible defaultValue={defaultActiveCategory} className="w-full space-y-2 pr-4">
+      <Accordion type="single" collapsible className="w-full space-y-2 pr-4">
           {categories.map(category => {
               const categoryItems = Object.values(groupedItems[category]).flat();
               const categoryItemIds = categoryItems.map(item => item.id);
@@ -78,8 +76,8 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
                             <Checkbox
                                 checked={isAllSelected || isPartiallySelected}
                                 data-state={isPartiallySelected ? 'indeterminate' : (isAllSelected ? 'checked' : 'unchecked')}
-                                onClick={(e) => e.stopPropagation()}
-                                onCheckedChange={() => {
+                                onClick={(e) => {
+                                    e.stopPropagation();
                                     onSelectCategory(categoryItems, !isAllSelected);
                                 }}
                                 className="mr-3"

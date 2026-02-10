@@ -137,7 +137,7 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
                             {t('warehouse.manageVehicles')}
                         </Button>
                     </VehicleManagementDialog>
-                    <ImportDialog warehouseName={warehouseName} onImportSuccess={() => router.refresh()} />
+                    <ImportDialog warehouseName={warehouseName} onImportSuccess={() => router.refresh()} units={units} />
                 </div>
             )}
         </div>

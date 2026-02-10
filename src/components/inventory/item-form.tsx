@@ -221,7 +221,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
 
   useEffect(() => {
     if (!activeItem && !form.getValues('barcode')) {
-      form.setValue('barcode', `BC${Date.now().toString().slice(-8)}`);
+      form.setValue('barcode', `BC${Date.now().toString().slice(-6)}`);
     }
   }, [activeItem, form]);
 
@@ -464,7 +464,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                       brand: '',
                       category: '',
                       ref: '',
-                      barcode: `BC${Date.now().toString().slice(-8)}`,
+                      barcode: `BC${Date.now().toString().slice(-6)}`,
                       qty: 0,
                       pmp: 0,
                       newStockPrice: 0,
@@ -637,7 +637,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                                 form.setValue('category', normalized, { shouldValidate: true });
                             }}
                         />
-                        <CategoryManagementDialog categories={localCategories} warehouseId={warehouseId}>
+                        <CategoryManagementDialog categories={localCategories} warehouseName={warehouseName}>
                             <Button type="button" variant="outline" size="icon" className="shrink-0" disabled={isStockAdditionMode}>
                                 <Cog className="h-4 w-4"/>
                             </Button>

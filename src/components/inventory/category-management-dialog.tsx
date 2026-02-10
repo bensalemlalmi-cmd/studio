@@ -1,36 +1,60 @@
 'use client';
 
-import React, { useState, useEffect, useActionState, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLanguage } from '@/context/language-provider';
 import { useToast } from '@/hooks/use-toast';
-import { editCategoryAction } from '@/app/actions';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Edit, Search } from 'lucide-react';
+import { Edit, Search, Loader2 } from 'lucide-react';
 import { Label } from '../ui/label';
+import { useFirestore } from '@/firebase';
+import { collection, query, where, getDocs, writeBatch } from 'firebase/firestore';
+
 
 interface EditCategorySubDialogProps {
     categoryName: string;
-    warehouseId: string;
+    warehouseName: string;
     onFinished: () => void;
 }
 
-function EditCategorySubDialog({ categoryName, warehouseId, onFinished }: EditCategorySubDialogProps) {
+function EditCategorySubDialog({ categoryName, warehouseName, onFinished }: EditCategorySubDialogProps) {
     const { t } = useLanguage();
-    const [state, formAction] = useActionState(editCategoryAction, undefined);
-    const formRef = useRef<HTMLFormElement>(null);
     const { toast } = useToast();
+    const firestore = useFirestore();
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [newName, setNewName] = useState(categoryName);
 
-    useEffect(() => {
-        if (state?.success) {
-            toast({ title: t('adminDashboard.success'), description: state.message });
+    const handleSave = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!firestore || !newName || newName === categoryName) {
             onFinished();
-        } else if (state?.message && !state.errors) {
-            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: state.message });
+            return;
         }
-    }, [state, toast, t, onFinished]);
+        setIsSubmitting(true);
+        try {
+            const itemsQuery = query(
+                collection(firestore, 'inventoryItems'),
+                where('warehouse', '==', warehouseName),
+                where('category', '==', categoryName)
+            );
+            const querySnapshot = await getDocs(itemsQuery);
+            if (!querySnapshot.empty) {
+                const batch = writeBatch(firestore);
+                querySnapshot.forEach(docSnap => {
+                    batch.update(docSnap.ref, { category: newName });
+                });
+                await batch.commit();
+            }
+            toast({ title: t('adminDashboard.success'), description: "La catégorie a été mise à jour avec succès." });
+            onFinished();
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: error.message });
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
     
     return (
         <DialogContent>
@@ -38,16 +62,16 @@ function EditCategorySubDialog({ categoryName, warehouseId, onFinished }: EditCa
                 <DialogTitle>{t('categoryManagement.editTitle')}</DialogTitle>
                 <DialogDescription>{t('categoryManagement.editDescription')} "{categoryName}"</DialogDescription>
             </DialogHeader>
-            <form action={formAction} ref={formRef} className="space-y-4 py-4">
-                <input type="hidden" name="oldName" value={categoryName} />
-                <input type="hidden" name="warehouseId" value={warehouseId} />
+            <form onSubmit={handleSave} className="space-y-4 py-4">
                 <div className="space-y-2">
                     <Label htmlFor="newName">{t('categoryManagement.newName')}</Label>
-                    <Input id="newName" name="newName" defaultValue={categoryName} required />
-                    {state?.errors?.newName && <p className="text-sm text-destructive">{state.errors.newName[0]}</p>}
+                    <Input id="newName" name="newName" value={newName} onChange={(e) => setNewName(e.target.value)} required />
                 </div>
                 <DialogFooter>
-                    <Button type="submit">{t('itemForm.saveChanges')}</Button>
+                    <Button type="submit" disabled={isSubmitting}>
+                        {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        {t('itemForm.saveChanges')}
+                    </Button>
                 </DialogFooter>
             </form>
         </DialogContent>
@@ -57,11 +81,11 @@ function EditCategorySubDialog({ categoryName, warehouseId, onFinished }: EditCa
 
 interface CategoryManagementDialogProps {
     categories: string[];
-    warehouseId: string;
+    warehouseName: string;
     children: React.ReactNode;
 }
 
-export function CategoryManagementDialog({ categories, warehouseId, children }: CategoryManagementDialogProps) {
+export function CategoryManagementDialog({ categories, warehouseName, children }: CategoryManagementDialogProps) {
     const { t } = useLanguage();
     const [open, setOpen] = useState(false);
     const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -123,7 +147,7 @@ export function CategoryManagementDialog({ categories, warehouseId, children }: 
             <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
                 <EditCategorySubDialog 
                     categoryName={selectedCategory} 
-                    warehouseId={warehouseId} 
+                    warehouseName={warehouseName} 
                     onFinished={() => {
                         setEditDialogOpen(false);
                         setOpen(false); // Close main dialog as well to force refresh

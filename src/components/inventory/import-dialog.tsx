@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { UploadCloud, Loader2, CheckCircle, Info, Download } from 'lucide-react';
-import type { InventoryItem } from '@/lib/types';
+import type { InventoryItem, Unit } from '@/lib/types';
 import { useFirestore } from '@/firebase';
 import { collection, doc, writeBatch } from 'firebase/firestore';
 import * as xlsx from 'xlsx';
@@ -20,6 +20,7 @@ type ParsedItem = Omit<InventoryItem, 'id' | 'entryDate' | 'warehouse'>;
 interface ImportDialogProps {
     warehouseName: string;
     onImportSuccess: () => void;
+    units: Unit[];
 }
 
 const normalize = (str: string): string => {
@@ -27,7 +28,7 @@ const normalize = (str: string): string => {
   return str.trim().charAt(0).toUpperCase() + str.trim().slice(1).toLowerCase();
 };
 
-export function ImportDialog({ warehouseName, onImportSuccess }: ImportDialogProps) {
+export function ImportDialog({ warehouseName, onImportSuccess, units }: ImportDialogProps) {
     const { t } = useLanguage();
     const { toast } = useToast();
     const firestore = useFirestore();
@@ -144,6 +145,20 @@ export function ImportDialog({ warehouseName, onImportSuccess }: ImportDialogPro
         
         try {
             const batch = writeBatch(firestore);
+
+            // Handle Units
+            const existingUnitNames = new Set(units.map(u => u.name.toLowerCase()));
+            const importedUnits = new Set(parsedData.map(item => item.unit));
+
+            importedUnits.forEach(unitName => {
+                if (unitName && !existingUnitNames.has(unitName.toLowerCase())) {
+                    const newUnitRef = doc(collection(firestore, 'units'));
+                    batch.set(newUnitRef, { name: unitName });
+                    existingUnitNames.add(unitName.toLowerCase()); // Avoid adding duplicates from same file
+                }
+            });
+
+            // Handle Inventory Items
             const inventoryCollection = collection(firestore, 'inventoryItems');
 
             parsedData.forEach(item => {

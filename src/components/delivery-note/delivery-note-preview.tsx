@@ -20,6 +20,7 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
   const rowHeight = 38;
 
   const safeDate = (note.date as any)?.toDate ? (note.date as any).toDate() : new Date(note.date);
+  const formattedId = note.id.replace('-', '/');
 
   const handlePrint = () => {
     const printContent = document.getElementById('print-area');
@@ -88,7 +89,7 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
 
   const handleExportToExcel = () => {
     const data = items.map(item => ({
-      "Désignation des Articles": item.inventoryItem.itemName,
+      "Désignation des Articles": `${item.inventoryItem.itemName} - ${item.inventoryItem.category}`,
       "Quantité": `${item.quantity} ${item.inventoryItem.unit}`,
       "Immatriculation du véhicule": item.vehicleRegistration,
     }));
@@ -99,7 +100,7 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
       [],
       ["BON DE SORTIE"],
       [],
-      ["N°:", note.id, "", "Bénéficiaire:", note.beneficiary],
+      ["N°:", formattedId, "", "Bénéficiaire:", note.beneficiary],
       [],
       ["Désignation des Articles", "Quantité", "Immatriculation du véhicule"],
       ...data.map(d => [d["Désignation des Articles"], d["Quantité"], d["Immatriculation du véhicule"]])
@@ -121,7 +122,7 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
                 <p className="font-semibold text-xs">Ministère des Travaux Publics</p>
                 <p className="font-semibold text-xs">D.T.P. - Wilaya de LAGHOUAT</p>
                 <h1 className="text-2xl font-bold mt-4 mb-2">BON DE SORTIE</h1>
-                <p className="font-bold">N°: {note.id}</p>
+                <p className="font-bold">N°: {formattedId}</p>
             </div>
 
             <div className="flex justify-between mb-6">
@@ -144,7 +145,7 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
                 <tbody>
                 {items.map((item, index) => (
                     <tr key={index}>
-                    <td className="border border-gray-300 p-2">{item.inventoryItem.itemName}</td>
+                    <td className="border border-gray-300 p-2">{item.inventoryItem.itemName} - {item.inventoryItem.category}</td>
                     <td className="border border-gray-300 p-2 text-center">{item.quantity} {item.inventoryItem.unit}</td>
                     <td className="border border-gray-300 p-2">{item.vehicleRegistration}</td>
                     </tr>
@@ -174,11 +175,10 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
                 <div className="text-xs">
                     <p className="font-bold">N.B.:</p>
                     <ul className="list-disc list-inside">
-                        <li>Le Bon de Sortie est établi en trois (03) exp.</li>
-                        <li>La souche est conservée au magasin.</li>
+                        <li>Le Bon de Sortie est établi en deux (02) exp.</li>
                         <li>Un exemplaire accompagne l'état journalier de la comptabilité matière.</li>
                         <li>Un exemplaire est destiné au Bénéficiaire.</li>
-                        <li>Le Bon de Sortie est tiré d'un carnet numéroté. et paraphé par le responsable des moyen</li>
+                        <li>Le Bon de Sortie est tiré d'un carnet numéroté et paraphé par le responsable des moyens.</li>
                     </ul>
                 </div>
                 <div className="text-right">

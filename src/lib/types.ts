@@ -65,6 +65,8 @@ export type DeliveryNote = {
   items: DeliveryNoteItem[];
   warehouseId: string;
   status: 'valid' | 'cancelled' | 'partially-cancelled';
+  sequentialId: number;
+  year: number;
 };
 
 export type CancellationNote = {

@@ -269,7 +269,9 @@
           "items": { "type": "object" }
         },
         "warehouseId": { "type": "string" },
-        "status": { "type": "string", "enum": ["valid", "cancelled", "partially-cancelled"] }
+        "status": { "type": "string", "enum": ["valid", "cancelled", "partially-cancelled"] },
+        "sequentialId": { "type": "number" },
+        "year": { "type": "number" }
       }
     },
     "PurchaseOrder": {

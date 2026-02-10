@@ -15,8 +15,6 @@ interface CancellationNotePreviewProps {
 export function CancellationNotePreview({ note }: CancellationNotePreviewProps) {
   const { t } = useLanguage();
 
-  const getGenericItemName = (name: string) => name.split(' - ')[0];
-
   const safeDate = (note.date as any)?.toDate ? (note.date as any).toDate() : new Date(note.date);
 
   const handlePrint = () => {
@@ -60,7 +58,7 @@ export function CancellationNotePreview({ note }: CancellationNotePreviewProps) 
 
   const handleExportToExcel = () => {
     const data = note.itemsReturned.map(item => ({
-      "Désignation des Articles": `${getGenericItemName(item.inventoryItem.itemName)} - ${item.inventoryItem.category}`,
+      "Désignation des Articles": `${item.inventoryItem.itemName} - ${item.inventoryItem.category}`,
       "Quantité Retournée": `${item.quantity} ${item.inventoryItem.unit}`,
     }));
 
@@ -117,7 +115,7 @@ export function CancellationNotePreview({ note }: CancellationNotePreviewProps) 
                 <tbody>
                 {note.itemsReturned.map((item, index) => (
                     <tr key={index}>
-                        <td className="border border-gray-300 p-2">{getGenericItemName(item.inventoryItem.itemName)} - {item.inventoryItem.category}</td>
+                        <td className="border border-gray-300 p-2">{item.inventoryItem.itemName} - {item.inventoryItem.category}</td>
                         <td className="border border-gray-300 p-2 text-center">{item.quantity} {item.inventoryItem.unit}</td>
                     </tr>
                 ))}

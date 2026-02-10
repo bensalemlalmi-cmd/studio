@@ -9,12 +9,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Search, ZoomIn, CheckCircle } from 'lucide-react';
+import { Search, ZoomIn, CheckCircle, ChevronsUpDown } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { checkLastConsumptionAction } from '@/app/actions';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from '@/components/ui/command';
+import { cn } from '@/lib/utils';
+import { ScrollArea } from '../ui/scroll-area';
 
 interface ItemSearchProps {
   inventoryItems: InventoryItem[];
@@ -30,6 +33,7 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
   const [quantity, setQuantity] = useState(1);
   const [vehicleRegistration, setVehicleRegistration] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isVehiclePopoverOpen, setIsVehiclePopoverOpen] = useState(false);
 
   const filteredItems = useMemo(() => {
     if (!searchTerm) {
@@ -87,6 +91,7 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
 
   const handleVehicleChange = async (newVehicleRegistration: string) => {
     setVehicleRegistration(newVehicleRegistration);
+    setIsVehiclePopoverOpen(false);
 
     if (!selectedItem) return;
 
@@ -184,18 +189,46 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
                 </div>
                  <div className="space-y-2">
                   <Label htmlFor="vehicle-reg">{t('deliveryNote.vehicleRegistration')}</Label>
-                  <Select onValueChange={handleVehicleChange} value={vehicleRegistration}>
-                    <SelectTrigger id="vehicle-reg">
-                        <SelectValue placeholder={t('deliveryNote.selectVehicle')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {vehicles.map((v) => (
-                            <SelectItem key={v.id} value={`${v.registrationNumber} - ${v.type}`}>
-                                {v.registrationNumber} ({v.type})
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
+                  <Popover open={isVehiclePopoverOpen} onOpenChange={setIsVehiclePopoverOpen}>
+                        <PopoverTrigger asChild>
+                            <Button
+                            variant="outline"
+                            role="combobox"
+                            aria-expanded={isVehiclePopoverOpen}
+                            className="w-full justify-between"
+                            >
+                            {vehicleRegistration
+                                ? vehicles.find((v) => `${v.registrationNumber} - ${v.type}` === vehicleRegistration)?.registrationNumber
+                                : t('deliveryNote.selectVehicle')}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-full p-0">
+                            <Command>
+                                <CommandInput placeholder={t('deliveryNote.selectVehicle')} />
+                                <CommandEmpty>{t('deliveryNote.noResults')}</CommandEmpty>
+                                <CommandGroup>
+                                    <ScrollArea className="h-48">
+                                    {vehicles.map((v) => (
+                                        <CommandItem
+                                        key={v.id}
+                                        value={`${v.registrationNumber} - ${v.type}`}
+                                        onSelect={handleVehicleChange}
+                                        >
+                                        <Check
+                                            className={cn(
+                                            "mr-2 h-4 w-4",
+                                            vehicleRegistration === `${v.registrationNumber} - ${v.type}` ? "opacity-100" : "opacity-0"
+                                            )}
+                                        />
+                                        {v.registrationNumber} ({v.type})
+                                        </CommandItem>
+                                    ))}
+                                    </ScrollArea>
+                                </CommandGroup>
+                            </Command>
+                        </PopoverContent>
+                    </Popover>
                 </div>
               </div>
               <Button className="w-full" onClick={handleAddItem}>

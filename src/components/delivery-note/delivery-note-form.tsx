@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useActionState, useRef } from 'react';
-import type { Beneficiary, DeliveryNote, DeliveryNoteItem, InventoryItem, Vehicle } from '@/lib/types';
+import React, { useState, useEffect, useRef } from 'react';
+import type { Beneficiary, DeliveryNote, DeliveryNoteItem, Vehicle } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -19,34 +19,43 @@ import { DeliveryNotePreview } from './delivery-note-preview';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { addBeneficiaryAction, deleteBeneficiaryAction, saveDeliveryNoteAction, editDeliveryNoteAction } from '@/app/actions';
+import { saveDeliveryNoteAction, editDeliveryNoteAction } from '@/app/actions';
 import { Skeleton } from '../ui/skeleton';
-import { useFirestore, useUser, useCollection, useDoc, useMemoFirebase } from '@/firebase';
+import { useFirestore, useUser, useCollection, useDoc, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
 import { collection, query, where, doc } from 'firebase/firestore';
 import { notFound } from 'next/navigation';
 
 function ManageBeneficiariesDialog({ beneficiaries, warehouseId }: { beneficiaries: Beneficiary[], warehouseId: string }) {
   const { t } = useLanguage();
   const { toast } = useToast();
-  const [addState, addAction] = useActionState(addBeneficiaryAction, undefined);
-  const addFormRef = useRef<HTMLFormElement>(null);
-  
-  useEffect(() => {
-    if (addState?.success) {
-        toast({ title: t('adminDashboard.success'), description: addState.message });
-        addFormRef.current?.reset();
-    } else if (addState?.message && !addState.errors) {
-        toast({ variant: 'destructive', title: t('adminDashboard.error'), description: addState.message });
-    }
-  }, [addState, toast, t]);
+  const firestore = useFirestore();
+  const [newBeneficiaryName, setNewBeneficiaryName] = useState('');
 
-  const handleDelete = async (id: string) => {
-    const result = await deleteBeneficiaryAction(id, warehouseId);
-    if (result.success) {
-        toast({ title: t('adminDashboard.success'), description: result.message });
-    } else {
-        toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
+  const handleAdd = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!firestore) {
+      toast({ variant: 'destructive', title: t('adminDashboard.error'), description: 'Firestore not available' });
+      return;
     }
+    const trimmedName = newBeneficiaryName.trim();
+    if (!trimmedName) {
+      toast({ variant: 'destructive', title: t('adminDashboard.error'), description: "Beneficiary name cannot be empty." });
+      return;
+    }
+
+    addDocumentNonBlocking(collection(firestore, 'beneficiaries'), { name: trimmedName });
+    toast({ title: t('adminDashboard.success'), description: "Beneficiary creation initiated." });
+    setNewBeneficiaryName('');
+  };
+
+  const handleDelete = (id: string) => {
+    if (!firestore) {
+        toast({ variant: 'destructive', title: t('adminDashboard.error'), description: 'Firestore not available' });
+        return;
+    }
+    const beneficiaryRef = doc(firestore, 'beneficiaries', id);
+    deleteDocumentNonBlocking(beneficiaryRef);
+    toast({ title: t('adminDashboard.success'), description: "Beneficiary deletion initiated." });
   };
 
   return (
@@ -56,12 +65,16 @@ function ManageBeneficiariesDialog({ beneficiaries, warehouseId }: { beneficiari
         <DialogDescription>{t('deliveryNote.manageBeneficiariesDesc')}</DialogDescription>
       </DialogHeader>
       <div className="flex flex-col gap-4">
-        <form action={addAction} ref={addFormRef} className="flex gap-2">
-            <Input name="name" placeholder={t('deliveryNote.newBeneficiaryPlaceholder')} required />
-            <input type="hidden" name="warehouseId" value={warehouseId} />
+        <form onSubmit={handleAdd} className="flex gap-2">
+            <Input 
+              name="name" 
+              placeholder={t('deliveryNote.newBeneficiaryPlaceholder')} 
+              required 
+              value={newBeneficiaryName}
+              onChange={(e) => setNewBeneficiaryName(e.target.value)}
+            />
             <Button type="submit" size="icon"><PlusCircle className="h-4 w-4" /></Button>
         </form>
-        {addState?.errors?.name && <p className="text-sm text-destructive mt-1">{addState.errors.name[0]}</p>}
         
         <ScrollArea className="h-64 border rounded-md p-2">
             {beneficiaries.length === 0 ? (

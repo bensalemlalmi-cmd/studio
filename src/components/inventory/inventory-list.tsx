@@ -83,6 +83,12 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
               return (
                   <AccordionItem value={category} key={category} className="border rounded-lg overflow-hidden bg-card">
                        <div className="flex items-center">
+                            <AccordionTrigger className="flex-1 p-4 hover:no-underline flex justify-between">
+                                <div className="flex items-center gap-3">
+                                    <h4 className="text-base font-semibold">{category}</h4>
+                                    <Badge variant="secondary">{Object.keys(aggregatedItems).length}</Badge>
+                                </div>
+                            </AccordionTrigger>
                             <div className="p-4">
                                <Checkbox
                                     checked={isAllSelected || isPartiallySelected}
@@ -91,12 +97,6 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
                                     aria-label={`Select all items in ${category}`}
                                 />
                             </div>
-                            <AccordionTrigger className="flex-1 py-4 pr-4 hover:no-underline">
-                                <div className="flex items-center gap-3">
-                                    <h4 className="text-base font-semibold">{category}</h4>
-                                    <Badge variant="secondary">{Object.keys(aggregatedItems).length}</Badge>
-                                </div>
-                            </AccordionTrigger>
                        </div>
                       <AccordionContent className="p-4 border-t space-y-4 bg-muted/20">
                           {Object.keys(aggregatedItems).sort().map(baseName => {

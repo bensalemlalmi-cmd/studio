@@ -7,16 +7,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { PackageCheck, PlusCircle } from 'lucide-react';
+import { PackageCheck, PlusCircle, Trash2 } from 'lucide-react';
 import type { SupplierInvoice } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { useFirestore, useUser, useCollection, useMemoFirebase, deleteDocumentNonBlocking } from '@/firebase';
+import { collection, query, where, doc } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
 import { useRouter } from 'next/navigation';
 import { InvoiceImportDialog } from './invoice-import-dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 
 function ReceptionListSkeleton() {
     return (
@@ -80,6 +81,16 @@ export function ReceptionListClient({ warehouseId }: ReceptionListClientProps) {
     });
   }, [invoicesData]);
 
+  const handleDeleteInvoice = (invoiceId: string) => {
+    if (!firestore) return;
+    const invoiceRef = doc(firestore, 'supplierInvoices', invoiceId);
+    deleteDocumentNonBlocking(invoiceRef);
+    toast({
+        title: t('adminDashboard.success'),
+        description: t('reception.deleteInvoiceSuccess')
+    });
+  };
+
   if (isLoading) {
       return <ReceptionListSkeleton />;
   }
@@ -126,12 +137,35 @@ export function ReceptionListClient({ warehouseId }: ReceptionListClientProps) {
                                 </Badge>
                                 </TableCell>
                                 <TableCell className="text-right">
-                                    <Link href={`/warehouse/${warehouseId}/purchase-reception/${invoice.id}`} passHref>
-                                        <Button size="sm" disabled={invoice.status === 'completed'}>
-                                            <PackageCheck className="mr-2 h-4 w-4" />
-                                            {t('reception.receiveButton')}
-                                        </Button>
-                                    </Link>
+                                    <div className="flex gap-2 justify-end">
+                                        <Link href={`/warehouse/${warehouseId}/purchase-reception/${invoice.id}`} passHref>
+                                            <Button size="sm" disabled={invoice.status === 'completed'}>
+                                                <PackageCheck className="mr-2 h-4 w-4" />
+                                                {t('reception.receiveButton')}
+                                            </Button>
+                                        </Link>
+                                        {invoice.status === 'pending-reception' && (
+                                            <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                    <Button variant="ghost" size="icon" title="Supprimer la facture">
+                                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                                    </Button>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                        <AlertDialogTitle>{t('reception.deleteInvoiceTitle')}</AlertDialogTitle>
+                                                        <AlertDialogDescription>
+                                                            {t('reception.deleteInvoiceDesc', { invoiceNumber: invoice.invoiceNumber })}
+                                                        </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={() => handleDeleteInvoice(invoice.id)} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
+                                        )}
+                                    </div>
                                 </TableCell>
                             </TableRow>
                         )

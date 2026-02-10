@@ -439,7 +439,10 @@
     "supplier": "المورد",
     "invoiceNumber": "رقم الفاتورة",
     "invoiceDate": "تاريخ الفاتورة",
-    "receptionStatusReport": "طباعة حالة الاستلام"
+    "receptionStatusReport": "طباعة حالة الاستلام",
+    "deleteInvoiceTitle": "حذف الفاتورة؟",
+    "deleteInvoiceDesc": "هل أنت متأكد من رغبتك في حذف الفاتورة رقم {invoiceNumber} بشكل دائم؟ هذا الإجراء لا رجعة فيه.",
+    "deleteInvoiceSuccess": "تم بدء حذف الفاتورة."
   },
   "invoiceForm": {
     "title": "تسجيل فاتورة مورد جديدة",

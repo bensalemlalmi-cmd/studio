@@ -439,7 +439,10 @@
     "supplier": "Fournisseur",
     "invoiceNumber": "N° Facture",
     "invoiceDate": "Date Facture",
-    "receptionStatusReport": "Imprimer état de réception"
+    "receptionStatusReport": "Imprimer état de réception",
+    "deleteInvoiceTitle": "Supprimer la facture ?",
+    "deleteInvoiceDesc": "Êtes-vous sûr de vouloir supprimer définitivement la facture N° {invoiceNumber}? Cette action est irréversible.",
+    "deleteInvoiceSuccess": "La suppression de la facture a été initiée."
   },
   "invoiceForm": {
     "title": "Enregistrer une Nouvelle Facture Fournisseur",

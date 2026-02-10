@@ -147,7 +147,7 @@ export function ReceptionListClient({ warehouseId }: ReceptionListClientProps) {
                                         {invoice.status === 'pending-reception' && (
                                             <AlertDialog>
                                                 <AlertDialogTrigger asChild>
-                                                    <Button variant="destructive" size="sm" title={t('reception.deleteInvoiceTitle')}>
+                                                    <Button variant="destructive" size="sm">
                                                         <Trash2 className="mr-2 h-4 w-4" />
                                                         {t('warehouse.delete')}
                                                     </Button>

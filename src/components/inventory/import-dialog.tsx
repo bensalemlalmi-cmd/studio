@@ -12,6 +12,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { UploadCloud, Loader2, CheckCircle, Info, Download } from 'lucide-react';
 import type { InventoryItem } from '@/lib/types';
 import { importItemsAction } from '@/app/actions';
+import * as xlsx from 'xlsx';
 
 type ParsedItem = Omit<InventoryItem, 'id' | 'entryDate' | 'warehouse'>;
 
@@ -60,7 +61,6 @@ export function ImportDialog({ warehouseName, onImportSuccess }: ImportDialogPro
         const reader = new FileReader();
         reader.onload = async (e) => {
             try {
-                const xlsx = await import('xlsx');
                 const data = e.target?.result;
                 const workbook = xlsx.read(data, { type: 'binary' });
                 const sheetName = workbook.SheetNames[0];
@@ -149,8 +149,7 @@ export function ImportDialog({ warehouseName, onImportSuccess }: ImportDialogPro
         }
     };
 
-    const handleDownloadTemplate = async () => {
-        const xlsx = await import('xlsx');
+    const handleDownloadTemplate = () => {
         const exampleData = [
             {
                 item_name: "Filtre à air",

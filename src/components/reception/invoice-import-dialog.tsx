@@ -13,6 +13,7 @@ import { UploadCloud, Loader2, CheckCircle, Info, Download } from 'lucide-react'
 import type { SupplierInvoice, SupplierInvoiceItem } from '@/lib/types';
 import { useFirestore, addDocumentNonBlocking } from '@/firebase';
 import { collection } from 'firebase/firestore';
+import * as xlsx from 'xlsx';
 
 interface ParsedInvoice {
     supplierName: string;
@@ -62,7 +63,6 @@ export function InvoiceImportDialog({ warehouseId, onImportSuccess }: InvoiceImp
         const reader = new FileReader();
         reader.onload = async (e) => {
             try {
-                const xlsx = await import('xlsx');
                 const data = e.target?.result;
                 const workbook = xlsx.read(data, { type: 'binary', cellDates: true });
                 const sheetName = workbook.SheetNames[0];
@@ -158,7 +158,7 @@ export function InvoiceImportDialog({ warehouseId, onImportSuccess }: InvoiceImp
             };
 
             const invoicesCollection = collection(firestore, 'supplierInvoices');
-            await addDocumentNonBlocking(invoicesCollection, newInvoice);
+            addDocumentNonBlocking(invoicesCollection, newInvoice);
 
             toast({
                 title: t('importInvoice.success_title'),
@@ -177,8 +177,7 @@ export function InvoiceImportDialog({ warehouseId, onImportSuccess }: InvoiceImp
         }
     };
 
-    const handleDownloadTemplate = async () => {
-        const xlsx = await import('xlsx');
+    const handleDownloadTemplate = () => {
         const exampleData = [{
             supplierName: "Fournisseur A",
             invoiceNumber: "FA-2024-001",

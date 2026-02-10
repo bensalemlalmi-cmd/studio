@@ -19,10 +19,9 @@ import { DeliveryNotePreview } from './delivery-note-preview';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { saveDeliveryNoteAction, editDeliveryNoteAction } from '@/app/actions';
 import { Skeleton } from '../ui/skeleton';
 import { useFirestore, useUser, useCollection, useDoc, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
-import { collection, query, where, doc } from 'firebase/firestore';
+import { collection, query, where, doc, writeBatch, serverTimestamp, increment } from 'firebase/firestore';
 import { notFound } from 'next/navigation';
 
 function ManageBeneficiariesDialog({ beneficiaries, warehouseId }: { beneficiaries: Beneficiary[], warehouseId: string }) {
@@ -223,24 +222,119 @@ export function DeliveryNoteForm({ warehouseName, warehouseId, noteId }: Deliver
   };
 
   const handleSave = async () => {
-    if (!date || !beneficiary || items.length === 0) return;
+    if (!date || !beneficiary || items.length === 0 || !firestore || !user) {
+        toast({ variant: 'destructive', title: t('adminDashboard.error'), description: 'Veuillez remplir tous les champs requis.'});
+        return;
+    };
 
-    const action = noteId ? editDeliveryNoteAction : saveDeliveryNoteAction;
+    const isEditing = !!noteId;
 
-    const payload = noteId
-      ? { noteId: noteId, date, beneficiary, items, warehouseId }
-      : { date, beneficiary, items, warehouseId };
-    
-    const result = await action(payload as any);
+    try {
+        const batch = writeBatch(firestore);
 
-    if (result.success && result.note) {
-        toast({ title: t('adminDashboard.success'), description: result.message || t('deliveryNote.saveSuccess') });
-        setSavedNote(result.note);
-        setIsPreviewOpen(true);
-    } else {
-        toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message || t('deliveryNote.saveError') });
+        const deliveryNoteForDb = {
+            beneficiary,
+            date,
+            items: items, 
+            warehouseId,
+            status: 'valid' as const
+        };
+
+        if (isEditing) {
+            if (!existingNote) throw new Error("La note originale est introuvable pour la modification.");
+
+            const noteDocRef = doc(firestore, 'deliveryNotes', noteId);
+            batch.update(noteDocRef, deliveryNoteForDb);
+
+            const oldItemMap = new Map(existingNote.items.map(i => [i.inventoryItem.id, i.quantity]));
+            const newItemMap = new Map(items.map(i => [i.inventoryItem.id, i.quantity]));
+            
+            const allItemIds = new Set([...oldItemMap.keys(), ...newItemMap.keys()]);
+
+            for (const itemId of allItemIds) {
+                const oldQty = oldItemMap.get(itemId) || 0;
+                const newQty = newItemMap.get(itemId) || 0;
+                const qtyDifference = newQty - oldQty;
+                
+                if (qtyDifference !== 0) {
+                    const itemDocRef = doc(firestore, 'inventoryItems', itemId);
+                    batch.update(itemDocRef, { qty: increment(-qtyDifference) });
+
+                    const transactionRef = doc(collection(firestore, 'transactions'));
+                    const itemInfo = items.find(i => i.inventoryItem.id === itemId) || existingNote.items.find(i => i.inventoryItem.id === itemId);
+                    const pmp = itemInfo!.inventoryItem.pmp;
+                    batch.set(transactionRef, {
+                        itemId: itemId,
+                        transactionType: 'Ajustement Sortie',
+                        quantity: -qtyDifference,
+                        unitPrice: pmp,
+                        totalPrice: -qtyDifference * pmp,
+                        warehouse: warehouseName,
+                        user: user.uid,
+                        date: serverTimestamp(),
+                        details: `Modification du Bon de Sortie N°: ${noteId}`
+                    });
+                }
+            }
+            
+            await batch.commit();
+
+            const savedNoteData: DeliveryNote = {
+                id: noteId,
+                date: deliveryNoteForDb.date,
+                beneficiary: deliveryNoteForDb.beneficiary,
+                items: deliveryNoteForDb.items,
+                warehouseId: deliveryNoteForDb.warehouseId,
+                status: deliveryNoteForDb.status,
+            };
+            toast({ title: t('adminDashboard.success'), description:  "Bon de sortie mis à jour." });
+            setSavedNote(savedNoteData);
+            setIsPreviewOpen(true);
+
+        } else {
+            const deliveryNoteRef = doc(collection(firestore, 'deliveryNotes'));
+            batch.set(deliveryNoteRef, deliveryNoteForDb);
+
+            for (const item of items) {
+                const itemRef = doc(firestore, 'inventoryItems', item.inventoryItem.id);
+                batch.update(itemRef, { qty: increment(-item.quantity) });
+                
+                const transactionRef = doc(collection(firestore, 'transactions'));
+                batch.set(transactionRef, {
+                    itemId: item.inventoryItem.id,
+                    transactionType: 'Sortie',
+                    quantity: item.quantity,
+                    unitPrice: item.inventoryItem.pmp,
+                    totalPrice: item.quantity * item.inventoryItem.pmp,
+                    warehouse: warehouseName,
+                    user: user.uid,
+                    date: serverTimestamp(),
+                    details: `Bon de Sortie N°: ${deliveryNoteRef.id}`
+                });
+            }
+
+            await batch.commit();
+
+            const savedNoteData: DeliveryNote = {
+                id: deliveryNoteRef.id,
+                ...deliveryNoteForDb,
+            };
+            
+            toast({ title: t('adminDashboard.success'), description: t('deliveryNote.saveSuccess') });
+            setSavedNote(savedNoteData);
+            setIsPreviewOpen(true);
+
+            setItems([]);
+            setBeneficiary('');
+            setDate(new Date());
+        }
+
+    } catch (e: any) {
+        console.error("Failed to save delivery note:", e);
+        toast({ variant: 'destructive', title: t('adminDashboard.error'), description: e.message || t('deliveryNote.saveError') });
     }
   };
+
 
   if (isLoading) {
     return <DeliveryNoteFormSkeleton />;

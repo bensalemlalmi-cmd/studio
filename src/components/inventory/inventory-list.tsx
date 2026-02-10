@@ -10,7 +10,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Badge } from '@/components/ui/badge';
-import React from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -26,21 +26,33 @@ interface InventoryListProps {
   selectedItems: string[];
   onSelectItem: (itemId: string) => void;
   onSelectCategory: (categoryItems: InventoryItem[], isSelected: boolean) => void;
+  searchTerm: string;
 }
 
-export function InventoryList({ items, warehouseName, warehouseId, userRole, units, allItems, selectedItems, onSelectItem, onSelectCategory }: InventoryListProps) {
+export function InventoryList({ items, warehouseName, warehouseId, userRole, units, allItems, selectedItems, onSelectItem, onSelectCategory, searchTerm }: InventoryListProps) {
   const { t } = useLanguage();
+  const [openCategories, setOpenCategories] = useState<string[]>([]);
 
-  const groupedItems = items.reduce((acc, item) => {
-    const category = item.category || t('warehouse.uncategorized');
-    if (!acc[category]) {
-      acc[category] = [];
+  const groupedItems = useMemo(() => {
+    return items.reduce((acc, item) => {
+      const category = item.category || t('warehouse.uncategorized');
+      if (!acc[category]) {
+        acc[category] = [];
+      }
+      acc[category].push(item);
+      return acc;
+    }, {} as Record<string, InventoryItem[]>);
+  }, [items, t]);
+
+  const categories = useMemo(() => Object.keys(groupedItems).sort(), [groupedItems]);
+
+  useEffect(() => {
+    if (searchTerm) {
+      setOpenCategories(categories);
+    } else {
+      setOpenCategories([]);
     }
-    acc[category].push(item);
-    return acc;
-  }, {} as Record<string, InventoryItem[]>);
-
-  const categories = Object.keys(groupedItems).sort();
+  }, [searchTerm, categories]);
   
   if (items.length === 0) {
     return (
@@ -57,7 +69,12 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
 
   return (
     <ScrollArea className="h-full">
-      <Accordion type="multiple" className="w-full space-y-2 pr-4">
+      <Accordion 
+        type="multiple" 
+        className="w-full space-y-2 pr-4"
+        value={openCategories}
+        onValueChange={setOpenCategories}
+      >
           {categories.map(category => {
               const categoryItems = groupedItems[category];
               const categoryItemIds = categoryItems.map(item => item.id);
@@ -82,8 +99,8 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
 
               return (
                   <AccordionItem value={category} key={category} className="border rounded-lg overflow-hidden bg-card">
-                       <div className="flex items-center">
-                            <AccordionTrigger className="flex-1 p-4 hover:no-underline flex justify-between">
+                       <div className="flex items-center p-0 hover:bg-accent/50 transition-colors">
+                            <AccordionTrigger className="flex-1 p-4">
                                 <div className="flex items-center gap-3">
                                     <h4 className="text-base font-semibold">{category}</h4>
                                     <Badge variant="secondary">{Object.keys(aggregatedItems).length}</Badge>

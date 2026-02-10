@@ -27,7 +27,7 @@ interface InventoryClientProps {
 
 function InventorySkeleton() {
     return (
-        <div className="flex flex-col gap-4 h-full">
+        <div className="flex flex-col gap-4 h-[calc(100vh_-_8rem)]">
             <Skeleton className="h-14 w-full" />
             <div className="flex justify-end gap-2">
                 <Skeleton className="h-10 w-32" />
@@ -195,6 +195,7 @@ export function InventoryClient({ warehouseName, userRole, warehouseId }: Invent
             selectedItems={selectedItems}
             onSelectItem={handleSelectItem}
             onSelectCategory={handleSelectCategory}
+            searchTerm={searchTerm}
         />
       </div>
 

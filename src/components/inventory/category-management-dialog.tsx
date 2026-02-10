@@ -41,10 +41,9 @@ function EditCategorySubDialog({ categoryName, warehouseName, onFinished, allIte
         }
         setIsSubmitting(true);
         try {
-            // Client-side filtering to handle potential case-mismatches in DB
             const itemsToUpdate = allItems.filter(item => 
                 item.warehouse === warehouseName && 
-                normalize(item.category) === categoryName
+                item.category.toLowerCase() === categoryName.toLowerCase()
             );
 
             if (itemsToUpdate.length > 0) {

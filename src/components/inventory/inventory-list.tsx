@@ -61,7 +61,7 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
 
   return (
     <ScrollArea className="h-full">
-      <Accordion type="multiple" className="w-full space-y-2 pr-4">
+      <Accordion type="multiple" className="w-full space-y-2 pr-4" defaultValue={categories}>
           {categories.map(category => {
               const categoryItems = Object.values(groupedItems[category]).flat();
               const categoryItemIds = categoryItems.map(item => item.id);
@@ -74,11 +74,9 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
                        <div className="flex items-center px-4 py-3">
                             <Checkbox
                                 checked={isAllSelected || isPartiallySelected}
+                                onCheckedChange={() => onSelectCategory(categoryItems, !isAllSelected)}
                                 data-state={isPartiallySelected ? 'indeterminate' : (isAllSelected ? 'checked' : 'unchecked')}
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    onSelectCategory(categoryItems, !isAllSelected);
-                                }}
+                                aria-label={`Select all items in ${category}`}
                                 className="mr-3"
                             />
                             <AccordionTrigger className="p-0 flex-1">
@@ -96,7 +94,6 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
                               const displayUnit = allUnitsSame ? variants[0]?.unit : '';
 
                               const totalValue = variants.reduce((sum, v) => sum + v.qty * v.pmp, 0);
-                              const averagePmp = totalQuantity > 0 ? totalValue / totalQuantity : 0;
 
                               return (
                                   <Card key={baseName} className="bg-card">
@@ -105,7 +102,7 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
                                               <div>
                                                   <CardTitle className="text-xl">{baseName}</CardTitle>
                                                   <CardDescription>
-                                                      Total en stock: {totalQuantity} {displayUnit} | PMP: {averagePmp.toFixed(2)} DA
+                                                      Total en stock: {totalQuantity} {displayUnit} | Valeur totale: {totalValue.toFixed(2)} DA
                                                   </CardDescription>
                                               </div>
                                           </div>

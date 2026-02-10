@@ -160,6 +160,9 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
                         </Button>
                     </DialogTrigger>
                     <DialogContent className="p-0 border-0 max-w-4xl bg-transparent">
+                        <DialogHeader className="sr-only">
+                            <DialogTitle>{`Image of ${selectedItem.itemName}`}</DialogTitle>
+                        </DialogHeader>
                         <div className="relative aspect-video">
                             <Image src={selectedItem.imagePath || 'https://placehold.co/800x600'} alt={selectedItem.itemName || 'Item image'} layout="fill" objectFit="contain" />
                         </div>

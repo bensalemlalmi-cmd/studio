@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useEffect } from 'react';
+import React, { useMemo, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -17,7 +17,7 @@ import { collection, query, where, doc } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
 import { useRouter } from 'next/navigation';
 import { InvoiceImportDialog } from './invoice-import-dialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -52,6 +52,7 @@ export function ReceptionListClient({ warehouseId }: ReceptionListClientProps) {
   const { t } = useLanguage();
   const { toast } = useToast();
   const router = useRouter();
+  const [invoiceToDelete, setInvoiceToDelete] = useState<SupplierInvoice | null>(null);
   
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
@@ -87,14 +88,15 @@ export function ReceptionListClient({ warehouseId }: ReceptionListClientProps) {
     });
   }, [invoicesData]);
 
-  const handleDeleteInvoice = (invoiceId: string) => {
-    if (!firestore) return;
-    const invoiceRef = doc(firestore, 'supplierInvoices', invoiceId);
+  const handleDeleteInvoice = () => {
+    if (!firestore || !invoiceToDelete) return;
+    const invoiceRef = doc(firestore, 'supplierInvoices', invoiceToDelete.id);
     deleteDocumentNonBlocking(invoiceRef);
     toast({
         title: t('adminDashboard.success'),
         description: t('reception.deleteInvoiceSuccess')
     });
+    setInvoiceToDelete(null);
   };
 
   if (isLoading) {
@@ -102,6 +104,7 @@ export function ReceptionListClient({ warehouseId }: ReceptionListClientProps) {
   }
 
   return (
+    <>
     <Card>
         <CardHeader className="flex flex-row items-start justify-between">
             <div>
@@ -159,26 +162,10 @@ export function ReceptionListClient({ warehouseId }: ReceptionListClientProps) {
                                                 <span>{t('reception.receiveButton')}</span>
                                             </DropdownMenuItem>
                                             {invoice.status === 'pending-reception' && (
-                                                <AlertDialog>
-                                                    <AlertDialogTrigger asChild>
-                                                        <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive focus:bg-destructive focus:text-destructive-foreground">
-                                                            <Trash2 className="mr-2 h-4 w-4" />
-                                                            <span>{t('warehouse.delete')}</span>
-                                                        </DropdownMenuItem>
-                                                    </AlertDialogTrigger>
-                                                    <AlertDialogContent>
-                                                        <AlertDialogHeader>
-                                                            <AlertDialogTitle>{t('reception.deleteInvoiceTitle')}</AlertDialogTitle>
-                                                            <AlertDialogDescription>
-                                                                {t('reception.deleteInvoiceDesc', { invoiceNumber: invoice.invoiceNumber })}
-                                                            </AlertDialogDescription>
-                                                        </AlertDialogHeader>
-                                                        <AlertDialogFooter>
-                                                            <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
-                                                            <AlertDialogAction onClick={() => handleDeleteInvoice(invoice.id)} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
-                                                        </AlertDialogFooter>
-                                                    </AlertDialogContent>
-                                                </AlertDialog>
+                                                <DropdownMenuItem onSelect={() => setInvoiceToDelete(invoice)} className="text-destructive focus:bg-destructive focus:text-destructive-foreground">
+                                                    <Trash2 className="mr-2 h-4 w-4" />
+                                                    <span>{t('warehouse.delete')}</span>
+                                                </DropdownMenuItem>
                                             )}
                                         </DropdownMenuContent>
                                     </DropdownMenu>
@@ -198,5 +185,20 @@ export function ReceptionListClient({ warehouseId }: ReceptionListClientProps) {
             </ScrollArea>
         </CardContent>
     </Card>
+    <AlertDialog open={!!invoiceToDelete} onOpenChange={(open) => !open && setInvoiceToDelete(null)}>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>{t('reception.deleteInvoiceTitle')}</AlertDialogTitle>
+                <AlertDialogDescription>
+                    {t('reception.deleteInvoiceDesc', { invoiceNumber: invoiceToDelete?.invoiceNumber })}
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel onClick={() => setInvoiceToDelete(null)}>{t('warehouse.cancel')}</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDeleteInvoice} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }

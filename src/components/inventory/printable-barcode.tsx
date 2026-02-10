@@ -98,7 +98,7 @@ export function PrintableBarcodeDialog({ item, children }: PrintableBarcodeDialo
           <DialogDescription>{t('barcodePrinter.description')}</DialogDescription>
         </DialogHeader>
         <div id="printable-barcode-area" className="py-6 flex flex-col items-center justify-center gap-2 text-center">
-            <h3 className="text-lg font-semibold">{item.item_name}</h3>
+            <h3 className="text-lg font-semibold">{item.itemName}</h3>
             <p className="text-sm text-muted-foreground category-text">{item.category}</p>
             <div className="w-full px-4">
               <BarcodeSVG barcode={item.barcode} />

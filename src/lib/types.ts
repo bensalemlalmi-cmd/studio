@@ -24,6 +24,7 @@ export type Unit = {
 export type InventoryItem = {
   id: string;
   itemName: string;
+  brand?: string;
   category: string;
   ref?: string;
   barcode: string;

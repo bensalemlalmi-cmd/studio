@@ -11,9 +11,6 @@ import { Printer, Plus } from 'lucide-react';
 import { PrintableBarcodeDialog } from './printable-barcode';
 import { Separator } from '../ui/separator';
 import { ItemFormDialog } from './item-form';
-import { getBaseName } from '@/lib/utils';
-
-const getVariantName = (itemName: string) => itemName.includes(' - ') ? itemName.split(' - ').slice(1).join(' - ').trim() : null;
 
 interface ItemDetailsProps {
   item: InventoryItem;
@@ -28,15 +25,15 @@ export function ItemDetails({ item, allItems, onClose, warehouseId, userRole, un
   const { t } = useLanguage();
   const isLowStock = item.qty <= item.minStock;
 
-  const baseName = useMemo(() => getBaseName(item.itemName), [item.itemName]);
-  const variantName = useMemo(() => getVariantName(item.itemName), [item.itemName]);
+  const baseName = useMemo(() => item.itemName, [item.itemName]);
+  const variantName = useMemo(() => item.brand, [item.brand]);
 
   const otherVariants = useMemo(() => {
       if (!baseName) return [];
       return allItems.filter(i => 
-          i.id !== item.id && getBaseName(i.itemName) === baseName
+          i.id !== item.id && i.itemName === item.itemName
       );
-  }, [allItems, item.id, baseName]);
+  }, [allItems, item.id, item.itemName]);
 
   const details = [
     { label: t('itemForm.categoryLabel'), value: item.category },
@@ -129,7 +126,7 @@ export function ItemDetails({ item, allItems, onClose, warehouseId, userRole, un
                                     />
                                 </div>
                                 <div className="flex-grow">
-                                    <p className="font-semibold">{getVariantName(variant.itemName)}</p>
+                                    <p className="font-semibold">{variant.brand || 'Variante de base'}</p>
                                 </div>
                                 <div className="text-right">
                                     <p className="font-bold">{variant.qty}</p>
@@ -145,9 +142,10 @@ export function ItemDetails({ item, allItems, onClose, warehouseId, userRole, un
             <ItemFormDialog
                 item={{
                     id: '', // New item
-                    itemName: `${baseName} - `,
+                    itemName: baseName,
                     category: item.category,
                     unit: item.unit,
+                    brand: '',
                     ref: '',
                     barcode: '',
                     qty: 0,

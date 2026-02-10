@@ -15,7 +15,6 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { ItemFormDialog } from './item-form';
 import { Button } from '../ui/button';
 import { Plus } from 'lucide-react';
-import { getBaseName } from '@/lib/utils';
 
 
 const normalize = (str: string) => {
@@ -53,7 +52,7 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
     if (!acc[category]) {
       acc[category] = {};
     }
-    const baseName = getBaseName(item.itemName);
+    const baseName = item.itemName;
     if (!acc[category][baseName]) {
       acc[category][baseName] = [];
     }

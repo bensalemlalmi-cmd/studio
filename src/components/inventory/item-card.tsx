@@ -53,9 +53,6 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
   const [detailsOpen, setDetailsOpen] = useState(false);
   const firestore = useFirestore();
 
-  const variantName = item.itemName.includes(' - ') ? item.itemName.split(' - ').slice(1).join(' - ').trim() : null;
-
-
   useEffect(() => {
     setIsClient(true);
   }, []);
@@ -91,8 +88,8 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
         <div className="flex-grow flex flex-col">
           <div className="flex justify-between items-start">
             <div>
-              <h3 className="text-lg font-bold">{variantName || item.itemName}</h3>
-              <p className="text-sm text-muted-foreground">{!variantName ? item.category : ''}</p>
+              <h3 className="text-lg font-bold">{item.brand || 'Variante de base'}</h3>
+              <p className="text-sm text-muted-foreground">{item.category}</p>
             </div>
             {isLowStock && (
                 <Badge variant="destructive" className="flex items-center gap-1">

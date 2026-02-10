@@ -44,6 +44,7 @@ const normalize = (str: string): string => {
 
 const createItemSchema = (oldQty: number = 0) => z.object({
   itemName: z.string().min(1, 'Item name is required'),
+  brand: z.string().optional(),
   category: z.string().min(1, 'Category is required'),
   ref: z.string().optional(),
   barcode: z.string().min(1, 'Barcode is required'),
@@ -189,6 +190,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
     resolver: zodResolver(itemSchema),
     defaultValues: {
       itemName: item?.itemName || '',
+      brand: item?.brand || '',
       category: item?.category || '',
       ref: item?.ref || '',
       barcode: item?.barcode || '',
@@ -225,8 +227,10 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
 
   const groupedSearchResults = useMemo(() => {
     if (!itemNameField || isStockAdditionMode) return {};
+    const lowerCaseTerm = itemNameField.toLowerCase();
     const results = allItems.filter(i => 
-      i.itemName.toLowerCase().includes(itemNameField.toLowerCase())
+      i.itemName.toLowerCase().includes(lowerCaseTerm) ||
+      (i.brand || '').toLowerCase().includes(lowerCaseTerm)
     );
 
     return results.reduce((acc, item) => {
@@ -261,6 +265,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
     setIsStockAdditionMode(true);
     form.reset({
         itemName: selected.itemName,
+        brand: selected.brand || '',
         category: selected.category,
         ref: selected.ref || '',
         barcode: selected.barcode,
@@ -370,6 +375,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
     const dataToSend: { [key: string]: any } = { 
         ...values,
         itemName: normalize(values.itemName),
+        brand: values.brand ? normalize(values.brand) : '',
         category: normalize(values.category),
         warehouse: warehouseName
     };
@@ -455,6 +461,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                     setIsStockAdditionMode(false);
                     form.reset({
                       itemName: '',
+                      brand: '',
                       category: '',
                       ref: '',
                       barcode: `BC${Date.now().toString().slice(-8)}`,
@@ -566,7 +573,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                                             className="cursor-pointer px-3 py-2 text-sm hover:bg-accent pl-6"
                                             onMouseDown={() => handleSelectExistingItem(res)}
                                             >
-                                            {res.itemName}
+                                            {res.itemName} {res.brand && `- ${res.brand}`}
                                             </li>
                                         ))}
                                     </ul>
@@ -576,6 +583,24 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                         </div>
                       )}
                     </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="brand"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Marque <span className="text-muted-foreground">(facultatif)</span></FormLabel>
+                   <FormControl>
+                      <Input
+                          {...field}
+                          placeholder="ex. Triangle, Goodyear"
+                          autoComplete="off"
+                        />
+                    </FormControl>
                   <FormMessage />
                 </FormItem>
               )}

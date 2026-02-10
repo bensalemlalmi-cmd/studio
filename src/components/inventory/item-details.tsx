@@ -152,14 +152,15 @@ export function ItemDetails({ item, allItems, onClose, warehouseId, userRole, un
                     pmp: 0,
                     warehouse: item.warehouse,
                     minStock: item.minStock,
-                    entryDate: '',
-                    supplier: item.supplier
+                    supplier: item.supplier,
+                    entryDate: '' // entryDate is set on save for new items
                 }}
                 warehouseName={item.warehouse}
                 warehouseId={warehouseId}
                 userRole={userRole}
                 units={units}
                 allItems={allItems}
+                onFormSubmit={onClose}
             >
                 <Button variant="outline" className="w-full">
                     <Plus className="mr-2 h-4 w-4" />

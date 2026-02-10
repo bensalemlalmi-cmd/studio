@@ -37,10 +37,6 @@ import { generateImageAction } from '@/app/actions';
 import { PhoneCaptureDialog } from './phone-capture-dialog';
 import { useIsMobile } from '@/hooks/use-mobile';
 
-const normalize = (str: string): string => {
-  if (!str) return '';
-  return str.trim().charAt(0).toUpperCase() + str.trim().slice(1).toLowerCase();
-};
 
 const createItemSchema = (oldQty: number = 0) => z.object({
   itemName: z.string().min(1, 'Item name is required'),
@@ -131,7 +127,7 @@ interface ItemFormProps {
   item?: InventoryItem;
   warehouseName: string;
   warehouseId: string;
-  onFormSubmit: () => void;
+  onFormSubmit?: () => void;
   userRole: 'Admin' | 'Employé';
   units: Unit[];
   allItems: InventoryItem[];
@@ -221,10 +217,12 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
   }, [categoryValue, isStockAdditionMode, allItems, form]);
 
   useEffect(() => {
-    if (!activeItem && !form.getValues('barcode')) {
+    // This condition handles both new items and new variants.
+    // A new variant is passed with a blank id.
+    if (!item?.id && !form.getValues('barcode')) {
       form.setValue('barcode', `BC${Date.now().toString().slice(-6)}`);
     }
-  }, [activeItem, form]);
+  }, [item, form]);
 
   const groupedSearchResults = useMemo(() => {
     if (!itemNameField || isStockAdditionMode) return {};
@@ -375,8 +373,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
   const onSubmit = (values: ItemFormValues) => {
     const dataToSend: { [key: string]: any } = { 
         ...values,
-        itemName: normalize(values.itemName),
-        brand: values.brand ? normalize(values.brand) : '',
+        brand: values.brand ? values.brand : '',
         category: values.category.trim(),
         warehouse: warehouseName
     };
@@ -407,7 +404,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
             title: t('adminDashboard.success'),
             description: "Item update initiated."
         });
-        onFormSubmit();
+        if(onFormSubmit) onFormSubmit();
 
     } else { // Add new item
         const inventoryCollection = collection(firestore, 'inventoryItems');
@@ -483,7 +480,9 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
             </div>
         </div>
         <DialogFooter className="p-4 pt-0 border-t bg-muted">
-          <Button variant="ghost" onClick={onFormSubmit}>{t('itemForm.close')}</Button>
+          <DialogClose asChild>
+            <Button variant="ghost">{t('itemForm.close')}</Button>
+          </DialogClose>
         </DialogFooter>
       </>
     )
@@ -642,7 +641,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                             categories={localCategories}
                             warehouseName={warehouseName}
                             allItems={allItems}
-                            onUpdate={() => router.refresh()}
+                            onUpdate={() => onFormSubmit && onFormSubmit()}
                         >
                             <Button type="button" variant="outline" size="icon" className="shrink-0" disabled={isStockAdditionMode}>
                                 <Cog className="h-4 w-4"/>
@@ -854,6 +853,9 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
           </div>
         </ScrollArea>
         <DialogFooter className="p-4 border-t">
+            <DialogClose asChild>
+              <Button type="button" variant="ghost">{t('warehouse.cancel')}</Button>
+            </DialogClose>
             <Button type="submit" disabled={form.formState.isSubmitting}>
               {isStockAdditionMode ? t('itemForm.saveChanges') : t('itemForm.addItem')}
             </Button>
@@ -879,10 +881,10 @@ export function ItemFormDialog({ children, item, warehouseName, warehouseId, use
     const { t } = useLanguage();
     
     const handleFormSubmit = () => {
-        setOpen(false);
         if (onFormSubmitProp) {
             onFormSubmitProp();
         }
+        setOpen(false);
     };
 
     const handleOpenChange = (isOpen: boolean) => {
@@ -894,6 +896,9 @@ export function ItemFormDialog({ children, item, warehouseName, warehouseId, use
             <DialogTrigger asChild>{children}</DialogTrigger>
             <DialogContent 
                 className="sm:max-w-[625px] p-0"
+                onInteractOutside={(e) => {
+                    e.preventDefault();
+                }}
             >
                 <DialogHeader className="p-6 pb-0">
                     <DialogTitle>{item?.id ? t('itemForm.editTitle') : t('itemForm.addTitle')}</DialogTitle>
@@ -917,3 +922,4 @@ export function ItemFormDialog({ children, item, warehouseName, warehouseId, use
     
 
     
+

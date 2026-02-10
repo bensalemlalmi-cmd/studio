@@ -31,6 +31,17 @@ interface InventoryListProps {
 export function InventoryList({ items, warehouseName, warehouseId, userRole, units, allItems, selectedItems, onSelectItem, onSelectCategory }: InventoryListProps) {
   const { t } = useLanguage();
 
+  const groupedItems = items.reduce((acc, item) => {
+    const category = item.category || t('warehouse.uncategorized');
+    if (!acc[category]) {
+      acc[category] = [];
+    }
+    acc[category].push(item);
+    return acc;
+  }, {} as Record<string, InventoryItem[]>);
+
+  const categories = Object.keys(groupedItems).sort();
+  
   if (items.length === 0) {
     return (
       <div className="flex h-full items-center justify-center rounded-lg border border-dashed shadow-sm py-24">
@@ -44,34 +55,29 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
     );
   }
 
-  const groupedItems = items.reduce((acc, item) => {
-    const category = item.category || t('warehouse.uncategorized');
-    if (!acc[category]) {
-      acc[category] = {};
-    }
-    const baseName = item.itemName;
-    if (!acc[category][baseName]) {
-      acc[category][baseName] = [];
-    }
-    acc[category][baseName].push(item);
-    return acc;
-  }, {} as Record<string, Record<string, InventoryItem[]>>);
-
-  const categories = Object.keys(groupedItems).sort();
-
   return (
     <ScrollArea className="h-full">
-      <Accordion type="multiple" className="w-full space-y-2 pr-4" defaultValue={categories}>
+      <Accordion type="multiple" className="w-full space-y-2 pr-4">
           {categories.map(category => {
-              const categoryItems = Object.values(groupedItems[category]).flat();
+              const categoryItems = groupedItems[category];
               const categoryItemIds = categoryItems.map(item => item.id);
               const categorySelectedCount = categoryItemIds.filter(id => selectedItems.includes(id)).length;
               const isAllSelected = categoryItems.length > 0 && categorySelectedCount === categoryItemIds.length;
               const isPartiallySelected = categorySelectedCount > 0 && categorySelectedCount < categoryItemIds.length;
+              
+              const aggregatedItems = categoryItems.reduce((acc, item) => {
+                  const baseName = item.itemName;
+                  if (!acc[baseName]) {
+                      acc[baseName] = [];
+                  }
+                  acc[baseName].push(item);
+                  return acc;
+              }, {} as Record<string, InventoryItem[]>);
+
 
               return (
                   <AccordionItem value={category} key={category} className="border rounded-lg overflow-hidden bg-card">
-                       <div className="flex items-center px-4 py-3">
+                       <div className="flex items-center px-4">
                             <Checkbox
                                 checked={isAllSelected || isPartiallySelected}
                                 onCheckedChange={() => onSelectCategory(categoryItems, !isAllSelected)}
@@ -79,23 +85,20 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
                                 aria-label={`Select all items in ${category}`}
                                 className="mr-3"
                             />
-                            <AccordionTrigger className="p-0 flex-1">
+                            <AccordionTrigger className="flex-1 w-full">
                                 <div className="flex items-center gap-3">
                                     <h4 className="text-base font-semibold">{category}</h4>
-                                    <Badge variant="secondary">{Object.keys(groupedItems[category]).length}</Badge>
+                                    <Badge variant="secondary">{Object.keys(aggregatedItems).length}</Badge>
                                 </div>
                             </AccordionTrigger>
                       </div>
                       <AccordionContent className="p-4 border-t space-y-4 bg-muted/20">
-                          {Object.keys(groupedItems[category]).sort().map(baseName => {
-                              const variants = groupedItems[category][baseName];
-                              const totalQuantity = variants.reduce((sum, v) => sum + v.qty, 0);
-                              const allUnitsSame = variants.every(v => v.unit === variants[0]?.unit);
-                              const displayUnit = allUnitsSame ? variants[0]?.unit : '';
-
-                              const totalValue = variants.reduce((sum, v) => sum + v.qty * v.pmp, 0);
-                              const aggregatedPMP = totalQuantity > 0 ? totalValue / totalQuantity : 0;
-
+                          {Object.keys(aggregatedItems).sort().map(baseName => {
+                              const variants = aggregatedItems[baseName];
+                              const groupTotalQuantity = variants.reduce((sum, v) => sum + v.qty, 0);
+                              const groupTotalValue = variants.reduce((sum, v) => sum + v.qty * v.pmp, 0);
+                              const groupAggregatedPMP = groupTotalQuantity > 0 ? groupTotalValue / groupTotalQuantity : 0;
+                              
                               return (
                                   <Card key={baseName} className="bg-card">
                                       <CardHeader className="p-4">
@@ -103,7 +106,7 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
                                               <div>
                                                   <CardTitle className="text-xl">{baseName}</CardTitle>
                                                   <CardDescription>
-                                                      Total en stock: {totalQuantity} {displayUnit} | PMP: {aggregatedPMP.toFixed(2)} DA
+                                                      Total en stock: {groupTotalQuantity} | PMP: {groupAggregatedPMP.toFixed(2)} DA
                                                   </CardDescription>
                                               </div>
                                           </div>

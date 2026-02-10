@@ -11,7 +11,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { UploadCloud, Loader2, CheckCircle, Info, Download } from 'lucide-react';
 import type { InventoryItem } from '@/lib/types';
-import { importItemsAction } from '@/app/actions';
+import { useFirestore } from '@/firebase';
+import { collection, doc, writeBatch } from 'firebase/firestore';
 import * as xlsx from 'xlsx';
 
 type ParsedItem = Omit<InventoryItem, 'id' | 'entryDate' | 'warehouse'>;
@@ -29,6 +30,7 @@ const normalize = (str: string): string => {
 export function ImportDialog({ warehouseName, onImportSuccess }: ImportDialogProps) {
     const { t } = useLanguage();
     const { toast } = useToast();
+    const firestore = useFirestore();
     const [open, setOpen] = useState(false);
     const [step, setStep] = useState(1);
     const [parsedData, setParsedData] = useState<ParsedItem[]>([]);
@@ -77,6 +79,7 @@ export function ImportDialog({ warehouseName, onImportSuccess }: ImportDialogPro
 
                 const mappedData: ParsedItem[] = json.map(row => ({
                     itemName: normalize(String(row.item_name || '')),
+                    brand: row.brand ? normalize(String(row.brand)) : '',
                     category: normalize(String(row.category || 'Non catégorisé')),
                     ref: String(row.ref || ''),
                     barcode: String(row.barcode || `BC${Date.now()}${Math.random()}`),
@@ -129,23 +132,47 @@ export function ImportDialog({ warehouseName, onImportSuccess }: ImportDialogPro
     };
 
     const handleConfirmImport = async () => {
+        if (!firestore) {
+             toast({
+                variant: 'destructive',
+                title: t('import.error_title'),
+                description: "Firestore is not available. Please try again.",
+            });
+            return;
+        }
         setIsImporting(true);
-        const result = await importItemsAction(parsedData, warehouseName);
-        setIsImporting(false);
+        
+        try {
+            const batch = writeBatch(firestore);
+            const inventoryCollection = collection(firestore, 'inventoryItems');
 
-        if (result.success) {
+            parsedData.forEach(item => {
+                const itemDocRef = doc(inventoryCollection);
+                const dataToSave = {
+                    ...item,
+                    warehouse: warehouseName,
+                    entryDate: new Date().toISOString(),
+                };
+                batch.set(itemDocRef, dataToSave);
+            });
+
+            await batch.commit();
+
             toast({
                 title: t('import.success_title'),
-                description: result.message,
+                description: `${parsedData.length} articles importés avec succès.`,
             });
             onImportSuccess();
             setOpen(false);
-        } else {
+        } catch (error: any) {
+            console.error("Import error:", error);
             toast({
                 variant: 'destructive',
                 title: t('import.error_title'),
-                description: result.message,
+                description: error.message || "Une erreur est survenue lors de l'importation.",
             });
+        } finally {
+            setIsImporting(false);
         }
     };
 
@@ -153,6 +180,7 @@ export function ImportDialog({ warehouseName, onImportSuccess }: ImportDialogPro
         const exampleData = [
             {
                 item_name: "Filtre à air",
+                brand: "Bosch",
                 category: "Filtres",
                 ref: "LAISSER VIDE (auto)",
                 barcode: "LAISSER VIDE (auto)",
@@ -166,7 +194,8 @@ export function ImportDialog({ warehouseName, onImportSuccess }: ImportDialogPro
                 image_hint: ""
             },
             {
-                item_name: "Huile Moteur 10W40",
+                item_name: "Huile Moteur",
+                brand: "10W40",
                 category: "Lubrifiants",
                 ref: "LAISSER VIDE (auto)",
                 barcode: "LAISSER VIDE (auto)",
@@ -187,9 +216,10 @@ export function ImportDialog({ warehouseName, onImportSuccess }: ImportDialogPro
         xlsx.writeFile(wb, "template_import_articles.xlsx");
     };
 
-    const headers: (keyof ParsedItem)[] = ['itemName', 'category', 'qty', 'pmp', 'unit', 'minStock', 'supplier', 'barcode'];
+    const headers: (keyof ParsedItem | 'brand')[] = ['itemName', 'brand', 'category', 'qty', 'pmp', 'unit', 'minStock', 'supplier', 'barcode'];
     const headerDisplay: Record<string, string> = {
       itemName: 'item_name',
+      brand: 'brand',
       category: 'category',
       qty: 'qty',
       pmp: 'pmp',

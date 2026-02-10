@@ -7,8 +7,9 @@ import {
   Accordion,
   AccordionContent,
   AccordionItem,
-  AccordionTrigger,
 } from "@/components/ui/accordion";
+import * as AccordionPrimitive from "@radix-ui/react-accordion";
+import { ChevronDown } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import React from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -73,20 +74,24 @@ export function InventoryList({ items, warehouseName, warehouseId, userRole, uni
 
               return (
                   <AccordionItem value={category} key={category} className="border rounded-lg overflow-hidden bg-card">
-                      <AccordionTrigger className="hover:no-underline px-4 py-3">
-                          <div className="flex items-center gap-3">
-                              <Checkbox
-                                  checked={isAllSelected || isPartiallySelected}
-                                  data-state={isPartiallySelected ? 'indeterminate' : (isAllSelected ? 'checked' : 'unchecked')}
-                                  onClick={(e) => e.stopPropagation()} // Prevent accordion from toggling
-                                  onCheckedChange={() => {
-                                      onSelectCategory(categoryItems, !isAllSelected);
-                                  }}
-                              />
-                              <h4 className="text-base font-semibold">{category}</h4>
-                              <Badge variant="secondary">{Object.keys(groupedItems[category]).length}</Badge>
-                          </div>
-                      </AccordionTrigger>
+                       <AccordionPrimitive.Header className="flex items-center px-4 py-3">
+                            <Checkbox
+                                checked={isAllSelected || isPartiallySelected}
+                                data-state={isPartiallySelected ? 'indeterminate' : (isAllSelected ? 'checked' : 'unchecked')}
+                                onClick={(e) => e.stopPropagation()}
+                                onCheckedChange={() => {
+                                    onSelectCategory(categoryItems, !isAllSelected);
+                                }}
+                                className="mr-3"
+                            />
+                            <AccordionPrimitive.Trigger className="flex flex-1 items-center justify-between font-medium transition-all hover:no-underline [&[data-state=open]>svg]:rotate-180">
+                                <div className="flex items-center gap-3">
+                                    <h4 className="text-base font-semibold">{category}</h4>
+                                    <Badge variant="secondary">{Object.keys(groupedItems[category]).length}</Badge>
+                                </div>
+                                <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200" />
+                            </AccordionPrimitive.Trigger>
+                      </AccordionPrimitive.Header>
                       <AccordionContent className="p-4 border-t space-y-4 bg-muted/20">
                           {Object.keys(groupedItems[category]).sort().map(baseName => {
                               const variants = groupedItems[category][baseName];

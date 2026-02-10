@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { PackageCheck, PlusCircle, Trash2 } from 'lucide-react';
+import { PackageCheck, PlusCircle, Trash2, MoreHorizontal } from 'lucide-react';
 import type { SupplierInvoice } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { format } from 'date-fns';
@@ -18,6 +18,12 @@ import { Skeleton } from '../ui/skeleton';
 import { useRouter } from 'next/navigation';
 import { InvoiceImportDialog } from './invoice-import-dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 function ReceptionListSkeleton() {
     return (
@@ -137,36 +143,45 @@ export function ReceptionListClient({ warehouseId }: ReceptionListClientProps) {
                                 </Badge>
                                 </TableCell>
                                 <TableCell className="text-right">
-                                    <div className="flex gap-2 justify-end">
-                                        <Link href={`/warehouse/${warehouseId}/purchase-reception/${invoice.id}`} passHref>
-                                            <Button size="sm" disabled={invoice.status === 'completed'}>
-                                                <PackageCheck className="mr-2 h-4 w-4" />
-                                                {t('reception.receiveButton')}
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button variant="ghost" className="h-8 w-8 p-0">
+                                                <span className="sr-only">Open menu</span>
+                                                <MoreHorizontal className="h-4 w-4" />
                                             </Button>
-                                        </Link>
-                                        {invoice.status === 'pending-reception' && (
-                                            <AlertDialog>
-                                                <AlertDialogTrigger asChild>
-                                                    <Button variant="destructive" size="sm">
-                                                        <Trash2 className="mr-2 h-4 w-4" />
-                                                        {t('warehouse.delete')}
-                                                    </Button>
-                                                </AlertDialogTrigger>
-                                                <AlertDialogContent>
-                                                    <AlertDialogHeader>
-                                                        <AlertDialogTitle>{t('reception.deleteInvoiceTitle')}</AlertDialogTitle>
-                                                        <AlertDialogDescription>
-                                                            {t('reception.deleteInvoiceDesc', { invoiceNumber: invoice.invoiceNumber })}
-                                                        </AlertDialogDescription>
-                                                    </AlertDialogHeader>
-                                                    <AlertDialogFooter>
-                                                        <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
-                                                        <AlertDialogAction onClick={() => handleDeleteInvoice(invoice.id)} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
-                                                    </AlertDialogFooter>
-                                                </AlertDialogContent>
-                                            </AlertDialog>
-                                        )}
-                                    </div>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end">
+                                            <DropdownMenuItem
+                                                onClick={() => router.push(`/warehouse/${warehouseId}/purchase-reception/${invoice.id}`)}
+                                                disabled={invoice.status === 'completed'}
+                                            >
+                                                <PackageCheck className="mr-2 h-4 w-4" />
+                                                <span>{t('reception.receiveButton')}</span>
+                                            </DropdownMenuItem>
+                                            {invoice.status === 'pending-reception' && (
+                                                <AlertDialog>
+                                                    <AlertDialogTrigger asChild>
+                                                        <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive focus:bg-destructive focus:text-destructive-foreground">
+                                                            <Trash2 className="mr-2 h-4 w-4" />
+                                                            <span>{t('warehouse.delete')}</span>
+                                                        </DropdownMenuItem>
+                                                    </AlertDialogTrigger>
+                                                    <AlertDialogContent>
+                                                        <AlertDialogHeader>
+                                                            <AlertDialogTitle>{t('reception.deleteInvoiceTitle')}</AlertDialogTitle>
+                                                            <AlertDialogDescription>
+                                                                {t('reception.deleteInvoiceDesc', { invoiceNumber: invoice.invoiceNumber })}
+                                                            </AlertDialogDescription>
+                                                        </AlertDialogHeader>
+                                                        <AlertDialogFooter>
+                                                            <AlertDialogCancel>{t('warehouse.cancel')}</AlertDialogCancel>
+                                                            <AlertDialogAction onClick={() => handleDeleteInvoice(invoice.id)} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
+                                                        </AlertDialogFooter>
+                                                    </AlertDialogContent>
+                                                </AlertDialog>
+                                            )}
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
                                 </TableCell>
                             </TableRow>
                         )

@@ -175,7 +175,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
   const [captureSessionId, setCaptureSessionId] = useState<string | null>(null);
   const router = useRouter();
 
-  const existingCategories = useMemo(() => Array.from(new Set(allItems.map(i => normalize(i.category)))).sort(), [allItems]);
+  const existingCategories = useMemo(() => Array.from(new Set(allItems.map(i => i.category))).sort(), [allItems]);
   const [localCategories, setLocalCategories] = useState<string[]>(existingCategories);
 
    useEffect(() => {
@@ -377,7 +377,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
         ...values,
         itemName: normalize(values.itemName),
         brand: values.brand ? normalize(values.brand) : '',
-        category: normalize(values.category),
+        category: values.category.trim(),
         warehouse: warehouseName
     };
 
@@ -631,11 +631,11 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                         <AddCategoryDialog
                             disabled={isStockAdditionMode}
                             onCategoryAdded={(newCategory) => {
-                                const normalized = normalize(newCategory);
-                                if (!localCategories.some(c => c.toLowerCase() === normalized.toLowerCase())) {
-                                    setLocalCategories(prev => [...prev, normalized].sort());
+                                const trimmedCategory = newCategory.trim();
+                                if (!localCategories.some(c => c.toLowerCase() === trimmedCategory.toLowerCase())) {
+                                    setLocalCategories(prev => [...prev, trimmedCategory].sort());
                                 }
-                                form.setValue('category', normalized, { shouldValidate: true });
+                                form.setValue('category', trimmedCategory, { shouldValidate: true });
                             }}
                         />
                         <CategoryManagementDialog
@@ -871,15 +871,18 @@ interface ItemFormDialogProps {
     userRole: 'Admin' | 'Employé';
     units: Unit[];
     allItems: InventoryItem[];
+    onFormSubmit?: () => void;
 }
 
-export function ItemFormDialog({ children, item, warehouseName, warehouseId, userRole, units, allItems }: ItemFormDialogProps) {
+export function ItemFormDialog({ children, item, warehouseName, warehouseId, userRole, units, allItems, onFormSubmit: onFormSubmitProp }: ItemFormDialogProps) {
     const [open, setOpen] = useState(false);
     const { t } = useLanguage();
-    const router = useRouter();
-
+    
     const handleFormSubmit = () => {
         setOpen(false);
+        if (onFormSubmitProp) {
+            onFormSubmitProp();
+        }
     };
 
     const handleOpenChange = (isOpen: boolean) => {

@@ -81,7 +81,7 @@ export function ImportDialog({ warehouseName, onImportSuccess, units }: ImportDi
                 const mappedData: ParsedItem[] = json.map(row => ({
                     itemName: normalize(String(row.item_name || '')),
                     brand: row.brand ? normalize(String(row.brand)) : '',
-                    category: normalize(String(row.category || 'Non catégorisé')),
+                    category: String(row.category || 'Non catégorisé').trim(),
                     ref: String(row.ref || ''),
                     barcode: String(row.barcode || `BC${Date.now()}${Math.random()}`),
                     qty: Number(row.qty || 0),

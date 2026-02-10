@@ -14,11 +14,6 @@ import { useFirestore } from '@/firebase';
 import { doc, writeBatch } from 'firebase/firestore';
 
 
-const normalize = (str: string): string => {
-  if (!str) return '';
-  return str.trim().charAt(0).toUpperCase() + str.trim().slice(1).toLowerCase();
-};
-
 interface EditCategorySubDialogProps {
     categoryName: string;
     warehouseName: string;
@@ -35,7 +30,8 @@ function EditCategorySubDialog({ categoryName, warehouseName, onFinished, allIte
 
     const handleSave = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!firestore || !newName || newName === categoryName) {
+        const trimmedNewName = newName.trim();
+        if (!firestore || !trimmedNewName || trimmedNewName === categoryName) {
             onFinished();
             return;
         }
@@ -48,10 +44,9 @@ function EditCategorySubDialog({ categoryName, warehouseName, onFinished, allIte
 
             if (itemsToUpdate.length > 0) {
                 const batch = writeBatch(firestore);
-                const normalizedNewName = normalize(newName);
                 itemsToUpdate.forEach(item => {
                     const docRef = doc(firestore, 'inventoryItems', item.id);
-                    batch.update(docRef, { category: normalizedNewName });
+                    batch.update(docRef, { category: trimmedNewName });
                 });
                 await batch.commit();
                 toast({ title: t('adminDashboard.success'), description: "La catégorie a été mise à jour avec succès." });

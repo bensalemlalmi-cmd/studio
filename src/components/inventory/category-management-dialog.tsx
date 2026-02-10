@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import type { InventoryItem } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
@@ -10,16 +11,22 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Edit, Search, Loader2 } from 'lucide-react';
 import { Label } from '../ui/label';
 import { useFirestore } from '@/firebase';
-import { collection, query, where, getDocs, writeBatch } from 'firebase/firestore';
+import { doc, writeBatch } from 'firebase/firestore';
 
+
+const normalize = (str: string): string => {
+  if (!str) return '';
+  return str.trim().charAt(0).toUpperCase() + str.trim().slice(1).toLowerCase();
+};
 
 interface EditCategorySubDialogProps {
     categoryName: string;
     warehouseName: string;
     onFinished: () => void;
+    allItems: InventoryItem[];
 }
 
-function EditCategorySubDialog({ categoryName, warehouseName, onFinished }: EditCategorySubDialogProps) {
+function EditCategorySubDialog({ categoryName, warehouseName, onFinished, allItems }: EditCategorySubDialogProps) {
     const { t } = useLanguage();
     const { toast } = useToast();
     const firestore = useFirestore();
@@ -34,20 +41,24 @@ function EditCategorySubDialog({ categoryName, warehouseName, onFinished }: Edit
         }
         setIsSubmitting(true);
         try {
-            const itemsQuery = query(
-                collection(firestore, 'inventoryItems'),
-                where('warehouse', '==', warehouseName),
-                where('category', '==', categoryName)
+            // Client-side filtering to handle potential case-mismatches in DB
+            const itemsToUpdate = allItems.filter(item => 
+                item.warehouse === warehouseName && 
+                normalize(item.category) === categoryName
             );
-            const querySnapshot = await getDocs(itemsQuery);
-            if (!querySnapshot.empty) {
+
+            if (itemsToUpdate.length > 0) {
                 const batch = writeBatch(firestore);
-                querySnapshot.forEach(docSnap => {
-                    batch.update(docSnap.ref, { category: newName });
+                const normalizedNewName = normalize(newName);
+                itemsToUpdate.forEach(item => {
+                    const docRef = doc(firestore, 'inventoryItems', item.id);
+                    batch.update(docRef, { category: normalizedNewName });
                 });
                 await batch.commit();
+                toast({ title: t('adminDashboard.success'), description: "La catégorie a été mise à jour avec succès." });
+            } else {
+                 toast({ title: "Information", description: "Aucun article trouvé pour cette catégorie. Aucune mise à jour n'a été effectuée." });
             }
-            toast({ title: t('adminDashboard.success'), description: "La catégorie a été mise à jour avec succès." });
             onFinished();
         } catch (error: any) {
             toast({ variant: 'destructive', title: t('adminDashboard.error'), description: error.message });
@@ -83,9 +94,10 @@ interface CategoryManagementDialogProps {
     categories: string[];
     warehouseName: string;
     children: React.ReactNode;
+    allItems: InventoryItem[];
 }
 
-export function CategoryManagementDialog({ categories, warehouseName, children }: CategoryManagementDialogProps) {
+export function CategoryManagementDialog({ categories, warehouseName, children, allItems }: CategoryManagementDialogProps) {
     const { t } = useLanguage();
     const [open, setOpen] = useState(false);
     const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -148,6 +160,7 @@ export function CategoryManagementDialog({ categories, warehouseName, children }
                 <EditCategorySubDialog 
                     categoryName={selectedCategory} 
                     warehouseName={warehouseName} 
+                    allItems={allItems}
                     onFinished={() => {
                         setEditDialogOpen(false);
                         setOpen(false); // Close main dialog as well to force refresh

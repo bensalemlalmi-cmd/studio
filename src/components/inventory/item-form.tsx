@@ -637,7 +637,7 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
                                 form.setValue('category', normalized, { shouldValidate: true });
                             }}
                         />
-                        <CategoryManagementDialog categories={localCategories} warehouseName={warehouseName}>
+                        <CategoryManagementDialog categories={localCategories} warehouseName={warehouseName} allItems={allItems}>
                             <Button type="button" variant="outline" size="icon" className="shrink-0" disabled={isStockAdditionMode}>
                                 <Cog className="h-4 w-4"/>
                             </Button>

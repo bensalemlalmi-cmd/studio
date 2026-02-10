@@ -9,14 +9,13 @@ import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { saveInventoryCountAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { InventoryCountPreview } from './inventory-count-preview';
 import { InventoryWorksheetPrint } from './inventory-worksheet-print';
 import { Check, Search } from 'lucide-react';
 import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, doc, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
 
 function InventoryCountSkeleton() {
@@ -118,45 +117,103 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
     };
 
     const handleSaveCount = async () => {
-        const itemsToUpdate: CountedItemForReport[] = [];
+        if (!firestore || !user) {
+            toast({ variant: 'destructive', title: t('error'), description: 'User or database not available.' });
+            return;
+        }
         
-        Object.entries(countedItems).forEach(([itemName, countedQty]) => {
-            if (countedQty === null || countedQty === undefined) return;
-    
+        const itemsWithDifference = Object.entries(countedItems)
+          .map(([itemName, countedQty]) => {
+            if (countedQty === null || countedQty === undefined) return null;
             const group = groupedForCount.find(g => g.name === itemName);
-            if (!group) return;
-    
-            // For now, we'll create a single representative item for the report.
-            // A more advanced implementation would distribute the difference.
+            if (!group) return null;
             const systemQty = group.systemQty;
             const difference = countedQty - systemQty;
-    
-            itemsToUpdate.push({
-                id: group.variants[0].id, // Use first variant's ID as representative
-                name: group.name,
-                category: group.category,
-                unit: group.unit,
-                pmp: group.pmp, // Use weighted average PMP
-                systemQty: systemQty,
-                countedQty: countedQty,
-                difference: difference,
-            });
-        });
+            if (difference === 0) return null;
+            
+            return {
+              ...group,
+              countedQty,
+              difference,
+            };
+          })
+          .filter((item): item is NonNullable<typeof item> => item !== null);
 
-        if (itemsToUpdate.length === 0) {
+        if (itemsWithDifference.length === 0) {
             toast({ variant: 'destructive', title: t('error'), description: t('inventoryCount.noItemsError') });
             return;
         }
 
-        const result = await saveInventoryCountAction(itemsToUpdate, warehouseName);
+        try {
+            const batch = writeBatch(firestore);
+            const reportItems: CountedItemForReport[] = [];
+            let totalDifferenceValue = 0;
 
-        if (result.success && result.report) {
-            toast({ title: t('adminDashboard.success'), description: result.message });
-            setReportData(result.report);
+            for (const group of itemsWithDifference) {
+                let diffToApply = group.difference;
+                
+                if (diffToApply > 0) {
+                     const firstVariant = group.variants[0];
+                     const variantRef = doc(firestore, 'inventoryItems', firstVariant.id);
+                     batch.update(variantRef, { qty: firstVariant.qty + diffToApply });
+                } else {
+                     const variantsSorted = [...group.variants].sort((a,b) => b.qty - a.qty);
+                     for (const variant of variantsSorted) {
+                         if (diffToApply === 0) break;
+                         const variantRef = doc(firestore, 'inventoryItems', variant.id);
+                         const removalAmount = Math.min(variant.qty, Math.abs(diffToApply));
+                         batch.update(variantRef, { qty: variant.qty - removalAmount });
+                         diffToApply += removalAmount;
+                     }
+                }
+
+                const reportItem: CountedItemForReport = {
+                    id: group.variants[0].id,
+                    name: group.name,
+                    category: group.category,
+                    unit: group.unit,
+                    pmp: group.pmp,
+                    systemQty: group.systemQty,
+                    countedQty: group.countedQty,
+                    difference: group.difference,
+                };
+                reportItems.push(reportItem);
+                totalDifferenceValue += group.difference * group.pmp;
+                
+                const transactionRef = doc(collection(firestore, 'transactions'));
+                batch.set(transactionRef, {
+                    itemId: group.variants[0].id,
+                    transactionType: 'Ajustement',
+                    quantity: group.difference,
+                    unitPrice: group.pmp,
+                    totalPrice: group.difference * group.pmp,
+                    warehouse: warehouseName,
+                    user: user.uid,
+                    date: serverTimestamp(),
+                    details: `Ajustement d'inventaire`
+                });
+            }
+            
+            const reportDate = new Date();
+            const reportDoc: InventoryCountReport = {
+                date: reportDate,
+                warehouseName: warehouseName,
+                items: reportItems,
+                totalDifferenceValue: totalDifferenceValue,
+            };
+            const reportRef = doc(collection(firestore, 'inventoryCounts'));
+            batch.set(reportRef, reportDoc);
+
+            await batch.commit();
+            
+            toast({ title: t('adminDashboard.success'), description: "L'inventaire a été enregistré et le stock mis à jour." });
+            setReportData({ ...reportDoc, id: reportRef.id });
             setIsPreviewOpen(true);
             setCountedItems({});
-        } else {
-            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message });
+
+        } catch (e: any) {
+            console.error("Inventory count save error:", e);
+            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: e.message || "Une erreur est survenue lors de l'enregistrement de l'inventaire." });
         }
     };
     

@@ -18,8 +18,6 @@ export function ReportPreview({ report }: ReportPreviewProps) {
   const { t } = useLanguage();
   const [showPrices, setShowPrices] = useState(true);
 
-  const getGenericItemName = (name: string) => name.split(' - ')[0];
-
   const handlePrint = () => {
     const printContentEl = document.getElementById('print-area-report');
     if (!printContentEl) return;
@@ -82,7 +80,7 @@ export function ReportPreview({ report }: ReportPreviewProps) {
 
     const data = report.items.map(item => {
       const row: any = {};
-      row[t('deliveryNote.designation')] = getGenericItemName(item.itemName);
+      row[t('deliveryNote.designation')] = item.itemName;
       row[t('warehouse.quantity')] = `${item.quantity} ${item.unit}`;
       if (showPrices) {
         row["Prix U. (DA)"] = item.price.toFixed(2);
@@ -154,7 +152,7 @@ export function ReportPreview({ report }: ReportPreviewProps) {
                 <tbody>
                 {report.items.map((item, index) => (
                     <tr key={index}>
-                        <td>{getGenericItemName(item.itemName)}</td>
+                        <td>{item.itemName}</td>
                         <td style={{textAlign: 'center'}}>{item.quantity} {item.unit}</td>
                         <td style={{textAlign: 'right'}}>{item.price.toFixed(2)}</td>
                         <td style={{textAlign: 'right'}}>{item.totalPrice.toFixed(2)}</td>

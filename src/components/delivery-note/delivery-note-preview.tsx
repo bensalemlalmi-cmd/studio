@@ -15,11 +15,9 @@ interface DeliveryNotePreviewProps {
 export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
   const { t } = useLanguage();
   const items = note.items || [];
-  const totalRows = 12; // Define a total number of rows for the table
+  const totalRows = 12;
   const emptyRowsCount = Math.max(0, totalRows - items.length);
-  const rowHeight = 38; // Corresponds to the `height: 38px` in CSS
-
-  const getGenericItemName = (name: string) => name.split(' - ')[0];
+  const rowHeight = 38;
 
   const handlePrint = () => {
     const printContent = document.getElementById('print-area');
@@ -55,14 +53,13 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
     printWindow.document.write('</body></html>');
     printWindow.document.close();
     
-    // Create a new print task for the second copy
     const printWindow2 = window.open('', '', 'height=800,width=800');
     if (!printWindow2) {
       printWindow.focus();
       setTimeout(() => {
           printWindow.print();
           printWindow.close();
-      }, 500); // Increased timeout
+      }, 500);
       return;
     }
     
@@ -73,7 +70,6 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
     printWindow2.document.write('</body></html>');
     printWindow2.document.close();
 
-    // Print both windows
     setTimeout(() => {
         printWindow.focus();
         printWindow.print();
@@ -83,14 +79,14 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
             printWindow2.focus();
             printWindow2.print();
             printWindow2.close();
-        }, 500); // Delay to allow the first print dialog to open
+        }, 500);
 
-    }, 500); // Increased timeout
+    }, 500);
   };
 
   const handleExportToExcel = () => {
     const data = items.map(item => ({
-      "Désignation des Articles": `${getGenericItemName(item.inventoryItem.itemName)} - ${item.inventoryItem.category}`,
+      "Désignation des Articles": item.inventoryItem.itemName,
       "Quantité": `${item.quantity} ${item.inventoryItem.unit}`,
       "Immatriculation du véhicule": item.vehicleRegistration,
     }));
@@ -146,7 +142,7 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
                 <tbody>
                 {items.map((item, index) => (
                     <tr key={index}>
-                    <td className="border border-gray-300 p-2">{getGenericItemName(item.inventoryItem.itemName)} - {item.inventoryItem.category}</td>
+                    <td className="border border-gray-300 p-2">{item.inventoryItem.itemName}</td>
                     <td className="border border-gray-300 p-2 text-center">{item.quantity} {item.inventoryItem.unit}</td>
                     <td className="border border-gray-300 p-2">{item.vehicleRegistration}</td>
                     </tr>
@@ -155,7 +151,6 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
                     <tr>
                          <td colSpan={3} className="p-0 border-gray-300" style={{ borderTopWidth: items.length > 0 ? '1px' : '0', borderBottomWidth: '1px', borderLeftWidth: '1px', borderRightWidth: '1px' }}>
                             <div className="relative" style={{ height: `${emptyRowsCount * rowHeight}px` }}>
-                                 {/* This div is for the Z line */}
                                 <div 
                                     className="absolute top-0 left-0 w-full h-full"
                                     style={{
@@ -163,7 +158,6 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
                                         backgroundRepeat: 'no-repeat',
                                     }}
                                 />
-                                {/* These divs are to simulate the row lines */}
                                 {Array.from({ length: emptyRowsCount - 1 }).map((_, index) => (
                                     <div key={index} className="h-[38px] border-b border-gray-300"></div>
                                 ))}

@@ -210,11 +210,12 @@ export function ItemForm({ item, warehouseName, warehouseId, onFormSubmit, userR
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
 
   useEffect(() => {
-    if (!isStockAdditionMode && categoryValue) {
+    const isAddingVariant = !!item && !item.id;
+    if (!isStockAdditionMode && !isAddingVariant && categoryValue) {
       const newRef = generateNextRef(categoryValue, allItems);
       form.setValue('ref', newRef);
     }
-  }, [categoryValue, isStockAdditionMode, allItems, form]);
+  }, [categoryValue, isStockAdditionMode, item, allItems, form]);
 
   useEffect(() => {
     // This condition handles both new items and new variants.
@@ -922,4 +923,3 @@ export function ItemFormDialog({ children, item, warehouseName, warehouseId, use
     
 
     
-

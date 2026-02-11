@@ -16,7 +16,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import {
     Dialog,
@@ -29,7 +28,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useLanguage } from '@/context/language-provider';
 import { ItemDetails } from './item-details';
 import { cn } from '@/lib/utils';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { PrintableBarcodeDialog } from './printable-barcode';
 import { useFirestore, deleteDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
@@ -56,6 +55,15 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
   const [detailsOpen, setDetailsOpen] = useState(false);
   const firestore = useFirestore();
 
+  // State for image zoom/pan
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [isImageZoomed, setIsImageZoomed] = useState(false);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState(false);
+  const [panStart, setPanStart] = useState({ x: 0, y: 0 });
+  const imageContainerRef = useRef<HTMLDivElement>(null);
+
+
   useEffect(() => {
     setIsClient(true);
   }, []);
@@ -70,6 +78,44 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
     });
   };
 
+  const handleOpenChange = (open: boolean) => {
+    if (!open) {
+        setIsImageZoomed(false);
+        setPan({ x: 0, y: 0 });
+    }
+    setDialogOpen(open);
+  };
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (isImageZoomed) {
+      e.preventDefault();
+      setIsPanning(true);
+      setPanStart({ x: e.clientX - pan.x, y: e.clientY - pan.y });
+    }
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (isPanning) {
+      const newX = e.clientX - panStart.x;
+      const newY = e.clientY - panStart.y;
+      setPan({ x: newX, y: newY });
+    }
+  };
+
+  const handleMouseUp = () => {
+    setIsPanning(false);
+  };
+
+  const toggleZoom = () => {
+      setIsImageZoomed(prev => {
+          if (prev) { // if zooming out, reset pan
+              setPan({x: 0, y: 0});
+          }
+          return !prev;
+      });
+  };
+
+
   return (
     <Card className={cn(
       "overflow-hidden transition-all hover:shadow-md",
@@ -79,9 +125,9 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
       <CardContent className="flex items-start gap-4 p-4">
         <div className="flex flex-grow flex-col sm:flex-row gap-4">
           
-          <Dialog>
+          <Dialog open={dialogOpen} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>
-                <div className="relative h-28 w-full sm:w-28 flex-shrink-0 cursor-pointer" onClick={(e) => e.stopPropagation()}>
+                <div className="relative h-28 w-full sm:w-28 flex-shrink-0 cursor-pointer" onClick={(e) => { e.stopPropagation(); setDialogOpen(true); }}>
                   <Image
                     src={item.imagePath || 'https://placehold.co/200x200/e2e8f0/64748b'}
                     alt={item.itemName || 'Item image'}
@@ -92,18 +138,41 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
                   />
                 </div>
             </DialogTrigger>
-            <DialogContent className="p-0 border-0 max-w-4xl bg-transparent shadow-none">
-                 <DialogHeader className="sr-only">
-                    <DialogTitle>{`Image of ${item.itemName}`}</DialogTitle>
-                </DialogHeader>
-                <div className="relative aspect-video w-full">
-                    <Image
-                        src={item.imagePath || 'https://placehold.co/800x600/e2e8f0/64748b'}
-                        alt={item.itemName || 'Item image'}
-                        fill
-                        className="object-contain"
-                        data-ai-hint={item.imageHint || "product image"}
-                    />
+            <DialogContent 
+                className="p-0 border-0 max-w-[90vw] w-auto h-[90vh] bg-transparent shadow-none flex items-center justify-center"
+                onInteractOutside={(e) => {
+                    // Prevent closing on panning outside
+                    if (isPanning) {
+                        e.preventDefault();
+                    }
+                }}
+            >
+                <div 
+                    ref={imageContainerRef}
+                    className="relative w-full h-full overflow-hidden"
+                    onMouseDown={handleMouseDown}
+                    onMouseMove={handleMouseMove}
+                    onMouseUp={handleMouseUp}
+                    onMouseLeave={handleMouseUp}
+                    onDoubleClick={toggleZoom}
+                >
+                    <div
+                        style={{
+                            transform: `translate(${pan.x}px, ${pan.y}px) scale(${isImageZoomed ? 2 : 1})`,
+                            cursor: isImageZoomed ? (isPanning ? 'grabbing' : 'grab') : 'zoom-in',
+                        }}
+                        className="w-full h-full transition-transform duration-200"
+                    >
+                        <Image
+                            src={item.imagePath || 'https://placehold.co/800x600/e2e8f0/64748b'}
+                            alt={item.itemName || 'Item image'}
+                            fill
+                            className="object-contain"
+                            data-ai-hint={item.imageHint || "product image"}
+                            onClick={!isImageZoomed ? toggleZoom : undefined}
+                            draggable={false}
+                        />
+                    </div>
                 </div>
             </DialogContent>
           </Dialog>

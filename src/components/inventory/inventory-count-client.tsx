@@ -58,7 +58,7 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
     const { data: initialItems, isLoading: itemsLoading, error: itemsError } = useCollection<InventoryItem>(inventoryItemsQuery);
 
     const isLoading = isUserLoading || itemsLoading;
-    const safeInitialItems = useMemo(() => (initialItems || []).sort((a,b) => a.itemName.localeCompare(b.itemName)), [initialItems]);
+    const safeInitialItems = useMemo(() => initialItems || [], [initialItems]);
 
     useEffect(() => {
         if (itemsError) {
@@ -101,7 +101,7 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
             group.pmp = group.systemQty > 0 ? totalValue / group.systemQty : 0;
         });
 
-        return Object.values(groups);
+        return Object.values(groups).sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
     }, [safeInitialItems]);
 
     const itemsForWorksheet: CountedItemForReport[] = useMemo(() => {

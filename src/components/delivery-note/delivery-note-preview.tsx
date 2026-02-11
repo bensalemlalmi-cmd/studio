@@ -26,65 +26,61 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
     const printContent = document.getElementById('print-area');
     if (!printContent) return;
 
-    const printWindow = window.open('', '', 'height=800,width=800');
-    if (!printWindow) return;
+    // Get the entire HTML of the head section from the current document.
+    // This includes all <link> and <style> tags.
+    const headHTML = document.head.innerHTML;
 
-    printWindow.document.write('<html><head><title>Bon de Sortie</title>');
-    printWindow.document.write(`
-      <style>
-        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
-        body { font-family: 'Roboto', sans-serif; margin: 20px; font-size: 12px; }
-        .header { text-align: center; margin-bottom: 20px; }
-        .header h1 { margin: 0; font-size: 24px; font-weight: bold; }
-        .header p { margin: 0; font-size: 12px; }
-        .info { display: flex; justify-content: space-between; margin-bottom: 20px; }
-        .info-left, .info-right { width: 48%; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { border: 1px solid black; padding: 8px; text-align: left; height: ${rowHeight}px; }
-        th { background-color: #f2f2f2; }
-        .footer { margin-top: 50px; display: flex; justify-content: space-between; }
-        .signature { text-align: center; width: 45%; }
-        .signature p { margin-top: 40px; border-top: 1px dotted black; padding-top: 5px; }
-        @media print {
-            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-            #print-button { display: none; }
-        }
-      </style>
-    `);
-    printWindow.document.write('</head><body>');
-    printWindow.document.write(printContent.innerHTML);
-    printWindow.document.write('</body></html>');
-    printWindow.document.close();
-    
-    const printWindow2 = window.open('', '', 'height=800,width=800');
-    if (!printWindow2) {
-      printWindow.focus();
+    // The printable content's HTML. Using outerHTML to preserve the container and its classes.
+    const contentHTML = printContent.outerHTML;
+
+    // A function to open a window, write content, and trigger print.
+    const printWindow = (title: string) => {
+      const newWindow = window.open('', '', 'height=800,width=800');
+      if (!newWindow) {
+        alert("Veuillez autoriser les fenêtres pop-up pour l'impression.");
+        return;
+      }
+      
+      newWindow.document.write(`
+        <html>
+          <head>
+            <title>${title}</title>
+            ${headHTML}
+            <style>
+              /* Add print-specific overrides here */
+              @media print {
+                body {
+                  -webkit-print-color-adjust: exact !important;
+                  print-color-adjust: exact !important;
+                  padding: 20px !important; /* Add padding for margins */
+                  margin: 0 !important;
+                }
+                #print-area {
+                  box-shadow: none !important;
+                  border-radius: 0 !important;
+                  max-height: none !important;
+                  overflow: visible !important;
+                }
+              }
+            </style>
+          </head>
+          <body>
+            ${contentHTML}
+          </body>
+        </html>
+      `);
+
+      newWindow.document.close();
       setTimeout(() => {
-          printWindow.print();
-          printWindow.close();
-      }, 500);
-      return;
-    }
-    
-    printWindow2.document.write('<html><head><title>Bon de Sortie - Copie</title>');
-    printWindow2.document.write(printWindow.document.head.innerHTML);
-    printWindow2.document.write('</head><body>');
-    printWindow2.document.write(printContent.innerHTML);
-    printWindow2.document.write('</body></html>');
-    printWindow2.document.close();
+        newWindow.focus();
+        newWindow.print();
+        newWindow.close();
+      }, 500); // A delay is crucial for styles to apply before printing
+    };
 
-    setTimeout(() => {
-        printWindow.focus();
-        printWindow.print();
-        printWindow.close();
-
-        setTimeout(() => {
-            printWindow2.focus();
-            printWindow2.print();
-            printWindow2.close();
-        }, 500);
-
-    }, 500);
+    // Call the function to print the two copies
+    printWindow('Bon de Sortie');
+    setTimeout(() => printWindow('Bon de Sortie - Copie'), 1000); // Stagger the second print dialog
   };
 
   const handleExportToExcel = () => {

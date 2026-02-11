@@ -119,15 +119,17 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
 
   return (
     <>
-      <Card className={cn(
+      <Card 
+        onClick={() => onSelectItem(item.id)}
+        className={cn(
         "overflow-hidden transition-all hover:shadow-md cursor-pointer",
         isSelected && "ring-2 ring-primary border-primary",
         isLowStock && !isSelected ? "border-destructive/40 bg-destructive/5 hover:border-destructive/60" : "hover:border-primary/50"
       )}>
-        <CardContent className="flex items-start gap-4 p-4" onClick={() => onSelectItem(item.id)}>
+        <CardContent className="flex items-start gap-4 p-4">
           <div className="flex flex-grow flex-col sm:flex-row gap-4">
             
-            <div className="relative h-28 w-full sm:w-28 flex-shrink-0" onClick={(e) => { e.stopPropagation(); setDialogOpen(true); }}>
+            <div className="relative h-28 w-full sm:w-28 flex-shrink-0 cursor-pointer" onClick={(e) => { e.stopPropagation(); setDialogOpen(true); }}>
                 <Image
                   src={item.imagePath || 'https://placehold.co/200x200/e2e8f0/64748b'}
                   alt={item.itemName || 'Item image'}
@@ -260,7 +262,7 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
       </Card>
       <Dialog open={dialogOpen} onOpenChange={handleOpenChange}>
         <DialogContent 
-            className="p-0 border-0 max-w-[90vw] w-auto h-[90vh] bg-transparent shadow-none flex items-center justify-center"
+            className="p-0 border-0 bg-transparent shadow-none w-screen h-screen max-w-none rounded-none top-0 left-0 translate-x-0 translate-y-0 flex items-center justify-center"
             onInteractOutside={(e) => {
                 // Prevent closing on panning outside
                 if (isPanning) {

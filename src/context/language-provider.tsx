@@ -24,7 +24,7 @@ const getFontFamily = (lang: string) => {
 interface LanguageContextType {
   language: Language;
   setLanguage: (language: Language) => void;
-  t: (key: string) => string;
+  t: (key: string, variables?: Record<string, string | number>) => string;
   dir: 'ltr' | 'rtl';
 }
 
@@ -41,7 +41,7 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
     root.style.setProperty('--font-family', getFontFamily(language));
   }, [language]);
 
-  const t = (key: string): string => {
+  const t = (key: string, variables?: Record<string, string | number>): string => {
     const keys = key.split('.');
     let result = dictionaries[language];
     for (const k of keys) {
@@ -51,6 +51,13 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
         return key; // Return key if translation not found
       }
     }
+
+    if (typeof result === 'string' && variables) {
+      return Object.entries(variables).reduce((acc, [varKey, varValue]) => {
+        return acc.replace(`{${varKey}}`, String(varValue));
+      }, result);
+    }
+    
     return result;
   };
   

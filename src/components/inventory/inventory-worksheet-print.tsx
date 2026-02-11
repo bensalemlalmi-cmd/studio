@@ -8,26 +8,44 @@ import { FileDown, Printer } from 'lucide-react';
 import { format } from 'date-fns';
 import * as xlsx from 'xlsx';
 
-export function InventoryWorksheetPrint({ items, warehouseName }: { items: CountedItemForReport[], warehouseName: string }) {
+interface InventoryWorksheetPrintProps {
+  groupedItems: {
+    categoryName: string;
+    items: CountedItemForReport[];
+  }[];
+  warehouseName: string;
+}
+
+export function InventoryWorksheetPrint({ groupedItems, warehouseName }: InventoryWorksheetPrintProps) {
     const { t } = useLanguage();
 
     const handleExportToExcel = () => {
-        const worksheetData = items.map(item => ({
-            [t('inventoryCount.thDesignation')]: item.name,
-            [t('itemForm.categoryLabel')]: item.category,
-            [t('itemForm.unitLabel')]: item.unit,
-            [t('inventoryCount.thSystemQty')]: item.systemQty,
-            [t('inventoryCount.thCountedQty')]: '', // Empty for manual entry
-            [t('itemForm.notesLabel')]: '', // Empty for manual entry
-        }));
+        const flatItems = groupedItems.flatMap(group => 
+            group.items.map(item => ({ ...item, category: group.categoryName }))
+        );
+
+        let itemCounter = 0;
+        const worksheetData = flatItems.map(item => {
+            itemCounter++;
+            return {
+                'N°': itemCounter,
+                [t('itemForm.categoryLabel')]: item.category,
+                [t('inventoryCount.thDesignation')]: item.name,
+                [t('inventoryCount.thSystemQty')]: item.systemQty,
+                [t('itemForm.unitLabel')]: item.unit,
+                [t('inventoryCount.thCountedQty')]: '', // Empty for manual entry
+                [t('itemForm.notesLabel')]: '', // Empty for manual entry
+            }
+        });
 
         const ws = xlsx.utils.json_to_sheet(worksheetData);
         
         ws['!cols'] = [
+            { wch: 5 },  // N°
+            { wch: 25 }, // Category
             { wch: 40 }, // Designation
-            { wch: 20 }, // Category
-            { wch: 10 }, // Unit
             { wch: 15 }, // System Qty
+            { wch: 10 }, // Unit
             { wch: 15 }, // Counted Qty
             { wch: 30 }, // Notes
         ];
@@ -44,15 +62,27 @@ export function InventoryWorksheetPrint({ items, warehouseName }: { items: Count
         if (!printWindow) return;
 
         let tableContent = '';
-        items.forEach(item => {
+        let itemCounter = 0;
+
+        groupedItems.forEach(group => {
             tableContent += `
-                <tr>
-                    <td>${item.name} (${item.category})</td>
-                    <td class="center">${item.systemQty} ${item.unit}</td>
-                    <td style="height: 30px;"></td>
-                    <td></td>
+                <tr class="category-row">
+                    <td colspan="5">${group.categoryName}</td>
                 </tr>
             `;
+
+            group.items.forEach(item => {
+                itemCounter++;
+                tableContent += `
+                    <tr>
+                        <td class="center">${itemCounter}</td>
+                        <td>${item.name}</td>
+                        <td class="center">${item.systemQty} ${item.unit}</td>
+                        <td style="height: 30px;"></td>
+                        <td></td>
+                    </tr>
+                `;
+            });
         });
 
         printWindow.document.write(`
@@ -66,6 +96,11 @@ export function InventoryWorksheetPrint({ items, warehouseName }: { items: Count
                         th { background-color: #f2f2f2; text-align: center; }
                         h1, p { text-align: center; }
                         .center { text-align: center; }
+                        .category-row > td {
+                            background-color: #e0e0e0;
+                            font-weight: bold;
+                            padding: 6px 8px;
+                        }
                     </style>
                 </head>
                 <body>
@@ -75,10 +110,11 @@ export function InventoryWorksheetPrint({ items, warehouseName }: { items: Count
                     <table>
                         <thead>
                             <tr>
+                                <th style="width: 5%;">${'N°'}</th>
                                 <th style="width: 50%;">${t('inventoryCount.thDesignation')}</th>
-                                <th>${t('inventoryCount.thSystemQty')}</th>
-                                <th>${t('inventoryCount.thCountedQty')}</th>
-                                <th>${t('itemForm.notesLabel')}</th>
+                                <th style="width: 15%;">${t('inventoryCount.thSystemQty')}</th>
+                                <th style="width: 15%;">${t('inventoryCount.thCountedQty')}</th>
+                                <th style="width: 15%;">${t('itemForm.notesLabel')}</th>
                             </tr>
                         </thead>
                         <tbody>

@@ -100,7 +100,8 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
             const totalValue = group.variants.reduce((acc, v) => acc + (v.qty * v.pmp), 0);
             group.pmp = group.systemQty > 0 ? totalValue / group.systemQty : 0;
         });
-        const aggregatedItemsList = Object.values(aggregatedItemsByName);
+        
+        const aggregatedItemsList = Object.values(aggregatedItemsByName).sort((a,b) => a.name.localeCompare(b.name, 'fr', {sensitivity: 'base'}));
 
         const categoryGroups: Record<string, typeof aggregatedItemsList> = {};
         aggregatedItemsList.forEach(item => {
@@ -111,10 +112,6 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
             categoryGroups[category].push(item);
         });
 
-        for (const category in categoryGroups) {
-            categoryGroups[category].sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
-        }
-
         return Object.keys(categoryGroups)
             .sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }))
             .map(category => ({
@@ -123,18 +120,22 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
             }));
     }, [safeInitialItems, t]);
 
-    const itemsForWorksheet: CountedItemForReport[] = useMemo(() => {
-        return groupedByCategory.flatMap(group => group.items).map(item => ({
-            id: item.variants[0]?.id || '',
-            name: item.name,
-            category: item.category,
-            unit: item.unit,
-            pmp: item.pmp,
-            systemQty: item.systemQty,
-            countedQty: 0,
-            difference: 0,
+    const groupedForWorksheet = useMemo(() => {
+        return groupedByCategory.map(group => ({
+            categoryName: group.categoryName,
+            items: group.items.map(item => ({
+                id: item.variants[0]?.id || '',
+                name: item.name,
+                category: item.category,
+                unit: item.unit,
+                pmp: item.pmp,
+                systemQty: item.systemQty,
+                countedQty: 0,
+                difference: 0,
+            }))
         }));
     }, [groupedByCategory]);
+
 
     const filteredData = useMemo(() => {
         if (!searchTerm.trim()) {
@@ -301,7 +302,7 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
                             />
                         </div>
                          <div className="flex items-center gap-2">
-                            <InventoryWorksheetPrint items={itemsForWorksheet} warehouseName={warehouseName} />
+                            <InventoryWorksheetPrint groupedItems={groupedForWorksheet} warehouseName={warehouseName} />
                             <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                     <Button disabled={isSaveDisabled}>

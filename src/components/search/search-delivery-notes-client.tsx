@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Search, Eye, Edit, Ban } from 'lucide-react';
+import { Search, Eye, Edit, Ban, MoreHorizontal, Trash2 } from 'lucide-react';
 import type { DeliveryNote, Beneficiary, CancellationNote } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { format } from 'date-fns';
@@ -20,9 +20,15 @@ import { Badge } from '../ui/badge';
 import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
 import { CancellationNotePreview } from './cancellation-note-preview';
-import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { useFirestore, useUser, useCollection, useMemoFirebase, deleteDocumentNonBlocking } from '@/firebase';
+import { collection, query, where, doc } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 
 function SearchDNotesSkeleton() {
@@ -155,9 +161,10 @@ function CancellationDialog({ note, warehouseId, onOpenChange, onCancelSuccess }
 
 interface SearchDeliveryNotesClientProps {
   warehouseId: string;
+  userRole: 'Admin' | 'Employé';
 }
 
-export function SearchDeliveryNotesClient({ warehouseId }: SearchDeliveryNotesClientProps) {
+export function SearchDeliveryNotesClient({ warehouseId, userRole }: SearchDeliveryNotesClientProps) {
   const { t } = useLanguage();
   const router = useRouter();
   const { toast } = useToast();
@@ -168,6 +175,7 @@ export function SearchDeliveryNotesClient({ warehouseId }: SearchDeliveryNotesCl
   const [beneficiaryFilter, setBeneficiaryFilter] = useState('all');
   const [selectedNote, setSelectedNote] = useState<DeliveryNote | null>(null);
   const [noteToCancel, setNoteToCancel] = useState<DeliveryNote | null>(null);
+  const [noteToDelete, setNoteToDelete] = useState<DeliveryNote | null>(null);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [cancellationNotePreview, setCancellationNotePreview] = useState<CancellationNote | null>(null);
 
@@ -218,6 +226,20 @@ export function SearchDeliveryNotesClient({ warehouseId }: SearchDeliveryNotesCl
 
   const handleEdit = (noteId: string) => {
     router.push(`/warehouse/${warehouseId}/delivery-note?id=${noteId}`);
+  };
+
+  const handleDeleteNote = () => {
+    if (!noteToDelete || !firestore) return;
+
+    const noteRef = doc(firestore, 'deliveryNotes', noteToDelete.id);
+    deleteDocumentNonBlocking(noteRef);
+
+    toast({
+        title: t('adminDashboard.success'),
+        description: `Le bon de sortie N° ${noteToDelete.id} a été supprimé.`,
+    });
+
+    setNoteToDelete(null); // Close the dialog
   };
 
   const statusMap: Record<DeliveryNote['status'], { text: string; variant: 'secondary' | 'outline' | 'destructive'; className: string; }> = {
@@ -290,22 +312,36 @@ export function SearchDeliveryNotesClient({ warehouseId }: SearchDeliveryNotesCl
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="text-right">
-                                    <div className="flex gap-2 justify-end">
-                                        <DialogTrigger asChild>
-                                            <Button variant="outline" size="sm" onClick={() => setSelectedNote(note)}>
-                                            <Eye className="mr-2 h-4 w-4" />
-                                            {t('search.view')}
-                                            </Button>
-                                        </DialogTrigger>
-                                        <Button variant="secondary" size="sm" onClick={() => handleEdit(note.id)} disabled={note.status !== 'valid'}>
-                                            <Edit className="mr-2 h-4 w-4" />
-                                            {t('search.edit')}
-                                        </Button>
-                                        <Button variant="destructive" size="sm" disabled={note.status === 'cancelled'} onClick={() => { setNoteToCancel(note); setShowCancelDialog(true); }}>
-                                            <Ban className="mr-2 h-4 w-4" />
-                                            {t('search.cancelDN')}
-                                        </Button>
-                                    </div>
+                                       <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                                    <span className="sr-only">Open menu</span>
+                                                    <MoreHorizontal className="h-4 w-4" />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end">
+                                                <DialogTrigger asChild>
+                                                    <DropdownMenuItem onSelect={() => setSelectedNote(note)}>
+                                                        <Eye className="mr-2 h-4 w-4" />
+                                                        <span>{t('search.view')}</span>
+                                                    </DropdownMenuItem>
+                                                </DialogTrigger>
+                                                <DropdownMenuItem onClick={() => handleEdit(note.id)} disabled={note.status !== 'valid'}>
+                                                    <Edit className="mr-2 h-4 w-4" />
+                                                    <span>{t('search.edit')}</span>
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => { setNoteToCancel(note); setShowCancelDialog(true); }} disabled={note.status === 'cancelled'}>
+                                                    <Ban className="mr-2 h-4 w-4" />
+                                                    <span>{t('search.cancelDN')}</span>
+                                                </DropdownMenuItem>
+                                                {userRole === 'Admin' && (
+                                                    <DropdownMenuItem onSelect={() => setNoteToDelete(note)} className="text-destructive focus:text-destructive-foreground focus:bg-destructive">
+                                                        <Trash2 className="mr-2 h-4 w-4" />
+                                                        <span>{t('warehouse.delete')}</span>
+                                                    </DropdownMenuItem>
+                                                )}
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
                                     </TableCell>
                                 </TableRow>
                             )
@@ -354,6 +390,21 @@ export function SearchDeliveryNotesClient({ warehouseId }: SearchDeliveryNotesCl
           {cancellationNotePreview && <CancellationNotePreview note={cancellationNotePreview} />}
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={!!noteToDelete} onOpenChange={(open) => !open && setNoteToDelete(null)}>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>{t('search.deleteDNTitle')}</AlertDialogTitle>
+                <AlertDialogDescription>
+                    {t('search.deleteDNDesc')} <strong>{noteToDelete?.id}</strong>?
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel onClick={() => setNoteToDelete(null)}>{t('warehouse.cancel')}</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDeleteNote} className="bg-destructive hover:bg-destructive/90">{t('warehouse.delete')}</AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+    </AlertDialog>
     </>
   );
 }

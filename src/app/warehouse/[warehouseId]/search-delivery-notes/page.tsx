@@ -17,6 +17,6 @@ export default async function SearchDeliveryNotesPage({ params }: { params: { wa
 
   // Data fetching is now handled on the client.
   return (
-    <SearchDeliveryNotesClient warehouseId={params.warehouseId} />
+    <SearchDeliveryNotesClient warehouseId={params.warehouseId} userRole={session.user.role} />
   );
 }

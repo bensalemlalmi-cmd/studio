@@ -414,7 +414,9 @@
     "cancelReason": "Motif de l'annulation",
     "cancelReasonPlaceholder": "Veuillez spécifier un motif...",
     "cancellationNotePreviewTitle": "Aperçu du Bon d'Annulation",
-    "cancelReasonRequired": "Le motif de l'annulation est obligatoire."
+    "cancelReasonRequired": "Le motif de l'annulation est obligatoire.",
+    "deleteDNTitle": "Supprimer le bon de sortie ?",
+    "deleteDNDesc": "Cette action est irréversible et ne modifiera PAS le stock. Elle est destinée à corriger des erreurs de saisie. Pour retourner des articles au stock, utilisez la fonction \"Annuler\". Êtes-vous sûr de vouloir supprimer le bon"
   },
   "reception": {
     "title": "Réception des Achats",

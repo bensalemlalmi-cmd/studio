@@ -414,7 +414,9 @@
     "cancelReason": "سبب الإلغاء",
     "cancelReasonPlaceholder": "يرجى تحديد سبب...",
     "cancellationNotePreviewTitle": "معاينة بون الإلغاء",
-    "cancelReasonRequired": "سبب الإلغاء إلزامي."
+    "cancelReasonRequired": "سبب الإلغاء إلزامي.",
+    "deleteDNTitle": "حذف بون الخروج؟",
+    "deleteDNDesc": "هذا الإجراء لا رجعة فيه ولن يقوم بتعديل المخزون. الغرض منه هو تصحيح أخطاء الإدخال. لإعادة المواد إلى المخزون، استخدم وظيفة \"إلغاء\". هل أنت متأكد من رغبتك في حذف البون"
   },
   "reception": {
     "title": "استلام المشتريات",

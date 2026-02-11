@@ -14,11 +14,10 @@ import { useLanguage } from '@/context/language-provider';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
-import { savePurchaseOrderAction } from '@/app/actions';
 import { POItemForm } from './po-item-form';
 import { PurchaseOrderPreview } from './purchase-order-preview';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useFirestore, useUser, useCollection, useDoc, useMemoFirebase } from '@/firebase';
+import { useFirestore, useUser, useCollection, useDoc, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { notFound } from 'next/navigation';
 
@@ -109,7 +108,6 @@ export function PurchaseOrderForm({ warehouseName, warehouseId, orderId }: Purch
     if (isLoading) return;
 
     if (orderId && existingOrder === null) {
-        // If an ID is provided but the document is not found or doesn't match criteria
         notFound();
     }
     
@@ -118,21 +116,19 @@ export function PurchaseOrderForm({ warehouseName, warehouseId, orderId }: Purch
         setItems(existingOrder.items);
     } else {
         setDate(new Date());
-        // Client-side only effect to pre-fill from localStorage
         const prefillData = localStorage.getItem('po_prefill_items');
         if (prefillData) {
             try {
-                const prefillItems: Omit<PurchaseOrderItem, 'id' | 'quantityReceived'>[] = JSON.parse(prefillData);
+                const prefillItems: Omit<PurchaseOrderItem, 'id'>[] = JSON.parse(prefillData);
                 const newItems: PurchaseOrderItem[] = prefillItems.map((item, index) => ({
                     ...item,
-                    id: String(Date.now() + index), // Ensure unique ID for the form state
-                    quantityReceived: 0,
+                    id: String(Date.now() + index),
                 }));
                 setItems(currentItems => [...currentItems, ...newItems]);
                 localStorage.removeItem('po_prefill_items');
             } catch (e) {
                 console.error("Failed to parse pre-fill data for PO:", e);
-                localStorage.removeItem('po_prefill_items'); // Clear invalid data
+                localStorage.removeItem('po_prefill_items');
             }
         }
     }
@@ -141,7 +137,7 @@ export function PurchaseOrderForm({ warehouseName, warehouseId, orderId }: Purch
   const handleSaveItem = (item: PurchaseOrderItem) => {
     setItems((prevItems) => {
       const existingItemIndex = prevItems.findIndex(i => i.id === item.id);
-      const newItem = { ...item, quantityReceived: item.quantityReceived || 0 };
+      const newItem = { ...item };
       if (existingItemIndex > -1) {
         const newItems = [...prevItems];
         newItems[existingItemIndex] = newItem;
@@ -156,23 +152,56 @@ export function PurchaseOrderForm({ warehouseName, warehouseId, orderId }: Purch
   };
 
   const handleSave = async () => {
-    if (!date || items.length === 0) return;
+    if (!date || items.length === 0 || !firestore || !user) {
+        toast({ variant: 'destructive', title: t('adminDashboard.error'), description: t('login.allFieldsRequired')});
+        return;
+    }
 
-    const payload = {
-        ...(orderId && { id: orderId }),
-        date,
-        items,
-        warehouseId,
-    };
+    const isEditing = !!orderId;
 
-    const result = await savePurchaseOrderAction(payload);
-
-    if (result.success && result.note) {
-        toast({ title: t('adminDashboard.success'), description: result.message || (existingOrder ? t('search.editSuccess') : t('purchaseOrder.saveSuccess')) });
-        setSavedNote(result.note);
+    if (isEditing) {
+        const orderDocRef = doc(firestore, 'purchaseOrders', orderId);
+        const payload = {
+            date,
+            items,
+        };
+        updateDocumentNonBlocking(orderDocRef, payload);
+        
+        toast({ title: t('adminDashboard.success'), description: t('search.editSuccess') });
+        
+        const savedNoteData: PurchaseOrder = {
+            id: orderId,
+            date: payload.date,
+            items: payload.items,
+            warehouseId: warehouseId,
+            status: existingOrder?.status || 'pending',
+        };
+        setSavedNote(savedNoteData);
         setIsPreviewOpen(true);
     } else {
-        toast({ variant: 'destructive', title: t('adminDashboard.error'), description: result.message || t('purchaseOrder.saveError') });
+        const payload: Omit<PurchaseOrder, 'id'> = {
+            date,
+            items,
+            warehouseId,
+            status: 'pending',
+        };
+
+        addDocumentNonBlocking(collection(firestore, 'purchaseOrders'), payload)
+            .then(docRef => {
+                if (docRef) {
+                    const savedNoteData: PurchaseOrder = { id: docRef.id, ...payload };
+                    toast({ title: t('adminDashboard.success'), description: t('purchaseOrder.saveSuccess') });
+                    setSavedNote(savedNoteData);
+                    setIsPreviewOpen(true);
+                    
+                    setItems([]);
+                    setDate(new Date());
+                }
+            })
+            .catch(e => {
+                console.error("Failed to save purchase order:", e);
+                toast({ variant: 'destructive', title: t('adminDashboard.error'), description: e.message || t('purchaseOrder.saveError') });
+            });
     }
   };
   

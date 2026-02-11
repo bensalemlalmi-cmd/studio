@@ -3,7 +3,12 @@
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, initializeAuth, browserLocalPersistence, type Auth } from 'firebase/auth';
-import { getFirestore, enableIndexedDbPersistence, type Firestore } from 'firebase/firestore';
+import { 
+    initializeFirestore, 
+    enableIndexedDbPersistence, 
+    type Firestore, 
+    experimentalForceLongPolling 
+} from 'firebase/firestore';
 
 
 let firebaseApp: FirebaseApp | undefined;
@@ -19,7 +24,9 @@ function _initializeFirebase() {
     }
     
     auth = getAuth(firebaseApp);
-    firestore = getFirestore(firebaseApp);
+    firestore = initializeFirestore(firebaseApp, {
+        experimentalForceLongPolling: true,
+    });
 
     // This is the only place where we attempt to enable persistence
     try {

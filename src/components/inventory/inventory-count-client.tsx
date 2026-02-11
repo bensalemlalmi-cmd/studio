@@ -104,6 +104,19 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
         return Object.values(groups);
     }, [safeInitialItems]);
 
+    const itemsForWorksheet: CountedItemForReport[] = useMemo(() => {
+        return groupedForCount.map(item => ({
+            id: item.variants[0]?.id || '',
+            name: item.name,
+            category: item.category,
+            unit: item.unit,
+            pmp: item.pmp,
+            systemQty: item.systemQty,
+            countedQty: 0,
+            difference: 0,
+        }));
+    }, [groupedForCount]);
+
     const filteredItems = useMemo(() =>
         groupedForCount.filter(item =>
             item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -242,7 +255,7 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
                             />
                         </div>
                          <div className="flex items-center gap-2">
-                            <InventoryWorksheetPrint items={[]} warehouseName={warehouseName} />
+                            <InventoryWorksheetPrint items={itemsForWorksheet} warehouseName={warehouseName} />
                             <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                     <Button disabled={isSaveDisabled}>

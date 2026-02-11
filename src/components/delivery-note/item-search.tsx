@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import type { InventoryItem, DeliveryNoteItem, Vehicle } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
@@ -34,6 +34,8 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
   const [vehicleRegistration, setVehicleRegistration] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isVehiclePopoverOpen, setIsVehiclePopoverOpen] = useState(false);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
+
 
   const filteredItems = useMemo(() => {
     if (!searchTerm) {
@@ -89,6 +91,18 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
     setVehicleRegistration('');
   }
 
+   useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+        if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
+            setSearchTerm('');
+        }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+        document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
   return (
     <>
       <Card>
@@ -96,7 +110,7 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
           <CardTitle>{t('deliveryNote.itemSearch')}</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="relative">
+          <div className="relative" ref={searchContainerRef}>
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               type="text"
@@ -134,11 +148,9 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
         <DialogContent
           className="sm:max-w-md"
           onInteractOutside={(e) => {
-            const target = e.target as HTMLElement;
-            // Prevent dialog from closing when interacting with the vehicle popover
-            if (target.closest('[cmdk-root]')) {
-              e.preventDefault();
-            }
+            // This prevents the dialog from closing when interacting with the popover,
+            // allowing search and selection within the combobox.
+            e.preventDefault();
           }}
         >
           <DialogHeader>

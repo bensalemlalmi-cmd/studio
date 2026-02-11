@@ -206,6 +206,14 @@ service cloud.firestore {
     }
     
     /**
+     * @description Stores sequence counters for various documents to ensure unique IDs.
+     * Accessible to any authenticated user to read and update within a transaction.
+     */
+    match /sequences/{docId} {
+      allow read, write: if isSignedIn();
+    }
+    
+    /**
      * @description Units, Vehicles, Beneficiaries. Shared data, readable by all, writable by admin.
      */
     match /units/{unitId} {

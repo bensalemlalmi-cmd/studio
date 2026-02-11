@@ -94,7 +94,7 @@ export function POItemForm({ item, units, vehicles, onSave, children }: POItemFo
   };
   
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog modal={false} open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>

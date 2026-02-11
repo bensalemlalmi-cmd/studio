@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { PurchaseOrderItem, Unit } from '@/lib/types';
-import React, { useEffect } from 'react';
+import type { PurchaseOrderItem, Unit, Vehicle } from '@/lib/types';
+import React, { useEffect, useState } from 'react';
 import { useLanguage } from '@/context/language-provider';
 import {
     Dialog,
@@ -20,6 +20,11 @@ import {
     DialogFooter,
     DialogClose,
   } from '@/components/ui/dialog';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from '../ui/command';
+import { ChevronsUpDown, Check } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { ScrollArea } from '../ui/scroll-area';
 
 const itemSchema = z.object({
   itemName: z.string().min(1, 'Item name is required'),
@@ -27,7 +32,7 @@ const itemSchema = z.object({
   reference: z.string().optional(),
   quantity: z.coerce.number().min(1, 'Quantity must be positive'),
   unit: z.string().min(1, 'Unit is required'),
-  unitPrice: z.coerce.number().min(0, "Unit price can't be negative"),
+  vehicleRegistration: z.string().min(1, "L'immatriculation du véhicule est requise"),
 });
 
 type ItemFormValues = z.infer<typeof itemSchema>;
@@ -35,13 +40,15 @@ type ItemFormValues = z.infer<typeof itemSchema>;
 interface POItemFormProps {
   item?: PurchaseOrderItem;
   units: Unit[];
+  vehicles: Vehicle[];
   onSave: (item: PurchaseOrderItem) => void;
   children: React.ReactNode;
 }
 
-export function POItemForm({ item, units, onSave, children }: POItemFormProps) {
+export function POItemForm({ item, units, vehicles, onSave, children }: POItemFormProps) {
   const { t } = useLanguage();
   const [open, setOpen] = React.useState(false);
+  const [isVehiclePopoverOpen, setIsVehiclePopoverOpen] = useState(false);
   
   const form = useForm<ItemFormValues>({
     resolver: zodResolver(itemSchema),
@@ -51,7 +58,7 @@ export function POItemForm({ item, units, onSave, children }: POItemFormProps) {
       reference: item?.reference || '',
       quantity: item?.quantity || 1,
       unit: item?.unit || 'Pièce',
-      unitPrice: item?.unitPrice || 0,
+      vehicleRegistration: item?.vehicleRegistration || '',
     },
   });
 
@@ -63,14 +70,14 @@ export function POItemForm({ item, units, onSave, children }: POItemFormProps) {
         reference: item.reference,
         quantity: item.quantity,
         unit: item.unit,
-        unitPrice: item.unitPrice,
+        vehicleRegistration: item.vehicleRegistration,
       } : {
         itemName: '',
         category: '',
         reference: '',
         quantity: 1,
         unit: 'Pièce',
-        unitPrice: 0,
+        vehicleRegistration: '',
       });
     }
   }, [open, form, item]);
@@ -134,7 +141,7 @@ export function POItemForm({ item, units, onSave, children }: POItemFormProps) {
                         </FormItem>
                     )}
                 />
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-2 gap-4">
                     <FormField
                     control={form.control}
                     name="quantity"
@@ -170,20 +177,66 @@ export function POItemForm({ item, units, onSave, children }: POItemFormProps) {
                         </FormItem>
                       )}
                     />
-                    <FormField
-                    control={form.control}
-                    name="unitPrice"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>{t('purchaseOrder.unitPrice')}</FormLabel>
-                        <FormControl>
-                            <Input type="number" min="0" step="0.01" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                    />
                 </div>
+                 <FormField
+                    control={form.control}
+                    name="vehicleRegistration"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-col">
+                        <FormLabel>{t('deliveryNote.vehicleRegistration')}</FormLabel>
+                        <Popover open={isVehiclePopoverOpen} onOpenChange={setIsVehiclePopoverOpen}>
+                          <PopoverTrigger asChild>
+                            <FormControl>
+                              <Button
+                                variant="outline"
+                                role="combobox"
+                                className={cn(
+                                  "w-full justify-between",
+                                  !field.value && "text-muted-foreground"
+                                )}
+                              >
+                                {field.value
+                                  ? vehicles.find(
+                                      (v) => v.registrationNumber === field.value
+                                    )?.registrationNumber
+                                  : t('deliveryNote.selectVehicle')}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                            </FormControl>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                            <Command>
+                                <CommandInput placeholder={t('deliveryNote.selectVehicle')} />
+                                <CommandEmpty>{t('deliveryNote.noResults')}</CommandEmpty>
+                                <CommandGroup>
+                                    <ScrollArea className="h-48">
+                                    {vehicles.map((v) => (
+                                        <CommandItem
+                                            key={v.id}
+                                            value={v.registrationNumber}
+                                            onSelect={() => {
+                                                form.setValue("vehicleRegistration", v.registrationNumber)
+                                                setIsVehiclePopoverOpen(false)
+                                            }}
+                                        >
+                                            <Check
+                                                className={cn(
+                                                "mr-2 h-4 w-4",
+                                                field.value === v.registrationNumber ? "opacity-100" : "opacity-0"
+                                                )}
+                                            />
+                                            {v.registrationNumber} ({v.type})
+                                        </CommandItem>
+                                    ))}
+                                    </ScrollArea>
+                                </CommandGroup>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 
                  <DialogFooter>
                     <DialogClose asChild>

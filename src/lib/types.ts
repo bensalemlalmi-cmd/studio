@@ -91,7 +91,7 @@ export type PurchaseOrderItem = {
   reference: string;
   quantity: number;
   unit: string;
-  unitPrice: number;
+  vehicleRegistration: string;
 };
 
 export type PurchaseOrder = {

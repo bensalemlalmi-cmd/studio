@@ -1,14 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import type { PurchaseOrder } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { Button } from '@/components/ui/button';
 import { Printer, FileDown } from 'lucide-react';
 import { format } from 'date-fns';
 import * as xlsx from 'xlsx';
-import { Checkbox } from '../ui/checkbox';
-import { Label } from '../ui/label';
 
 interface PurchaseOrderPreviewProps {
   note: PurchaseOrder;
@@ -16,7 +14,6 @@ interface PurchaseOrderPreviewProps {
 
 export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
   const { t } = useLanguage();
-  const [showPrices, setShowPrices] = useState(true);
   const items = note.items || [];
 
   const safeDate = (note.date as any)?.toDate ? (note.date as any).toDate() : new Date(note.date);
@@ -76,12 +73,6 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
         }
         td.center { text-align: center; }
         td.right { text-align: right; }
-        .total-section {
-            display: flex;
-            justify-content: flex-end;
-            margin-top: 20px;
-            font-weight: bold;
-        }
         .footer { 
             margin-top: 50px;
             display: flex;
@@ -99,19 +90,8 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
         }
       </style>
     `);
-
+    
     const contentClone = printContentEl.cloneNode(true) as HTMLElement;
-    const table = contentClone.querySelector('table');
-    if (table && !showPrices) {
-        // unitPrice is 4th col (idx 3), total is 5th (idx 4)
-        const priceIndices = [3, 4];
-        table.querySelectorAll('tr').forEach(row => {
-            priceIndices.sort((a,b) => b-a).forEach(index => { // remove from end to not mess up indices
-                row.cells[index]?.remove();
-            });
-        });
-        contentClone.querySelector('.total-section')?.remove();
-    }
     
     printWindow.document.write('</head><body>');
     printWindow.document.write(contentClone.innerHTML);
@@ -146,41 +126,23 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
   };
 
   const handleExportToExcel = () => {
-    let headers: string[];
-    let data;
-
-    if (showPrices) {
-        headers = ["N°", "Désignation des matériels", "Unité", "Quantité", "Prix Unitaire (DA)", "Prix Total (DA)"];
-        data = items.map((item, index) => ({
-            "N°": (index + 1).toString().padStart(2, '0'),
-            "Désignation": item.itemName,
-            "Unité": item.unit,
-            "Quantité": item.quantity,
-            "Prix Unitaire": (item.unitPrice || 0).toFixed(2),
-            "Prix Total": (item.quantity * (item.unitPrice || 0)).toFixed(2)
-        }));
-    } else {
-        headers = ["N°", "Désignation des matériels", "Unité", "Quantité"];
-        data = items.map((item, index) => ({
-            "N°": (index + 1).toString().padStart(2, '0'),
-            "Désignation": item.itemName,
-            "Unité": item.unit,
-            "Quantité": item.quantity
-        }));
-    }
-
+    let headers = ["N°", "Désignation des matériels", "Unité", "Quantité", "Immatriculation"];
+    let data = items.map((item, index) => ({
+        "N°": (index + 1).toString().padStart(2, '0'),
+        "Désignation": item.itemName,
+        "Unité": item.unit,
+        "Quantité": item.quantity,
+        "Immatriculation": item.vehicleRegistration,
+    }));
+    
     const ws = xlsx.utils.json_to_sheet(data, { header: headers });
     
-    ws['!cols'] = showPrices 
-        ? [{ wch: 5 }, { wch: 50 }, { wch: 10 }, { wch: 10 }, { wch: 15 }, { wch: 15 }]
-        : [{ wch: 5 }, { wch: 50 }, { wch: 10 }, { wch: 10 }];
+    ws['!cols'] = [{ wch: 5 }, { wch: 50 }, { wch: 10 }, { wch: 10 }, { wch: 20 }];
 
     const wb = xlsx.utils.book_new();
     xlsx.utils.book_append_sheet(wb, ws, "Bon de Commande");
     xlsx.writeFile(wb, `Bon_de_Commande_${note.id.replace(/\//g, '_')}.xlsx`);
   };
-
-  const totalValue = items.reduce((sum, item) => sum + (item.quantity * (item.unitPrice || 0)), 0);
 
   return (
     <div className="p-6">
@@ -211,8 +173,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
                     <th className="border border-black p-2 font-bold text-center bg-gray-200">Désignation des matériels</th>
                     <th className="border border-black p-2 font-bold text-center bg-gray-200" style={{width: '80px'}}>Unité</th>
                     <th className="border border-black p-2 font-bold text-center bg-gray-200" style={{width: '100px'}}>Quantité</th>
-                    <th className="border border-black p-2 font-bold text-center bg-gray-200" style={{width: '120px'}}>P.U (DA)</th>
-                    <th className="border border-black p-2 font-bold text-center bg-gray-200" style={{width: '120px'}}>Total (DA)</th>
+                    <th className="border border-black p-2 font-bold text-center bg-gray-200" style={{width: '120px'}}>Immatriculation</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -222,16 +183,11 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
                         <td className="border border-black p-2">{item.itemName}</td>
                         <td className="border border-black p-2 center">{item.unit}</td>
                         <td className="border border-black p-2 center">{item.quantity}</td>
-                        <td className="border border-black p-2 right">{(item.unitPrice || 0).toFixed(2)}</td>
-                        <td className="border border-black p-2 right">{(item.quantity * (item.unitPrice || 0)).toFixed(2)}</td>
+                        <td className="border border-black p-2 center">{item.vehicleRegistration}</td>
                     </tr>
                 ))}
                 </tbody>
             </table>
-
-            <div className="total-section">
-                <span>Total Général: {totalValue.toFixed(2)} DA</span>
-            </div>
 
             <div className="footer">
                 <div className="footer-content">
@@ -242,11 +198,7 @@ export function PurchaseOrderPreview({ note }: PurchaseOrderPreviewProps) {
                 </div>
             </div>
         </div>
-        <div className="flex justify-between items-center pt-6 gap-2 print-options">
-            <div className="flex items-center space-x-2">
-                <Checkbox id="show-prices-po" checked={showPrices} onCheckedChange={(checked) => setShowPrices(Boolean(checked))} />
-                <Label htmlFor="show-prices-po">{t('general.showPrices')}</Label>
-            </div>
+        <div className="flex justify-end items-center pt-6 gap-2 print-options">
             <div className="flex gap-2">
                 <Button onClick={handleExportToExcel} variant="outline">
                     <FileDown className="mr-2 h-4 w-4" />

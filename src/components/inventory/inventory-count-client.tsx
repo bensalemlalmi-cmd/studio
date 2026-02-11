@@ -70,8 +70,8 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
         }
     }, [itemsError, toast]);
     
-    const groupedForCount = useMemo(() => {
-        const groups: Record<string, {
+    const groupedByCategory = useMemo(() => {
+        const aggregatedItemsByName: Record<string, {
             name: string;
             category: string;
             unit: string;
@@ -82,30 +82,49 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
 
         safeInitialItems.forEach(item => {
             const key = item.itemName;
-            if (!groups[key]) {
-                groups[key] = {
+            if (!aggregatedItemsByName[key]) {
+                aggregatedItemsByName[key] = {
                     name: item.itemName,
                     category: item.category,
-                    unit: item.unit, // Assumes unit is same across variants for aggregation
+                    unit: item.unit,
                     systemQty: 0,
                     pmp: 0,
                     variants: []
                 };
             }
-            groups[key].systemQty += item.qty;
-            groups[key].variants.push(item);
+            aggregatedItemsByName[key].systemQty += item.qty;
+            aggregatedItemsByName[key].variants.push(item);
         });
-        
-        Object.values(groups).forEach(group => {
+
+        Object.values(aggregatedItemsByName).forEach(group => {
             const totalValue = group.variants.reduce((acc, v) => acc + (v.qty * v.pmp), 0);
             group.pmp = group.systemQty > 0 ? totalValue / group.systemQty : 0;
         });
+        const aggregatedItemsList = Object.values(aggregatedItemsByName);
 
-        return Object.values(groups).sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
-    }, [safeInitialItems]);
+        const categoryGroups: Record<string, typeof aggregatedItemsList> = {};
+        aggregatedItemsList.forEach(item => {
+            const category = item.category || t('warehouse.uncategorized');
+            if (!categoryGroups[category]) {
+                categoryGroups[category] = [];
+            }
+            categoryGroups[category].push(item);
+        });
+
+        for (const category in categoryGroups) {
+            categoryGroups[category].sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
+        }
+
+        return Object.keys(categoryGroups)
+            .sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }))
+            .map(category => ({
+                categoryName: category,
+                items: categoryGroups[category]
+            }));
+    }, [safeInitialItems, t]);
 
     const itemsForWorksheet: CountedItemForReport[] = useMemo(() => {
-        return groupedForCount.map(item => ({
+        return groupedByCategory.flatMap(group => group.items).map(item => ({
             id: item.variants[0]?.id || '',
             name: item.name,
             category: item.category,
@@ -115,13 +134,29 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
             countedQty: 0,
             difference: 0,
         }));
-    }, [groupedForCount]);
+    }, [groupedByCategory]);
 
-    const filteredItems = useMemo(() =>
-        groupedForCount.filter(item =>
-            item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            item.category.toLowerCase().includes(searchTerm.toLowerCase())
-        ), [groupedForCount, searchTerm]);
+    const filteredData = useMemo(() => {
+        if (!searchTerm.trim()) {
+            return groupedByCategory;
+        }
+        const lowerSearchTerm = searchTerm.toLowerCase();
+
+        const result: { categoryName: string; items: any[] }[] = [];
+        for (const group of groupedByCategory) {
+            if (group.categoryName.toLowerCase().includes(lowerSearchTerm)) {
+                result.push(group);
+                continue;
+            }
+            const filteredItems = group.items.filter(item => 
+                item.name.toLowerCase().includes(lowerSearchTerm)
+            );
+            if (filteredItems.length > 0) {
+                result.push({ ...group, items: filteredItems });
+            }
+        }
+        return result;
+    }, [groupedByCategory, searchTerm]);
 
     const handleCountChange = (itemName: string, value: string) => {
         const newCount = value === '' ? null : parseInt(value, 10);
@@ -138,7 +173,16 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
         const itemsWithDifference = Object.entries(countedItems)
           .map(([itemName, countedQty]) => {
             if (countedQty === null || countedQty === undefined) return null;
-            const group = groupedForCount.find(g => g.name === itemName);
+            
+            let group = null;
+            for (const categoryGroup of groupedByCategory) {
+                const foundItem = categoryGroup.items.find(item => item.name === itemName);
+                if (foundItem) {
+                    group = foundItem;
+                    break;
+                }
+            }
+            
             if (!group) return null;
             const systemQty = group.systemQty;
             const difference = countedQty - systemQty;
@@ -235,6 +279,8 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
     if (isLoading) {
         return <InventoryCountSkeleton />;
     }
+    
+    let itemCounter = 0;
 
     return (
         <>
@@ -283,6 +329,7 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
                         <Table>
                             <TableHeader className="sticky top-0 bg-background z-10">
                                 <TableRow>
+                                    <TableHead className="w-[50px] text-center">N°</TableHead>
                                     <TableHead>{t('inventoryCount.thDesignation')}</TableHead>
                                     <TableHead className="text-center w-[150px]">{t('inventoryCount.thSystemQty')}</TableHead>
                                     <TableHead className="text-center w-[150px]">{t('inventoryCount.thCountedQty')}</TableHead>
@@ -290,33 +337,45 @@ export function InventoryCountClient({ warehouseName }: { warehouseName: string 
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {filteredItems.length > 0 ? filteredItems.map(item => {
-                                    const countedQty = countedItems[item.name];
-                                    const difference = (countedQty !== null && countedQty !== undefined) ? countedQty - item.systemQty : 0;
-                                    
-                                    return (
-                                    <TableRow key={item.name}>
-                                        <TableCell>
-                                            <p className="font-medium">{item.name}</p>
-                                            <p className="text-sm text-muted-foreground">{item.category}</p>
-                                        </TableCell>
-                                        <TableCell className="text-center font-medium">{item.systemQty} {item.unit}</TableCell>
-                                        <TableCell>
-                                            <Input
-                                                type="number"
-                                                className="text-center"
-                                                value={countedQty ?? ''}
-                                                onChange={(e) => handleCountChange(item.name, e.target.value)}
-                                                min={0}
-                                            />
-                                        </TableCell>
-                                        <TableCell className={`text-center font-bold ${difference > 0 ? 'text-green-600' : difference < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
-                                            {(countedQty !== null && countedQty !== undefined) ? (difference > 0 ? `+${difference}` : difference) : '—'}
-                                        </TableCell>
-                                    </TableRow>
-                                )}) : (
+                                {filteredData.length > 0 ? (
+                                    filteredData.map(group => (
+                                        <React.Fragment key={group.categoryName}>
+                                            <TableRow className="bg-muted/50 hover:bg-muted/50">
+                                                <TableCell colSpan={5} className="p-2 font-bold">
+                                                    {group.categoryName}
+                                                </TableCell>
+                                            </TableRow>
+                                            {group.items.map(item => {
+                                                itemCounter++;
+                                                const countedQty = countedItems[item.name];
+                                                const difference = (countedQty !== null && countedQty !== undefined) ? countedQty - item.systemQty : 0;
+                                                return (
+                                                    <TableRow key={item.name}>
+                                                        <TableCell className="text-center w-[50px]">{itemCounter}</TableCell>
+                                                        <TableCell>
+                                                            <p className="font-medium">{item.name}</p>
+                                                        </TableCell>
+                                                        <TableCell className="text-center font-medium">{item.systemQty} {item.unit}</TableCell>
+                                                        <TableCell>
+                                                            <Input
+                                                                type="number"
+                                                                className="text-center"
+                                                                value={countedQty ?? ''}
+                                                                onChange={(e) => handleCountChange(item.name, e.target.value)}
+                                                                min={0}
+                                                            />
+                                                        </TableCell>
+                                                        <TableCell className={`text-center font-bold ${difference > 0 ? 'text-green-600' : difference < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
+                                                            {(countedQty !== null && countedQty !== undefined) ? (difference > 0 ? `+${difference}` : difference) : '—'}
+                                                        </TableCell>
+                                                    </TableRow>
+                                                )
+                                            })}
+                                        </React.Fragment>
+                                    ))
+                                ) : (
                                     <TableRow>
-                                        <TableCell colSpan={4} className="h-24 text-center">{t('inventoryCount.noItems')}</TableCell>
+                                        <TableCell colSpan={5} className="h-24 text-center">{t('inventoryCount.noItems')}</TableCell>
                                     </TableRow>
                                 )}
                             </TableBody>

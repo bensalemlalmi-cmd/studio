@@ -17,8 +17,8 @@ import { useToast } from '@/hooks/use-toast';
 import { POItemForm } from './po-item-form';
 import { PurchaseOrderPreview } from './purchase-order-preview';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useFirestore, useUser, useCollection, useDoc, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
+import { useFirestore, useUser, useCollection, useDoc, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
+import { collection, doc, runTransaction } from 'firebase/firestore';
 import { notFound } from 'next/navigation';
 
 interface PurchaseOrderFormProps {
@@ -168,6 +168,10 @@ export function PurchaseOrderForm({ warehouseName, warehouseId, orderId }: Purch
     const isEditing = !!orderId;
 
     if (isEditing) {
+        if (!existingOrder) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Cannot save changes, original order not found.' });
+            return;
+        }
         const orderDocRef = doc(firestore, 'purchaseOrders', orderId);
         const payload = {
             date,
@@ -182,34 +186,54 @@ export function PurchaseOrderForm({ warehouseName, warehouseId, orderId }: Purch
             date: payload.date,
             items: payload.items,
             warehouseId: warehouseId,
-            status: existingOrder?.status || 'pending',
+            status: existingOrder.status,
+            sequentialId: existingOrder.sequentialId,
+            year: existingOrder.year,
         };
         setSavedNote(savedNoteData);
         setIsPreviewOpen(true);
     } else {
-        const payload: Omit<PurchaseOrder, 'id'> = {
-            date,
-            items,
-            warehouseId,
-            status: 'pending',
-        };
+        try {
+            await runTransaction(firestore, async (transaction) => {
+                // --- 1. READ PHASE ---
+                const currentYear = new Date().getFullYear();
+                const sequenceRef = doc(firestore, 'sequences', `purchaseOrders_${currentYear}`);
+                const sequenceDoc = await transaction.get(sequenceRef);
 
-        addDocumentNonBlocking(collection(firestore, 'purchaseOrders'), payload)
-            .then(docRef => {
-                if (docRef) {
-                    const savedNoteData: PurchaseOrder = { id: docRef.id, ...payload };
-                    toast({ title: t('adminDashboard.success'), description: t('purchaseOrder.saveSuccess') });
-                    setSavedNote(savedNoteData);
-                    setIsPreviewOpen(true);
-                    
-                    setItems([]);
-                    setDate(new Date());
+                // --- 2. WRITE PHASE ---
+                let nextSequentialId = 1;
+                if (sequenceDoc.exists()) {
+                    nextSequentialId = (sequenceDoc.data().lastId || 0) + 1;
                 }
-            })
-            .catch(e => {
-                console.error("Failed to save purchase order:", e);
-                toast({ variant: 'destructive', title: t('adminDashboard.error'), description: e.message || t('purchaseOrder.saveError') });
+                transaction.set(sequenceRef, { lastId: nextSequentialId }, { merge: true });
+                
+                const newNoteId = `${String(nextSequentialId).padStart(3, '0')}-${String(currentYear).slice(-2)}`;
+                const purchaseOrderRef = doc(firestore, 'purchaseOrders', newNoteId);
+
+                const purchaseOrderForDb = {
+                    date,
+                    items, 
+                    warehouseId,
+                    status: 'pending' as const,
+                    sequentialId: nextSequentialId,
+                    year: currentYear,
+                };
+                transaction.set(purchaseOrderRef, purchaseOrderForDb);
+                
+                const savedNoteData: PurchaseOrder = { id: newNoteId, ...purchaseOrderForDb };
+                setSavedNote(savedNoteData);
             });
+            
+            toast({ title: t('adminDashboard.success'), description: t('purchaseOrder.saveSuccess') });
+            setIsPreviewOpen(true);
+
+            setItems([]);
+            setDate(new Date());
+
+        } catch (e: any) {
+            console.error("Failed to save purchase order in transaction:", e);
+            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: e.message || t('purchaseOrder.saveError') });
+        }
     }
   };
 

@@ -100,6 +100,8 @@ export type PurchaseOrder = {
   items: PurchaseOrderItem[];
   warehouseId: string;
   status: 'pending' | 'completed';
+  sequentialId: number;
+  year: number;
 };
 
 export type SupplierInvoiceItem = {

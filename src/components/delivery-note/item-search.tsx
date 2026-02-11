@@ -192,6 +192,10 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
                                         <CommandItem
                                             key={v.id}
                                             value={v.registrationNumber}
+                                            onMouseDown={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                            }}
                                             onSelect={(currentValue: string) => {
                                                 setVehicleRegistration(currentValue);
                                                 setIsVehiclePopoverOpen(false);

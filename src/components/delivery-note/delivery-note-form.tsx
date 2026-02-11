@@ -191,15 +191,22 @@ export function DeliveryNoteForm({ warehouseName, warehouseId, noteId }: Deliver
           const fetchNextNoteNumber = async () => {
               const currentYear = new Date().getFullYear();
               const notesCollection = collection(firestore, 'deliveryNotes');
-              const q = query(notesCollection, where('year', '==', currentYear), orderBy('sequentialId', 'desc'), limit(1));
+              // Query without orderBy to avoid needing a composite index.
+              const q = query(notesCollection, where('year', '==', currentYear));
               
               try {
                   const querySnapshot = await getDocs(q);
-                  let nextId = 1;
+                  let maxId = 0;
+                  // Find the max sequentialId on the client side.
                   if (!querySnapshot.empty) {
-                      const lastNote = querySnapshot.docs[0].data() as DeliveryNote;
-                      nextId = (lastNote.sequentialId || 0) + 1;
+                      querySnapshot.forEach(doc => {
+                        const note = doc.data() as DeliveryNote;
+                        if (note.sequentialId > maxId) {
+                            maxId = note.sequentialId;
+                        }
+                      });
                   }
+                  const nextId = maxId + 1;
                   const formattedId = `${String(nextId).padStart(3, '0')}/${String(currentYear).slice(-2)}`;
                   setNoteNumber(formattedId);
               } catch (error) {
@@ -209,7 +216,8 @@ export function DeliveryNoteForm({ warehouseName, warehouseId, noteId }: Deliver
           };
           fetchNextNoteNumber();
       } else if (noteId) {
-          setNoteNumber(noteId.replace('-', '/'));
+          const formattedId = noteId.replace('-', '/');
+          setNoteNumber(formattedId);
       }
   }, [noteId, firestore, t]);
 

@@ -21,7 +21,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Skeleton } from '../ui/skeleton';
 import { useFirestore, useUser, useCollection, useDoc, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
-import { collection, query, where, doc, writeBatch, serverTimestamp, increment, runTransaction } from 'firebase/firestore';
+import { collection, query, where, doc, writeBatch, serverTimestamp, increment, runTransaction, DocumentReference } from 'firebase/firestore';
 import { notFound } from 'next/navigation';
 
 function ManageBeneficiariesDialog({ beneficiaries, warehouseId }: { beneficiaries: Beneficiary[], warehouseId: string }) {
@@ -301,17 +301,37 @@ export function DeliveryNoteForm({ warehouseName, warehouseId, noteId }: Deliver
     } else { // Logic for CREATING a new note
         try {
             await runTransaction(firestore, async (transaction) => {
+                // --- 1. READ PHASE ---
                 const currentYear = new Date().getFullYear();
                 const sequenceRef = doc(firestore, 'sequences', `deliveryNotes_${currentYear}`);
                 const sequenceDoc = await transaction.get(sequenceRef);
 
+                const itemRefs = items.map(item => doc(firestore, 'inventoryItems', item.inventoryItem.id));
+                const itemDocs = await Promise.all(itemRefs.map(ref => transaction.get(ref)));
+
+                // --- 2. VALIDATION PHASE ---
+                const inventoryUpdates: { ref: DocumentReference, newQty: number }[] = [];
+                for (let i = 0; i < items.length; i++) {
+                    const item = items[i];
+                    const itemDoc = itemDocs[i];
+
+                    if (!itemDoc.exists()) {
+                        throw new Error(`Article ${item.inventoryItem.itemName} introuvable.`);
+                    }
+                    const newQty = itemDoc.data().qty - item.quantity;
+                    if (newQty < 0) {
+                        throw new Error(`Stock insuffisant pour ${item.inventoryItem.itemName}.`);
+                    }
+                    inventoryUpdates.push({ ref: itemDoc.ref, newQty });
+                }
+
+                // --- 3. WRITE PHASE ---
                 let nextSequentialId = 1;
                 if (sequenceDoc.exists()) {
                     nextSequentialId = (sequenceDoc.data().lastId || 0) + 1;
                 }
-                
                 transaction.set(sequenceRef, { lastId: nextSequentialId }, { merge: true });
-
+                
                 const newNoteId = `${String(nextSequentialId).padStart(3, '0')}-${String(currentYear).slice(-2)}`;
                 const deliveryNoteRef = doc(firestore, 'deliveryNotes', newNoteId);
 
@@ -324,21 +344,13 @@ export function DeliveryNoteForm({ warehouseName, warehouseId, noteId }: Deliver
                     sequentialId: nextSequentialId,
                     year: currentYear,
                 };
-
                 transaction.set(deliveryNoteRef, deliveryNoteForDb);
 
+                inventoryUpdates.forEach(update => {
+                    transaction.update(update.ref, { qty: update.newQty });
+                });
+
                 for (const item of items) {
-                    const itemRef = doc(firestore, 'inventoryItems', item.inventoryItem.id);
-                    const itemDoc = await transaction.get(itemRef);
-                    if (!itemDoc.exists()) {
-                        throw `Article ${item.inventoryItem.itemName} introuvable.`;
-                    }
-                    const newQty = itemDoc.data().qty - item.quantity;
-                    if (newQty < 0) {
-                        throw `Stock insuffisant pour ${item.inventoryItem.itemName}.`;
-                    }
-                    transaction.update(itemRef, { qty: newQty });
-                    
                     const transactionLogRef = doc(collection(firestore, 'transactions'));
                     transaction.set(transactionLogRef, {
                         itemId: item.inventoryItem.id,
@@ -353,6 +365,7 @@ export function DeliveryNoteForm({ warehouseName, warehouseId, noteId }: Deliver
                     });
                 }
                 
+                // This state update needs to happen outside the transaction
                 const savedNoteData: DeliveryNote = { id: newNoteId, ...deliveryNoteForDb };
                 setSavedNote(savedNoteData);
             });

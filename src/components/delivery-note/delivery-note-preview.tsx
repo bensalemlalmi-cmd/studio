@@ -29,23 +29,51 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
     // 1. Aggregate all CSS rules into a single string.
     let allCss = "";
     try {
-        for (const sheet of Array.from(document.styleSheets)) {
-            // Guard against cross-origin stylesheets that would throw an error
-            try {
-                if (sheet.cssRules) {
-                    for (const rule of Array.from(sheet.cssRules)) {
-                        allCss += rule.cssText;
-                    }
-                }
-            } catch (e) {
-                console.warn("Could not read CSS rule for printing:", e);
+      for (const sheet of Array.from(document.styleSheets)) {
+        try {
+          if (sheet.cssRules) {
+            for (const rule of Array.from(sheet.cssRules)) {
+              allCss += rule.cssText;
             }
+          }
+        } catch (e) {
+          console.warn("Could not read CSS rule for printing:", e);
         }
-    } catch(e) {
-        console.error("Error collecting stylesheets for print:", e);
+      }
+    } catch (e) {
+      console.error("Error collecting stylesheets for print:", e);
     }
-    
-    const contentHTML = printContent.outerHTML;
+
+    // 2. Add forceful overrides for black & white printing
+    const printOverrides = `
+      body, html {
+        background: white !important;
+        color: black !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      #print-area, #print-area * {
+        color: black !important;
+        background-color: white !important;
+      }
+      #print-area table, #print-area th, #print-area td {
+        border: 1px solid black !important;
+      }
+      #print-area .bg-gray-200 {
+        background-color: #f2f2f2 !important;
+      }
+      #print-area svg line {
+        stroke: black !important;
+      }
+      #print-area {
+        box-shadow: none !important;
+        border: none !important;
+      }
+    `;
+
+    allCss += printOverrides;
+
+    const contentHTML = printContent.innerHTML;
 
     // A function to open a window, write content, and trigger print.
     const printWindow = (title: string) => {
@@ -54,26 +82,13 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
         alert("Veuillez autoriser les fenêtres pop-up pour l'impression.");
         return;
       }
-      
+
       newWindow.document.write(`
         <html>
           <head>
             <title>${title}</title>
             <style type="text/css">
               ${allCss}
-              /* Add specific print overrides */
-              @media print {
-                body {
-                  -webkit-print-color-adjust: exact !important;
-                  print-color-adjust: exact !important;
-                }
-                #print-area {
-                  box-shadow: none !important;
-                  border: none !important;
-                  background-color: white !important;
-                  color: black !important;
-                }
-              }
             </style>
           </head>
           <body>
@@ -87,7 +102,7 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
         newWindow.focus();
         newWindow.print();
         newWindow.close();
-      }, 750); // Increased delay for safety
+      }, 750); // Delay to ensure styles are applied
     };
 
     // Call the function to print the two copies

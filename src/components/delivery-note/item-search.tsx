@@ -89,23 +89,24 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
     setVehicleRegistration('');
   }
 
-  const handleVehicleChange = async (newVehicleRegistration: string) => {
-    setVehicleRegistration(newVehicleRegistration);
+  const handleVehicleChange = (compositeValue: string) => {
+    const registrationNumber = compositeValue.split(' - ')[0];
+    setVehicleRegistration(registrationNumber);
     setIsVehiclePopoverOpen(false);
 
-    if (!selectedItem) return;
+    if (!selectedItem || !registrationNumber) return;
 
-    const result = await checkLastConsumptionAction(selectedItem.id, newVehicleRegistration);
-
-    if (result.success && result.lastDate) {
-        const formattedDate = format(new Date(result.lastDate), 'PPP', { locale: language === 'fr' ? fr : undefined });
-        toast({
-            variant: "default",
-            title: t('deliveryNote.consumptionAlertTitle'),
-            description: `${t('deliveryNote.consumptionAlertDesc')} ${formattedDate}.`,
-            duration: 8000,
-        });
-    }
+    checkLastConsumptionAction(selectedItem.id, registrationNumber).then(result => {
+        if (result.success && result.lastDate) {
+            const formattedDate = format(new Date(result.lastDate), 'PPP', { locale: language === 'fr' ? fr : undefined });
+            toast({
+                variant: "default",
+                title: t('deliveryNote.consumptionAlertTitle'),
+                description: `${t('deliveryNote.consumptionAlertDesc')} ${formattedDate}.`,
+                duration: 8000,
+            });
+        }
+    });
   };
 
   return (
@@ -197,9 +198,7 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
                             aria-expanded={isVehiclePopoverOpen}
                             className="w-full justify-between"
                             >
-                            {vehicleRegistration
-                                ? vehicles.find((v) => `${v.registrationNumber} - ${v.type}` === vehicleRegistration)?.registrationNumber
-                                : t('deliveryNote.selectVehicle')}
+                            {vehicleRegistration || t('deliveryNote.selectVehicle')}
                             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
                         </PopoverTrigger>
@@ -218,7 +217,7 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
                                         <Check
                                             className={cn(
                                             "mr-2 h-4 w-4",
-                                            vehicleRegistration === `${v.registrationNumber} - ${v.type}` ? "opacity-100" : "opacity-0"
+                                            vehicleRegistration === v.registrationNumber ? "opacity-100" : "opacity-0"
                                             )}
                                         />
                                         {v.registrationNumber} ({v.type})

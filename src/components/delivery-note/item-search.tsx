@@ -144,15 +144,8 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
         </CardContent>
       </Card>
 
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent
-          className="sm:max-w-md"
-          onInteractOutside={(e) => {
-            // This prevents the dialog from closing when interacting with the popover,
-            // allowing search and selection within the combobox.
-            e.preventDefault();
-          }}
-        >
+      <Dialog modal={false} open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{selectedItem?.itemName}</DialogTitle>
           </DialogHeader>
@@ -213,7 +206,7 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
                                         <CommandItem
                                             key={v.id}
                                             value={v.registrationNumber}
-                                            onSelect={(currentValue: string) => {
+                                            onSelect={(currentValue) => {
                                                 setVehicleRegistration(currentValue);
                                                 setIsVehiclePopoverOpen(false);
 

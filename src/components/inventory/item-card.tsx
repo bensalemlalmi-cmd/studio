@@ -148,6 +148,9 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
                     }
                 }}
             >
+                <DialogHeader className="sr-only">
+                    <DialogTitle>{`Image of ${item.itemName}`}</DialogTitle>
+                </DialogHeader>
                 <div 
                     ref={imageContainerRef}
                     className="relative w-full h-full overflow-hidden"

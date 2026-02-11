@@ -3,7 +3,6 @@
 import type { InventoryItem, Unit } from '@/lib/types';
 import Image from 'next/image';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useLanguage } from '@/context/language-provider';
 import React, { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
@@ -48,34 +47,16 @@ export function ItemDetails({ item, allItems, onClose, warehouseId, userRole, un
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-4">
       <div className="md:col-span-1">
-        <Dialog>
-            <DialogTrigger asChild>
-                <div className="relative aspect-square w-full cursor-pointer overflow-hidden rounded-lg border">
-                <Image
-                    src={item.imagePath || 'https://placehold.co/400x400/e2e8f0/64748b'}
-                    alt={item.itemName || 'Item image'}
-                    fill
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                    className="object-cover transition-transform duration-300 hover:scale-110"
-                    data-ai-hint={item.imageHint || "product image"}
-                />
-                </div>
-            </DialogTrigger>
-            <DialogContent className="p-0 border-0 max-w-4xl bg-transparent">
-                <DialogHeader className="sr-only">
-                    <DialogTitle>{`Image of ${item.itemName}`}</DialogTitle>
-                </DialogHeader>
-                <div className="relative aspect-video w-full">
-                    <Image
-                        src={item.imagePath || 'https://placehold.co/800x600/e2e8f0/64748b'}
-                        alt={item.itemName || 'Item image'}
-                        fill
-                        className="object-contain"
-                        data-ai-hint={item.imageHint || "product image"}
-                    />
-                </div>
-            </DialogContent>
-        </Dialog>
+        <div className="relative aspect-square w-full cursor-pointer overflow-hidden rounded-lg border">
+        <Image
+            src={item.imagePath || 'https://placehold.co/400x400/e2e8f0/64748b'}
+            alt={item.itemName || 'Item image'}
+            fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            className="object-cover transition-transform duration-300 hover:scale-110"
+            data-ai-hint={item.imageHint || "product image"}
+        />
+        </div>
       </div>
 
       <div className="md:col-span-2">

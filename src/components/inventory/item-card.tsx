@@ -77,18 +77,38 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
       isLowStock && !isSelected ? "border-destructive/40 bg-destructive/5 hover:border-destructive/60" : "hover:border-primary/50"
     )}>
       <CardContent className="flex items-start gap-4 p-4">
-        <div className="flex flex-grow flex-col sm:flex-row gap-4 cursor-pointer" onClick={() => onSelectItem(item.id)}>
-          <div className="relative h-28 w-full sm:w-28 flex-shrink-0">
-            <Image
-              src={item.imagePath || 'https://placehold.co/200x200/e2e8f0/64748b'}
-              alt={item.itemName || 'Item image'}
-              fill
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-              className="rounded-md object-cover"
-              data-ai-hint={item.imageHint || "product image"}
-            />
-          </div>
-          <div className="flex-grow flex flex-col">
+        <div className="flex flex-grow flex-col sm:flex-row gap-4">
+          
+          <Dialog>
+            <DialogTrigger asChild>
+                <div className="relative h-28 w-full sm:w-28 flex-shrink-0 cursor-pointer" onClick={(e) => e.stopPropagation()}>
+                  <Image
+                    src={item.imagePath || 'https://placehold.co/200x200/e2e8f0/64748b'}
+                    alt={item.itemName || 'Item image'}
+                    fill
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                    className="rounded-md object-cover"
+                    data-ai-hint={item.imageHint || "product image"}
+                  />
+                </div>
+            </DialogTrigger>
+            <DialogContent className="p-0 border-0 max-w-4xl bg-transparent shadow-none">
+                 <DialogHeader className="sr-only">
+                    <DialogTitle>{`Image of ${item.itemName}`}</DialogTitle>
+                </DialogHeader>
+                <div className="relative aspect-video w-full">
+                    <Image
+                        src={item.imagePath || 'https://placehold.co/800x600/e2e8f0/64748b'}
+                        alt={item.itemName || 'Item image'}
+                        fill
+                        className="object-contain"
+                        data-ai-hint={item.imageHint || "product image"}
+                    />
+                </div>
+            </DialogContent>
+          </Dialog>
+          
+          <div className="flex-grow flex flex-col cursor-pointer" onClick={() => onSelectItem(item.id)}>
             <div className="flex justify-between items-start">
               <div>
                 <h3 className="text-lg font-bold">{item.brand || 'Variante de base'}</h3>
@@ -126,7 +146,7 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
                   </div>
               </div>
               
-              <div className="flex gap-2">
+              <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
                 <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
                   <DialogTrigger asChild>
                       <Button variant="outline" size="icon">
@@ -199,12 +219,11 @@ export function ItemCard({ item, warehouseName, warehouseId, userRole, units, al
           </div>
         </div>
         <Checkbox
-              checked={isSelected}
-              onCheckedChange={() => onSelectItem(item.id)}
-              onClick={(e) => e.stopPropagation()}
-              aria-label={`Select ${item.itemName}`}
-              className="mt-1.5 h-5 w-5"
-          />
+          checked={isSelected}
+          onCheckedChange={() => onSelectItem(item.id)}
+          aria-label={`Select ${item.itemName}`}
+          className="mt-1.5 h-5 w-5"
+        />
       </CardContent>
     </Card>
   );

@@ -131,7 +131,16 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
       </Card>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent
+          className="sm:max-w-md"
+          onInteractOutside={(e) => {
+            const target = e.target as HTMLElement;
+            // Prevent dialog from closing when interacting with the vehicle popover
+            if (target.closest('[cmdk-root]')) {
+              e.preventDefault();
+            }
+          }}
+        >
           <DialogHeader>
             <DialogTitle>{selectedItem?.itemName}</DialogTitle>
           </DialogHeader>
@@ -182,7 +191,7 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
                             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
                         </PopoverTrigger>
-                        <PopoverContent className="w-full p-0">
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
                             <Command>
                                 <CommandInput placeholder={t('deliveryNote.selectVehicle')} />
                                 <CommandEmpty>{t('deliveryNote.noResults')}</CommandEmpty>
@@ -192,10 +201,6 @@ export function ItemSearch({ inventoryItems, vehicles, onAddItem }: ItemSearchPr
                                         <CommandItem
                                             key={v.id}
                                             value={v.registrationNumber}
-                                            onMouseDown={(e) => {
-                                                e.preventDefault();
-                                                e.stopPropagation();
-                                            }}
                                             onSelect={(currentValue: string) => {
                                                 setVehicleRegistration(currentValue);
                                                 setIsVehiclePopoverOpen(false);

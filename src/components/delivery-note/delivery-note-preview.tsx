@@ -26,10 +26,25 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
     const printContent = document.getElementById('print-area');
     if (!printContent) return;
 
-    // Get the entire HTML of the head section from the current document.
-    const headHTML = document.head.innerHTML;
-
-    // The printable content's HTML. Using outerHTML to preserve the container and its classes.
+    // 1. Aggregate all CSS rules into a single string.
+    let allCss = "";
+    try {
+        for (const sheet of Array.from(document.styleSheets)) {
+            // Guard against cross-origin stylesheets that would throw an error
+            try {
+                if (sheet.cssRules) {
+                    for (const rule of Array.from(sheet.cssRules)) {
+                        allCss += rule.cssText;
+                    }
+                }
+            } catch (e) {
+                console.warn("Could not read CSS rule for printing:", e);
+            }
+        }
+    } catch(e) {
+        console.error("Error collecting stylesheets for print:", e);
+    }
+    
     const contentHTML = printContent.outerHTML;
 
     // A function to open a window, write content, and trigger print.
@@ -44,22 +59,17 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
         <html>
           <head>
             <title>${title}</title>
-            <base href="${window.location.origin}" />
-            ${headHTML}
-            <style>
-              /* Add print-specific overrides here */
+            <style type="text/css">
+              ${allCss}
+              /* Add specific print overrides */
               @media print {
                 body {
                   -webkit-print-color-adjust: exact !important;
                   print-color-adjust: exact !important;
-                  padding: 20px !important; /* Add padding for margins */
-                  margin: 0 !important;
                 }
                 #print-area {
                   box-shadow: none !important;
-                  border-radius: 0 !important;
-                  max-height: none !important;
-                  overflow: visible !important;
+                  border: none !important;
                   background-color: white !important;
                   color: black !important;
                 }
@@ -77,12 +87,12 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
         newWindow.focus();
         newWindow.print();
         newWindow.close();
-      }, 500); // A delay is crucial for styles to apply before printing
+      }, 750); // Increased delay for safety
     };
 
     // Call the function to print the two copies
     printWindow('Bon de Sortie');
-    setTimeout(() => printWindow('Bon de Sortie - Copie'), 1000); // Stagger the second print dialog
+    setTimeout(() => printWindow('Bon de Sortie - Copie'), 1500); // Stagger the second print dialog
   };
 
   const handleExportToExcel = () => {

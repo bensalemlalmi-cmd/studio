@@ -27,7 +27,6 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
     if (!printContent) return;
 
     // Get the entire HTML of the head section from the current document.
-    // This includes all <link> and <style> tags.
     const headHTML = document.head.innerHTML;
 
     // The printable content's HTML. Using outerHTML to preserve the container and its classes.
@@ -45,6 +44,7 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
         <html>
           <head>
             <title>${title}</title>
+            <base href="${window.location.origin}" />
             ${headHTML}
             <style>
               /* Add print-specific overrides here */
@@ -60,6 +60,8 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
                   border-radius: 0 !important;
                   max-height: none !important;
                   overflow: visible !important;
+                  background-color: white !important;
+                  color: black !important;
                 }
               }
             </style>
@@ -184,7 +186,7 @@ export function DeliveryNotePreview({ note }: DeliveryNotePreviewProps) {
 
             <div className="flex justify-between mt-16">
                 <div className="w-1/2 text-center">
-                    <p className="font-semibold">Nom, Prénoms & Signature du Bénéficiaire</p>
+                    <p className="font-semibold">Nom, Prénoms &amp; Signature du Bénéficiaire</p>
                     <div className="mt-16 border-t-2 border-dotted border-gray-400"/>
                 </div>
                 <div className="w-1/2 text-center">

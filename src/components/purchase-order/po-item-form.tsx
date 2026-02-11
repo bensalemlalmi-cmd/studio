@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -215,8 +216,12 @@ export function POItemForm({ item, units, vehicles, onSave, children }: POItemFo
                                             key={v.id}
                                             value={v.registrationNumber}
                                             onSelect={() => {
-                                                form.setValue("vehicleRegistration", v.registrationNumber)
-                                                setIsVehiclePopoverOpen(false)
+                                                form.setValue("vehicleRegistration", v.registrationNumber);
+                                                setIsVehiclePopoverOpen(false);
+                                            }}
+                                            onMouseDown={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
                                             }}
                                         >
                                             <Check

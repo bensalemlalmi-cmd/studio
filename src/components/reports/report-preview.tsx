@@ -22,49 +22,101 @@ export function ReportPreview({ report }: ReportPreviewProps) {
     const printContentEl = document.getElementById('print-area-report');
     if (!printContentEl) return;
 
-    const printWindow = window.open('', '', 'height=800,width=800');
-    if (!printWindow) return;
-    
-    printWindow.document.write('<html><head><title>Rapport de Consommation</title>');
-    printWindow.document.write(`
-      <style>
-        body { font-family: 'Times New Roman', Times, serif; margin: 20px; font-size: 12px; }
-        .header { text-align: center; margin-bottom: 20px; }
-        .header h1 { margin: 0; font-size: 20px; font-weight: bold; }
-        .header p { margin: 2px 0; }
-        .info { margin-bottom: 20px; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { border: 1px solid black; padding: 5px; text-align: left; }
-        th { background-color: #f2f2f2; font-weight: bold; }
-        .total { text-align: right; font-weight: bold; font-size: 14px; margin-top: 20px; }
-        @media print {
-            body { -webkit-print-color-adjust: exact; }
-            #print-button-report { display: none; }
-        }
-      </style>
-    `);
-    
+    // 1. Clone the content to modify it for printing without affecting the screen
     const contentClone = printContentEl.cloneNode(true) as HTMLElement;
-    const table = contentClone.querySelector('table');
-    if (table && !showPrices) {
-        // Price columns are at index 2 and 3
-        table.querySelectorAll('tr').forEach(row => {
-            row.cells[3]?.remove();
-            row.cells[2]?.remove();
-        });
-        contentClone.querySelector('.total')?.remove();
+
+    // 2. Modify the clone if prices should be hidden
+    if (!showPrices) {
+        const table = contentClone.querySelector('table');
+        if (table) {
+            // Remove price columns from header and body
+            table.querySelectorAll('tr').forEach(row => {
+                row.cells[3]?.remove(); // Remove Total Price column first
+                row.cells[2]?.remove(); // Remove Unit Price column
+            });
+            // Remove total consumption value from the footer
+            contentClone.querySelector('.total')?.remove();
+        }
     }
 
-    printWindow.document.write('</head><body>');
-    printWindow.document.write(contentClone.innerHTML);
-    printWindow.document.write('</body></html>');
+    // 3. Aggregate all CSS rules from the main document
+    let allCss = "";
+    try {
+        for (const sheet of Array.from(document.styleSheets)) {
+            try {
+                if (sheet.cssRules) {
+                    for (const rule of Array.from(sheet.cssRules)) {
+                        allCss += rule.cssText;
+                    }
+                }
+            } catch (e) {
+                console.warn("Could not read CSS rule for printing:", e);
+            }
+        }
+    } catch (e) {
+        console.error("Error collecting stylesheets for print:", e);
+    }
+
+    // 4. Add forceful overrides for black & white printing and page layout
+    const printOverrides = `
+      body, html {
+        background: white !important;
+        color: black !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      #print-area-report, #print-area-report * {
+        color: black !important;
+        background-color: white !important;
+      }
+      #print-area-report table, #print-area-report th, #print-area-report td {
+        border: 1px solid black !important;
+      }
+      #print-area-report .bg-gray-200 { /* specific for table header */
+        background-color: #f2f2f2 !important;
+      }
+      #print-area-report {
+        box-shadow: none !important;
+        border: none !important;
+      }
+      @page {
+          size: A4 landscape;
+          margin: 20px;
+      }
+    `;
+
+    allCss += printOverrides;
+
+    // 5. Get the HTML of the (potentially modified) clone
+    const contentHTML = contentClone.innerHTML;
+
+    // 6. Open a new window and print
+    const printWindow = window.open('', '', 'height=800,width=1200');
+    if (!printWindow) {
+      alert("Veuillez autoriser les fenêtres pop-up pour l'impression.");
+      return;
+    }
+
+    printWindow.document.write(\`
+      <html>
+        <head>
+          <title>Rapport de Consommation</title>
+          <style type="text/css">
+            \${allCss}
+          </style>
+        </head>
+        <body>
+          \${contentHTML}
+        </body>
+      </html>
+    \`);
+
     printWindow.document.close();
-    
     setTimeout(() => {
-        printWindow.focus();
-        printWindow.print();
-        printWindow.close();
-    }, 500);
+      printWindow.focus();
+      printWindow.print();
+      printWindow.close();
+    }, 750);
   };
 
   const handleExportToExcel = () => {
@@ -108,8 +160,8 @@ export function ReportPreview({ report }: ReportPreviewProps) {
     ];
 
     xlsx.utils.sheet_add_aoa(ws, headerRows, { origin: "A1" });
-    if (showPrices) {
-         xlsx.utils.sheet_add_aoa(ws, [["Total Consommation (DA):", report.totalConsumptionValue.toFixed(2)]], { origin: "A" + (headerRows.length + data.length + 2) });
+    if (showPrices && report.items.length > 0) {
+         xlsx.utils.sheet_add_aoa(ws, [["Total Consommation (DA):", report.totalConsumptionValue.toFixed(2)]], { origin: -1 });
     }
     
     const wb = xlsx.utils.book_new();

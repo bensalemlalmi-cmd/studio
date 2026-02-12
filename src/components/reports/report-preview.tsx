@@ -1,22 +1,19 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import type { Report } from '@/lib/types';
 import { useLanguage } from '@/context/language-provider';
 import { Button } from '@/components/ui/button';
-import { Printer, FileDown } from 'lucide-react';
+import { Printer } from 'lucide-react';
 import { format } from 'date-fns';
-import * as xlsx from 'xlsx';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
 
 interface ReportPreviewProps {
   report: Report;
+  showPrices: boolean;
 }
 
-export function ReportPreview({ report }: ReportPreviewProps) {
+export function ReportPreview({ report, showPrices }: ReportPreviewProps) {
   const { t } = useLanguage();
-  const [showPrices, setShowPrices] = useState(true);
 
   const handlePrint = () => {
     const printContentEl = document.getElementById('print-area-report');
@@ -119,56 +116,6 @@ export function ReportPreview({ report }: ReportPreviewProps) {
     }, 750);
   };
 
-  const handleExportToExcel = () => {
-    const headers = [
-        t('deliveryNote.designation'),
-        t('warehouse.quantity'),
-        ...(showPrices ? ["Prix U. (DA)", "Prix T. (DA)"] : []),
-        t('deliveryNote.vehicleReg'),
-        t('deliveryNote.beneficiary'),
-        "Bon de Sortie",
-        "Date Sortie",
-    ];
-
-    const data = report.items.map(item => {
-      const row: any = {};
-      row[t('deliveryNote.designation')] = item.itemName;
-      row[t('warehouse.quantity')] = `${item.quantity} ${item.unit}`;
-      if (showPrices) {
-        row["Prix U. (DA)"] = item.price.toFixed(2);
-        row["Prix T. (DA)"] = item.totalPrice.toFixed(2);
-      }
-      row[t('deliveryNote.vehicleReg')] = item.vehicleRegistration;
-      row[t('deliveryNote.beneficiary')] = item.beneficiary;
-      row["Bon de Sortie"] = item.deliveryNoteId;
-      row["Date Sortie"] = format(new Date(item.deliveryNoteDate), 'dd/MM/yy');
-      return row;
-    });
-    
-    const ws = xlsx.utils.json_to_sheet(data, { header: headers });
-    
-    ws['!cols'] = showPrices 
-        ? [ { wch: 40 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 20 }, { wch: 20 }, { wch: 15 }, { wch: 15 } ]
-        : [ { wch: 40 }, { wch: 15 }, { wch: 20 }, { wch: 20 }, { wch: 15 }, { wch: 15 } ];
-
-    const headerRows = [
-        ["Rapport de Consommation"],
-        [`Magasin: ${report.warehouseName}`],
-        [`Période du ${format(report.startDate, 'dd/MM/yyyy')} au ${format(report.endDate, 'dd/MM/yyyy')}`],
-        [`Filtré par: ${getFilterTypeTranslation()} - ${report.filter.value}`],
-        [],
-    ];
-
-    xlsx.utils.sheet_add_aoa(ws, headerRows, { origin: "A1" });
-    if (showPrices && report.items.length > 0) {
-         xlsx.utils.sheet_add_aoa(ws, [["Total Consommation (DA):", report.totalConsumptionValue.toFixed(2)]], { origin: -1 });
-    }
-    
-    const wb = xlsx.utils.book_new();
-    xlsx.utils.book_append_sheet(wb, ws, "Rapport");
-    xlsx.writeFile(wb, `Rapport_Consommation_${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
-  };
-
   const getFilterTypeTranslation = () => {
       switch (report.filter.type) {
           case 'item': return t('reports.filterItem');
@@ -193,8 +140,8 @@ export function ReportPreview({ report }: ReportPreviewProps) {
                 <tr className="bg-gray-200">
                     <th>{t('deliveryNote.designation')}</th>
                     <th>{t('warehouse.quantity')}</th>
-                    <th>Prix U. (DA)</th>
-                    <th>Prix T. (DA)</th>
+                    {showPrices && <th>Prix U. (DA)</th>}
+                    {showPrices && <th>Prix T. (DA)</th>}
                     <th>{t('deliveryNote.vehicleReg')}</th>
                     <th>{t('deliveryNote.beneficiary')}</th>
                     <th>Bon de Sortie</th>
@@ -206,8 +153,8 @@ export function ReportPreview({ report }: ReportPreviewProps) {
                     <tr key={index}>
                         <td>{item.itemName}</td>
                         <td style={{textAlign: 'center'}}>{item.quantity} {item.unit}</td>
-                        <td style={{textAlign: 'right'}}>{item.price.toFixed(2)}</td>
-                        <td style={{textAlign: 'right'}}>{item.totalPrice.toFixed(2)}</td>
+                        {showPrices && <td style={{textAlign: 'right'}}>{item.price.toFixed(2)}</td>}
+                        {showPrices && <td style={{textAlign: 'right'}}>{item.totalPrice.toFixed(2)}</td>}
                         <td>{item.vehicleRegistration}</td>
                         <td>{item.beneficiary}</td>
                         <td style={{textAlign: 'center'}}>{item.deliveryNoteId}</td>
@@ -216,25 +163,17 @@ export function ReportPreview({ report }: ReportPreviewProps) {
                 ))}
                 </tbody>
             </table>
-             <div className="total">
-                <p>Total Consommation: {report.totalConsumptionValue.toFixed(2)} DA</p>
-            </div>
+             {showPrices && (
+                <div className="total">
+                    <p>Total Consommation: {report.totalConsumptionValue.toFixed(2)} DA</p>
+                </div>
+            )}
         </div>
-        <div className="flex justify-between items-center pt-6 gap-2">
-            <div className="flex items-center space-x-2">
-                <Checkbox id="show-prices-rep" checked={showPrices} onCheckedChange={(checked) => setShowPrices(Boolean(checked))} />
-                <Label htmlFor="show-prices-rep">{t('general.showPrices')}</Label>
-            </div>
-            <div className='flex gap-2'>
-                <Button onClick={handleExportToExcel} variant="outline">
-                    <FileDown className="mr-2 h-4 w-4" />
-                    Exporter Excel
-                </Button>
-                <Button onClick={handlePrint} id="print-button-report">
-                    <Printer className="mr-2 h-4 w-4" />
-                    {t('deliveryNote.print')}
-                </Button>
-            </div>
+        <div className="flex justify-end pt-6">
+            <Button onClick={handlePrint} id="print-button-report">
+                <Printer className="mr-2 h-4 w-4" />
+                {t('deliveryNote.print')}
+            </Button>
         </div>
     </div>
   );

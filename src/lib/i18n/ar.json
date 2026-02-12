@@ -519,7 +519,8 @@
   "general": {
     "showPrices": "إظهار الأسعار",
     "developedBy": "تم التطوير بالتعاون مع مهندس الأشغال العمومية: بن سالم براهيم",
-    "back": "رجوع"
+    "back": "رجوع",
+    "exportExcel": "تصدير إلى Excel"
   },
   "categoryManagement": {
     "title": "إدارة الفئات",

@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Calendar as CalendarIcon, FileText, Printer, Loader2 } from 'lucide-react';
+import { Calendar as CalendarIcon, FileText, Printer, Loader2, FileDown } from 'lucide-react';
 import type { InventoryItem, Report, Vehicle, Beneficiary, DeliveryNote, ConsumptionReportItem } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { ReportPreview } from '@/components/reports/report-preview';
@@ -21,6 +21,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, getDocs, Timestamp } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
+import * as xlsx from 'xlsx';
 
 function ReportSkeleton() {
     return (
@@ -71,6 +74,7 @@ export function ReportClient({ warehouseName, warehouseId }: ReportClientProps) 
     const [report, setReport] = useState<Report | null>(null);
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     const [isGenerating, setIsGenerating] = useState(false);
+    const [showPrices, setShowPrices] = useState(true);
     
     // Data fetching
     const inventoryQuery = useMemoFirebase(() => {
@@ -116,6 +120,67 @@ export function ReportClient({ warehouseName, warehouseId }: ReportClientProps) 
         setFilterValue('');
     }, [filterType]);
     
+    const getFilterTypeTranslation = () => {
+        switch (filterType) {
+            case 'item': return t('reports.filterItem');
+            case 'vehicle': return t('reports.filterVehicle');
+            case 'beneficiary': return t('reports.filterBeneficiary');
+            default: return t('reports.filterWarehouse');
+        }
+    }
+
+    const handleExportToExcel = () => {
+        if (!report) return;
+
+        const headers = [
+            t('deliveryNote.designation'),
+            t('warehouse.quantity'),
+            ...(showPrices ? ["Prix U. (DA)", "Prix T. (DA)"] : []),
+            t('deliveryNote.vehicleReg'),
+            t('deliveryNote.beneficiary'),
+            "Bon de Sortie",
+            "Date Sortie",
+        ];
+
+        const data = report.items.map(item => {
+            const row: any = {};
+            row[t('deliveryNote.designation')] = item.itemName;
+            row[t('warehouse.quantity')] = `${item.quantity} ${item.unit}`;
+            if (showPrices) {
+                row["Prix U. (DA)"] = item.price.toFixed(2);
+                row["Prix T. (DA)"] = item.totalPrice.toFixed(2);
+            }
+            row[t('deliveryNote.vehicleReg')] = item.vehicleRegistration;
+            row[t('deliveryNote.beneficiary')] = item.beneficiary;
+            row["Bon de Sortie"] = item.deliveryNoteId;
+            row["Date Sortie"] = format(new Date(item.deliveryNoteDate), 'dd/MM/yy');
+            return row;
+        });
+
+        const ws = xlsx.utils.json_to_sheet(data, { header: headers });
+
+        ws['!cols'] = showPrices
+            ? [{ wch: 40 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 20 }, { wch: 20 }, { wch: 15 }, { wch: 15 }]
+            : [{ wch: 40 }, { wch: 15 }, { wch: 20 }, { wch: 20 }, { wch: 15 }, { wch: 15 }];
+
+        const headerRows = [
+            ["Rapport de Consommation"],
+            [`Magasin: ${report.warehouseName}`],
+            [`Période du ${format(report.startDate, 'dd/MM/yyyy')} au ${format(report.endDate, 'dd/MM/yyyy')}`],
+            [`Filtré par: ${getFilterTypeTranslation()} - ${report.filter.value}`],
+            [],
+        ];
+
+        xlsx.utils.sheet_add_aoa(ws, headerRows, { origin: "A1" });
+        if (showPrices && report.items.length > 0) {
+            xlsx.utils.sheet_add_aoa(ws, [["Total Consommation (DA):", report.totalConsumptionValue.toFixed(2)]], { origin: -1 });
+        }
+
+        const wb = xlsx.utils.book_new();
+        xlsx.utils.book_append_sheet(wb, ws, "Rapport");
+        xlsx.writeFile(wb, `Rapport_Consommation_${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
+    };
+
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setIsGenerating(true);
@@ -146,7 +211,7 @@ export function ReportClient({ warehouseName, warehouseId }: ReportClientProps) 
                 .filter(note => {
                     const typedNote = note as DeliveryNote;
 
-                    const noteDate = (typedNote.date as any)?.toDate();
+                    const noteDate = (typedNote.date as any)?.toDate ? (typedNote.date as any).toDate() : new Date(typedNote.date);
                     if (!noteDate || noteDate < date.from! || noteDate > date.to!) {
                         return false; // Filter out notes outside the date range
                     }
@@ -338,20 +403,30 @@ export function ReportClient({ warehouseName, warehouseId }: ReportClientProps) 
                                 {t('reports.reportFor')} {report.filter.value} {t('reports.reportBetween')} {format(report.startDate, 'P')} {t('reports.and')} {format(report.endDate, 'P')}
                             </CardDescription>
                         </div>
-                        <Button variant="outline" onClick={() => setIsPreviewOpen(true)}>
-                            <Printer className="mr-2 h-4 w-4" />
-                            {t('deliveryNote.print')}
-                        </Button>
+                         <div className="flex items-center gap-2">
+                            <Button variant="outline" onClick={handleExportToExcel}>
+                                <FileDown className="mr-2 h-4 w-4" />
+                                {t('general.exportExcel', 'Exporter Excel')}
+                            </Button>
+                            <Button variant="outline" onClick={() => setIsPreviewOpen(true)}>
+                                <Printer className="mr-2 h-4 w-4" />
+                                {t('reports.printPreview')}
+                            </Button>
+                        </div>
                     </CardHeader>
                     <CardContent>
+                        <div className="flex items-center space-x-2 mb-4">
+                            <Checkbox id="show-prices" checked={showPrices} onCheckedChange={(checked) => setShowPrices(Boolean(checked))} />
+                            <Label htmlFor="show-prices">{t('general.showPrices')}</Label>
+                        </div>
                         <ScrollArea className="h-[400px]">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead>{t('deliveryNote.designation')}</TableHead>
                                         <TableHead>{t('warehouse.quantity')}</TableHead>
-                                        <TableHead>{t('warehouse.price')} (DA)</TableHead>
-                                        <TableHead>Total (DA)</TableHead>
+                                        {showPrices && <TableHead>{t('warehouse.price')} (DA)</TableHead>}
+                                        {showPrices && <TableHead>Total (DA)</TableHead>}
                                         <TableHead>{t('deliveryNote.vehicleReg')}</TableHead>
                                         <TableHead>{t('deliveryNote.beneficiary')}</TableHead>
                                         <TableHead>Bon N°</TableHead>
@@ -363,8 +438,8 @@ export function ReportClient({ warehouseName, warehouseId }: ReportClientProps) 
                                         <TableRow key={index}>
                                             <TableCell>{item.itemName}</TableCell>
                                             <TableCell>{item.quantity} {item.unit}</TableCell>
-                                            <TableCell>{item.price.toFixed(2)}</TableCell>
-                                            <TableCell>{item.totalPrice.toFixed(2)}</TableCell>
+                                            {showPrices && <TableCell>{item.price.toFixed(2)}</TableCell>}
+                                            {showPrices && <TableCell>{item.totalPrice.toFixed(2)}</TableCell>}
                                             <TableCell>{item.vehicleRegistration}</TableCell>
                                             <TableCell>{item.beneficiary}</TableCell>
                                             <TableCell>{item.deliveryNoteId}</TableCell>
@@ -372,18 +447,20 @@ export function ReportClient({ warehouseName, warehouseId }: ReportClientProps) 
                                         </TableRow>
                                     )) : (
                                         <TableRow>
-                                            <TableCell colSpan={8} className="h-24 text-center">{t('reports.noConsumption')}</TableCell>
+                                            <TableCell colSpan={showPrices ? 8 : 6} className="h-24 text-center">{t('reports.noConsumption')}</TableCell>
                                         </TableRow>
                                     )}
                                 </TableBody>
                             </Table>
                         </ScrollArea>
-                        <div className="flex justify-end mt-4 pt-4 border-t">
-                            <div className="text-right">
-                                <p className="text-muted-foreground">{t('reports.totalConsumption')}</p>
-                                <p className="text-2xl font-bold">{report.totalConsumptionValue.toFixed(2)} DA</p>
+                        {showPrices && 
+                            <div className="flex justify-end mt-4 pt-4 border-t">
+                                <div className="text-right">
+                                    <p className="text-muted-foreground">{t('reports.totalConsumption')}</p>
+                                    <p className="text-2xl font-bold">{report.totalConsumptionValue.toFixed(2)} DA</p>
+                                </div>
                             </div>
-                        </div>
+                        }
                     </CardContent>
                 </Card>
             )}
@@ -393,7 +470,7 @@ export function ReportClient({ warehouseName, warehouseId }: ReportClientProps) 
                     <DialogHeader className="p-6 pb-0">
                         <DialogTitle>{t('reports.printPreview')}</DialogTitle>
                     </DialogHeader>
-                    {report && <ReportPreview report={report} />}
+                    {report && <ReportPreview report={report} showPrices={showPrices} />}
                 </DialogContent>
             </Dialog>
         </div>

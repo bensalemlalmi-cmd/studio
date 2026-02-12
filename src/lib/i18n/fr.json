@@ -519,7 +519,8 @@
   "general": {
     "showPrices": "Afficher les prix",
     "developedBy": "Développé en collaboration avec Ing. T.P. BENSALEM Brahim",
-    "back": "Retour"
+    "back": "Retour",
+    "exportExcel": "Exporter Excel"
   },
   "categoryManagement": {
     "title": "Gérer les catégories",

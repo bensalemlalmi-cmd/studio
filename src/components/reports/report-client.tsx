@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useActionState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLanguage } from '@/context/language-provider';
 import { type DateRange } from 'react-day-picker';
 import { addDays, format } from 'date-fns';
@@ -13,14 +13,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Calendar as CalendarIcon, FileText, Printer } from 'lucide-react';
-import type { InventoryItem, Report, Vehicle, Beneficiary } from '@/lib/types';
-import { generateConsumptionReportAction } from '@/app/actions';
+import { Calendar as CalendarIcon, FileText, Printer, Loader2 } from 'lucide-react';
+import type { InventoryItem, Report, Vehicle, Beneficiary, DeliveryNote, ConsumptionReportItem } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { ReportPreview } from '@/components/reports/report-preview';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, getDocs, Timestamp } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
 
 function ReportSkeleton() {
@@ -71,9 +70,8 @@ export function ReportClient({ warehouseName, warehouseId }: ReportClientProps) 
     const [filterValue, setFilterValue] = useState<string>('');
     const [report, setReport] = useState<Report | null>(null);
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+    const [isGenerating, setIsGenerating] = useState(false);
     
-    const [state, formAction] = useActionState(generateConsumptionReportAction, undefined);
-
     // Data fetching
     const inventoryQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
@@ -112,19 +110,97 @@ export function ReportClient({ warehouseName, warehouseId }: ReportClientProps) 
         if (vehiclesError) toast({ variant: 'destructive', title: 'Error', description: vehiclesError.message });
         if (beneficiariesError) toast({ variant: 'destructive', title: 'Error', description: beneficiariesError.message });
     }, [inventoryError, vehiclesError, beneficiariesError, toast]);
-
-    useEffect(() => {
-        if(state?.success) {
-            setReport(state.report);
-        } else if (state?.message) {
-            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: state.message });
-        }
-    }, [state, toast, t]);
     
     // Reset filter value when type changes
     useEffect(() => {
         setFilterValue('');
     }, [filterType]);
+    
+    const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        setIsGenerating(true);
+        setReport(null);
+
+        if (!firestore || !date?.from || !date?.to) {
+            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: 'Date range is required.' });
+            setIsGenerating(false);
+            return;
+        }
+
+        const formData = new FormData(event.currentTarget);
+        const formFilterType = formData.get('filterType') as typeof filterType;
+        const formFilterValue = formData.get('filterValue') as string;
+
+        try {
+            const notesQuery = query(
+                collection(firestore, 'deliveryNotes'),
+                where('warehouseId', '==', warehouseId),
+                where('date', '>=', Timestamp.fromDate(date.from)),
+                where('date', '<=', Timestamp.fromDate(date.to)),
+                where('status', 'in', ['valid', 'partially-cancelled'])
+            );
+
+            const querySnapshot = await getDocs(notesQuery);
+            const deliveryNotes = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as DeliveryNote[];
+
+            const consumptionItems: ConsumptionReportItem[] = [];
+
+            deliveryNotes.forEach(note => {
+                if (!Array.isArray(note.items)) return;
+
+                if (formFilterType === 'beneficiary' && note.beneficiary !== formFilterValue) {
+                    return;
+                }
+
+                note.items.forEach(item => {
+                    const itemMatchesFilter = (
+                        formFilterType === 'warehouse' ||
+                        formFilterType === 'beneficiary' ||
+                        (formFilterType === 'vehicle' && item.vehicleRegistration === formFilterValue) ||
+                        (formFilterType === 'item' && item.inventoryItem.id === formFilterValue)
+                    );
+
+                    if (itemMatchesFilter) {
+                        consumptionItems.push({
+                            itemName: item.inventoryItem.itemName,
+                            category: item.inventoryItem.category,
+                            quantity: item.quantity,
+                            price: item.inventoryItem.pmp,
+                            totalPrice: item.quantity * item.inventoryItem.pmp,
+                            unit: item.inventoryItem.unit,
+                            deliveryNoteId: note.id,
+                            deliveryNoteDate: (note.date as any)?.toDate ? (note.date as any).toDate() : new Date(note.date),
+                            vehicleRegistration: item.vehicleRegistration,
+                            beneficiary: note.beneficiary,
+                        });
+                    }
+                });
+            });
+            
+            const totalConsumptionValue = consumptionItems.reduce((sum, item) => sum + item.totalPrice, 0);
+
+            const newReport: Report = {
+                startDate: date.from,
+                endDate: date.to,
+                warehouseName: warehouseName,
+                filter: {
+                    type: formFilterType,
+                    value: formFilterType === 'warehouse' ? warehouseName : formFilterValue,
+                },
+                items: consumptionItems,
+                totalConsumptionValue,
+            };
+
+            setReport(newReport);
+
+        } catch (error: any) {
+            console.error("Error generating consumption report:", error);
+            toast({ variant: 'destructive', title: t('adminDashboard.error'), description: error.message || 'Une erreur est survenue lors de la génération du rapport.' });
+        } finally {
+            setIsGenerating(false);
+        }
+    };
+
 
     if (isLoading) {
         return <ReportSkeleton />;
@@ -138,7 +214,7 @@ export function ReportClient({ warehouseName, warehouseId }: ReportClientProps) 
                     <CardDescription>{t('reports.description')}</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <form action={formAction} className="flex flex-col gap-4">
+                    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                             <div className="space-y-2">
                                 <label className="text-sm font-medium">{t('reports.dateRange')}</label>
@@ -176,9 +252,6 @@ export function ReportClient({ warehouseName, warehouseId }: ReportClientProps) 
                                     />
                                     </PopoverContent>
                                 </Popover>
-                                <input type="hidden" name="startDate" value={date?.from?.toISOString() || ''} />
-                                <input type="hidden" name="endDate" value={date?.to?.toISOString() || ''} />
-                                <input type="hidden" name="warehouseId" value={warehouseId} />
                             </div>
                             <div className="space-y-2">
                                 <label htmlFor="filterType" className="text-sm font-medium">{t('reports.filterBy')}</label>
@@ -210,9 +283,11 @@ export function ReportClient({ warehouseName, warehouseId }: ReportClientProps) 
                                     <Select name="filterValue" onValueChange={setFilterValue} value={filterValue}>
                                         <SelectTrigger><SelectValue placeholder={t('reports.selectItem')} /></SelectTrigger>
                                         <SelectContent>
-                                            {inventoryItems.map(item => (
-                                                <SelectItem key={item.id} value={String(item.id)}>{item.itemName}</SelectItem>
-                                            ))}
+                                            <ScrollArea className="h-60">
+                                                {inventoryItems.map(item => (
+                                                    <SelectItem key={item.id} value={String(item.id)}>{item.itemName}</SelectItem>
+                                                ))}
+                                            </ScrollArea>
                                         </SelectContent>
                                     </Select>
                                 )}
@@ -227,15 +302,15 @@ export function ReportClient({ warehouseName, warehouseId }: ReportClientProps) 
                                     </Select>
                                 )}
                                 {filterType === 'warehouse' && (
-                                     <Input name="filterValue" value={warehouseId.replace(/-/g, ' ').toUpperCase()} disabled />
+                                     <Input name="filterValue" value={warehouseName} disabled />
                                 )}
                             </div>
                         </div>
 
                         <div className="flex justify-end">
-                            <Button type="submit">
-                                <FileText className="mr-2 h-4 w-4" />
-                                {t('reports.generateReport')}
+                            <Button type="submit" disabled={isGenerating}>
+                                {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileText className="mr-2 h-4 w-4" />}
+                                {isGenerating ? t('itemForm.generating') : t('reports.generateReport')}
                             </Button>
                         </div>
                     </form>

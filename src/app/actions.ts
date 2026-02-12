@@ -95,92 +95,10 @@ export async function checkLastConsumptionAction(itemId: string, vehicleRegistra
 }
 
 export async function generateConsumptionReportAction(prevState: any, formData: FormData): Promise<{ success: boolean; message?: string; report?: any }> {
-  try {
-    const startDateStr = formData.get('startDate') as string;
-    const endDateStr = formData.get('endDate') as string;
-    const warehouseId = formData.get('warehouseId') as string;
-    const filterType = formData.get('filterType') as 'warehouse' | 'vehicle' | 'item' | 'beneficiary';
-    const filterValue = formData.get('filterValue') as string;
-    
-    const warehouseName = warehouseId.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-
-    if (!startDateStr || !endDateStr || !warehouseId || !filterType) {
-        return { success: false, message: 'Paramètres de rapport manquants.' };
-    }
-
-    const startDate = new Date(startDateStr);
-    const endDate = new Date(endDateStr);
-
-    const app = getFirebaseServerApp();
-    const db = getFirestore(app);
-
-    const notesQuery = query(
-        collection(db, 'deliveryNotes'),
-        where('warehouseId', '==', warehouseId),
-        where('date', '>=', Timestamp.fromDate(startDate)),
-        where('date', '<=', Timestamp.fromDate(endDate)),
-        where('status', 'in', ['valid', 'partially-cancelled'])
-    );
-
-    const querySnapshot = await getDocs(notesQuery);
-    const deliveryNotes = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as DeliveryNote[];
-
-    const consumptionItems: ConsumptionReportItem[] = [];
-
-    deliveryNotes.forEach(note => {
-        if (!Array.isArray(note.items)) return;
-
-        // Filter by beneficiary at the note level
-        if (filterType === 'beneficiary' && note.beneficiary !== filterValue) {
-            return;
-        }
-
-        note.items.forEach(item => {
-            // Check if the individual item matches the filter, if applicable
-            const itemMatchesFilter = (
-                filterType === 'warehouse' ||
-                filterType === 'beneficiary' ||
-                (filterType === 'vehicle' && item.vehicleRegistration === filterValue) ||
-                (filterType === 'item' && item.inventoryItem.id === filterValue)
-            );
-
-            if (itemMatchesFilter) {
-                consumptionItems.push({
-                    itemName: item.inventoryItem.itemName,
-                    category: item.inventoryItem.category,
-                    quantity: item.quantity,
-                    price: item.inventoryItem.pmp,
-                    totalPrice: item.quantity * item.inventoryItem.pmp,
-                    unit: item.inventoryItem.unit,
-                    deliveryNoteId: note.id,
-                    deliveryNoteDate: (note.date as any)?.toDate ? (note.date as any).toDate() : new Date(note.date),
-                    vehicleRegistration: item.vehicleRegistration,
-                    beneficiary: note.beneficiary,
-                });
-            }
-        });
-    });
-    
-    const totalConsumptionValue = consumptionItems.reduce((sum, item) => sum + item.totalPrice, 0);
-
-    const report: Report = {
-        startDate,
-        endDate,
-        warehouseName: warehouseName,
-        filter: {
-            type: filterType,
-            value: filterType === 'warehouse' ? warehouseName : filterValue,
-        },
-        items: consumptionItems,
-        totalConsumptionValue,
-    };
-
-    return { success: true, report: JSON.parse(JSON.stringify(report)) };
-
-  } catch (error: any) {
-    console.error("Error generating consumption report:", error);
-    return { success: false, message: error.message || 'Une erreur est survenue lors de la génération du rapport.' };
-  }
+  // This logic has been moved to the client-side component `src/components/reports/report-client.tsx`
+  // to leverage the user's authenticated session for Firestore queries, bypassing security rule issues
+  // with server-side client SDK usage.
+  return { success: false, message: SERVER_ERROR_MESSAGE };
 }
 
 export async function generateImageAction(itemName: string, category: string): Promise<{ success: boolean; message?: string; data?: GenerateImageForItemOutput }> {

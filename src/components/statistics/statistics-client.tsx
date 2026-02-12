@@ -161,7 +161,7 @@ export function StatisticsClient({ warehouseId, warehouseName }: StatisticsClien
                 reference: item.ref || '',
                 quantity: Math.ceil(quantityToOrder),
                 unit: item.unit,
-                unitPrice: 0, // Initialize with 0, to be filled in PO form
+                vehicleRegistration: '',
             };
         }).filter((item): item is Omit<PurchaseOrderItem, 'id'> => item !== null);
         
@@ -317,21 +317,24 @@ export function StatisticsClient({ warehouseId, warehouseName }: StatisticsClien
                         {pendingPOs.length > 0 ? (
                              <ScrollArea className="h-[250px]">
                                 <div className="space-y-4 pr-4">
-                                    {pendingPOs.map(po => (
-                                        <div key={po.id}>
-                                            <h4 className="text-sm font-semibold mb-2">
-                                                {t('purchaseOrder.noteNumber')} {po.id} - <span className="text-muted-foreground">{format(po.date, 'P')}</span>
-                                            </h4>
-                                            <div className="space-y-1 pl-4 border-l-2">
-                                                {(po.items || []).map(item => (
-                                                     <div key={item.id} className="flex items-center justify-between text-sm">
-                                                        <p>{item.itemName}</p>
-                                                        <p className="font-medium">{item.quantity} {item.unit}</p>
-                                                    </div>
-                                                ))}
+                                    {pendingPOs.map(po => {
+                                        const safeDate = (po.date as any)?.toDate ? (po.date as any).toDate() : new Date(po.date);
+                                        return (
+                                            <div key={po.id}>
+                                                <h4 className="text-sm font-semibold mb-2">
+                                                    {t('purchaseOrder.noteNumber')} {po.id} - <span className="text-muted-foreground">{format(safeDate, 'P')}</span>
+                                                </h4>
+                                                <div className="space-y-1 pl-4 border-l-2">
+                                                    {(po.items || []).map(item => (
+                                                         <div key={item.id} className="flex items-center justify-between text-sm">
+                                                            <p>{item.itemName}</p>
+                                                            <p className="font-medium">{item.quantity} {item.unit}</p>
+                                                        </div>
+                                                    ))}
+                                                </div>
                                             </div>
-                                        </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                              </ScrollArea>
                         ) : (

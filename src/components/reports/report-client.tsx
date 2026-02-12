@@ -132,20 +132,26 @@ export function ReportClient({ warehouseName, warehouseId }: ReportClientProps) 
         const formFilterValue = formData.get('filterValue') as string;
 
         try {
+            // Simplified query to only filter by warehouse to avoid composite index
             const notesQuery = query(
                 collection(firestore, 'deliveryNotes'),
-                where('warehouseId', '==', warehouseId),
-                where('date', '>=', Timestamp.fromDate(date.from)),
-                where('date', '<=', Timestamp.fromDate(date.to))
-                // Status filter removed from query to avoid composite index requirement
+                where('warehouseId', '==', warehouseId)
             );
 
             const querySnapshot = await getDocs(notesQuery);
             
+            // Perform date and status filtering on the client side
             const deliveryNotes = querySnapshot.docs
                 .map(doc => ({ id: doc.id, ...doc.data() }))
                 .filter(note => {
                     const typedNote = note as DeliveryNote;
+
+                    const noteDate = (typedNote.date as any)?.toDate();
+                    if (!noteDate || noteDate < date.from! || noteDate > date.to!) {
+                        return false; // Filter out notes outside the date range
+                    }
+                    
+                    // Filter out cancelled notes
                     return typedNote.status === 'valid' || typedNote.status === 'partially-cancelled';
                 }) as DeliveryNote[];
 

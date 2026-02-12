@@ -488,7 +488,7 @@
     "invoiceNumber": "رقم الفاتورة",
     "invoiceDate": "تاريخ الفاتورة",
     "itemCount": "عدد الأصناف",
-    "requiredHeaders_desc": "الأعمدة الإلزامية هي: supplierName, invoiceNumber, invoiceDate, itemName, category, quantity, unit, unitPrice.",
+    "requiredHeaders_desc": "Les colonnes obligatoires sont : supplierName, invoiceNumber, invoiceDate, itemName, category, quantity, unit, unitPrice.",
     "confirmButton": "تأكيد وتسجيل الفاتورة",
     "importingButton": "جارٍ التسجيل...",
     "success_title": "تم تسجيل الفاتورة",

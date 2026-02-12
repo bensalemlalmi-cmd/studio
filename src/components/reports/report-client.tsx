@@ -136,12 +136,18 @@ export function ReportClient({ warehouseName, warehouseId }: ReportClientProps) 
                 collection(firestore, 'deliveryNotes'),
                 where('warehouseId', '==', warehouseId),
                 where('date', '>=', Timestamp.fromDate(date.from)),
-                where('date', '<=', Timestamp.fromDate(date.to)),
-                where('status', 'in', ['valid', 'partially-cancelled'])
+                where('date', '<=', Timestamp.fromDate(date.to))
+                // Status filter removed from query to avoid composite index requirement
             );
 
             const querySnapshot = await getDocs(notesQuery);
-            const deliveryNotes = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as DeliveryNote[];
+            
+            const deliveryNotes = querySnapshot.docs
+                .map(doc => ({ id: doc.id, ...doc.data() }))
+                .filter(note => {
+                    const typedNote = note as DeliveryNote;
+                    return typedNote.status === 'valid' || typedNote.status === 'partially-cancelled';
+                }) as DeliveryNote[];
 
             const consumptionItems: ConsumptionReportItem[] = [];
 

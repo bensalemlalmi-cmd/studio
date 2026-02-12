@@ -97,19 +97,19 @@ export function ReportPreview({ report }: ReportPreviewProps) {
       return;
     }
 
-    printWindow.document.write(\`
+    printWindow.document.write(`
       <html>
         <head>
           <title>Rapport de Consommation</title>
           <style type="text/css">
-            \${allCss}
+            ${allCss}
           </style>
         </head>
         <body>
-          \${contentHTML}
+          ${contentHTML}
         </body>
       </html>
-    \`);
+    `);
 
     printWindow.document.close();
     setTimeout(() => {
